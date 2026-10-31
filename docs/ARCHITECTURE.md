@@ -1,3 +1,66 @@
+## CURRENT OPERATING ARCHITECTURE — 31 Oktober 2026, 14:47 WIB (post-P7.6)
+
+**Basis terverifikasi:** GitHub main `9ccec7013bf04278de59b00c346dd4a66fd21bc9` (PR #1814; **83 commits** since 31 Oct 05:33 architecture baseline), read-only SentinelX VPS `vmi3305168` **2026-10-31T07:47:41Z**. Ini ringkasan *current*, bukan perubahan arsitektur/strategi baru. Rincian normatif: `docs/canonical/SYSTEM_CONTRACT.md`, `DATA_CONTRACTS.md`, `sectors/TARGET_EXIT.md`, P7.5/P7.6 runbooks. Snapshot historis 31 Oct pagi dan 30 Oct di bawah tetap disimpan tetapi status versi/release-nya telah tersupersesi.
+
+### Diagram otoritas dan konsumen aktif
+
+~~~text
+M03 existing governed Spot market/closed-candle broker
+ -> M04 Pure / M05 Fresh / M07 FAST -> M08 exact Opportunity/Episode
+ -> M09 BTC+coin+RS required Market Context; M27 Macro optional
+ -> M10 causal native structure / M11 signed Stage
+ -> M12 single canonical FAST|MEDIUM|SWING Lane + M13/M14 thesis/Generation
+ -> M18 Entry -> existing QIN native admission -> M19 Qualification/risk
+ -> M20 structural TP1 first NET>=1% -> M21 sole immutable READY
+ -> M22 PAPER entry economics + 60/20/Runner20 with Runner V2 overlay
+ -> M23 Telegram one public ID SEND then EDIT + M37 Web read-only
+ -> M24 BE disconnected / LIVE OFF
+~~~
+
+**Lane reference:** FAST 15m bias/5m confirm/optional 1m **OBS ONLY** (P2 canonical promotion BLOCKED due insufficient evidence); MEDIUM 4H/1H/15m; SWING 1W bias/regime → 1D confirmed → fresh 4H trigger (P1 canonical in existing QIN; old 15m/5m SWING observations non-authoritative). P3 pre-arbitration multi-lane diagnostics are research-only and *do not* create independent M19 or READY owners.
+
+### Runner V2 — latest ACTIVE supersession of P5-B V1
+
+**Allocation unchanged:** TP1=60%, TP2=20%, Runner=20% of **original filled quantity** for new canonical plans; historical `FULL_TP1_V1` remains immutable. **Policy changed** after TP2 from `STRUCTURAL_INVALIDATION_ONLY_V1` to `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2` (#1794–#1799):
+
+| Lane | Runner fresh structural protection | Maximum hold |
+|---|---|---|
+| FAST | Confirmed closed **5m** after TP2, protection floor=TP2 | **4h** |
+| MEDIUM | Confirmed closed **1h** after TP2, floor=TP2 | **same WIB calendar day / no overnight** |
+| SWING | Confirmed closed **4h** plus 1D higher-timeframe guard after TP2, floor=TP2 | **30 days** |
+
+For LONG, protection moves only **non-decreasing**, only from causally confirmed evidence with `available_at > TP2 activation`. Runner closes on applicable fresh structure, HTF guard, or max-hold expiry. **No auto trailing, auto BE, stop widening**. TP3+ remain structural objectives/observations (not additional Runner sales). M20 schema **2.1.0**, M21 **3.1.0**, M22 PAPER **4.1.0**; immutable V1 plan hash unchanged under forward-only management overlay. Actual deployment closed seven legacy FAST Runners by max-hold while preserving history. M23 Telegram EDIT includes producer-owned protection/deadline/exit metadata on same message; M37 maps producer terminal `RUNNER_CLOSED` to economic `CLOSED_RUNNER`, excluded from capital-active and active observation counts. Capital-active states only `OPEN | PARTIAL_TP1_60 | RUNNER_ACTIVE_20`.
+
+**P4/P5-A economics remain:** M22 admission demands **TP1 NET>=1%** after BUY 0.1% + SELL 0.1% fee baseline at current executable price, positive drift <3%, intact risk/anti-chase/invalidation. M20 picks first real tick-normalized causal structural TP1 meeting NET>=1%; higher real targets uncapped. Old temporary gross 4% / 2R thresholds do not apply to current standard policy.
+
+### P7/S13 final acceptance — CLOSED, not “pending final testing”
+
+| Stage | Evidence and final disposition |
+|---|---|
+| P7.0–P7.3 | Frozen baseline, canonical end-to-end, cross-lane, and negative/safety tests PASS; 123/123 primary safety checks recorded P7.3 |
+| P7.4 | Current exact distribution PARITY PASS; historic HAEDAL Telegram receipt handled separately |
+| P7.4.1 | HAEDAL historical `BS#900001097`: operator found **no positive Telegram receipt**; existing PREPARED/message_id0 retained; no synthetic mapping, resend or ownership. 191 historical outcomes = **190 confirmed + 1 formally closed without positive receipt + 0 unaccounted**; never claim 191 delivered |
+| P7.5 | **PASS_EXISTING_DEPLOY_VERIFIED**, exact tracked core **809/809** and Web **82/82** byte-parity; current release test gate **515/515 canonical + 41/41 distribution = 556/556 PASS**; natural BS completed success → subsequent PAPER completed success; M21 sole READY, M22 PAPER_ONLY, BE and LIVE off |
+| P7.6 | **P7_S13_CLOSED** PR #1814; documentation closeout only, no new application deploy or automatic P7.7 |
+| Known exclusions | Diagnostic historical corpus `6885 PASS / 136 FAIL / 6 SKIP` is *archive mixed-contract debt*, **not** the active 556-test gate. New natural SWING market outcome `NATURAL_PENDING` does not reopen already accepted code; Macro PARTIAL remains separately non-authoritative |
+
+### Exact live VPS snapshot at 14:47 WIB
+
+| Plane | Read-only result |
+|---|---|
+| Unified BS | active immutable `/opt/bottrade-spot/releases/e82dba912c4107e4db8b9bac3881c5035c913a5d`; timer `active/running`, service `activating/start` *at snapshot* (do not assert this in-progress cycle already finished) |
+| M22 PAPER | same `e82dba...` immutable release, timer active/waiting, last oneshot success/exit0 |
+| M23 Telegram | existing `spot-s8-telegram-notifier.service` active/running; current P7 mapping audit 894 with no duplicate message owners, separate one historical HAEDAL exception |
+| M37 Web | symlink `web-primary4-readable-9933475e-20261031`, Web service/socket active; HTTP200, `ui.status=UPDATING` during writer overlap, source evaluated at `2026-10-31T07:46:48.137408Z`; Primary4 **4/4** no padding; cumulative READY count **304** (not current executable orders) |
+| Extras | Sonar nested UI FRESH; Capital Rotation nested UI **STALE** despite outer FRESH, underlying source `2026-10-21T23:03:13Z`; M27 W44 operator macro `MW-2026-W44-OPERATOR-PARTIAL-v1` source_complete=false, roadmap PARTIAL; ETF last service SUCCESS not proof of current source completeness |
+| Access | `be_connected=false`, Web decision/execution authority NONE; FAST1m observer flag=1, SWING 1W source flag=1; BE and LIVE never enabled by docs |
+| Git checkout | GitHub main `9ccec7013bf04278de59b00c346dd4a66fd21bc9`; local `/home/bottrade-spot-sync` detached HEAD `f3190eec...`, six modified historical **documentation** paths, remote-tracking origin/main `5035bbf0...` stale. Do not `git reset`, relax root ACL, or conflate checkout with immutable release. |
+
+**Operational interpretation:** P7.5 tested previous natural completed cycles and source parity. The above newer sampling of `activating` and Web `UPDATING` is a *point-in-time observation*, not a contradiction or failed regression. Do not convert HTTP200 to FRESH or stale/partial data into READY. Normal **one issue→existing-owner repair→targeted historical/current tests→exact-SHA prod deploy→functional/safety verify→Git docs** applies; future market natural outcome is separate `NATURAL_PENDING` unless a mandatory BE/LIVE safety gate requires it. No new service, shadow, timer, feeder, execution order, or strategy authority.
+
+---
+
+
 ## P7/S13 P7.6 FINAL CLOSEOUT — 31 OCTOBER 2026
 
 **Authoritative current status:** `P7_6_DONE / P7_S13_CLOSED / DOCUMENTATION_ONLY / NO_RUNTIME_CHANGE`.

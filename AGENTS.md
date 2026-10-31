@@ -1,3 +1,15 @@
+## 31 OCT 2026 14:47 WIB — AGENT READING GATE / CURRENT RUNTIME DELTA
+
+**Read before acting:** `docs/ARCHITECTURE.md` latest top section, `docs/canonical/sectors/TARGET_EXIT.md`, `docs/canonical/DATA_CONTRACTS.md`, `docs/operations/P7_S13_P75_FINAL_PRODUCTION_ACCEPTANCE_20261031.md` and `P7_S13_P76_FINAL_DOCUMENTATION_CLOSEOUT_20261031.md`. Owner hard freeze and security instructions below remain fully in force. Do not use older 05:33 or 30 Oct snapshot for currently active Runner, Web or P7 status.
+
+- **Latest contract:** Runner allocation **60% TP1 / 20% TP2 / 20% Runner** retained; after TP2 management is `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2` in existing M20(2.1)/M21(3.1)/M22 PAPER(4.1). Protection floor TP2, fresher confirmed post-activation structure only and no downward protection; FAST 5m max4h, MEDIUM 1h no overnight WIB, SWING 4h+1D guard max30d. TP3+ never sell Runner; no auto trailing or BE. Historical V1 immutable. Web `CLOSED_RUNNER` terminal; Telegram same-message EDIT and at-most-once mapping.
+- **P7/S13 = CLOSED**, not PENDING: P7.5 accepted 556/556 current tests, 809/809 core and 82/82 Web byte parity, natural BS→PAPER passes; P7.6 PR #1814 docs-only. Historical broad-suite 136 failures are mixed archival-contract debt, not the active release gate.
+- **HAEDAL Telegram is not a successful delivery:** one historic PREPARED/unknown message formally closed without positive receipt; 191 accounted=190 confirmed+1 no-positive+0 unaccounted. No invent ID, resend or retroactivity.
+- **Current runtime** as-of UTC 2026-10-31T07:47:41Z: GitHub main `9ccec7013bf04278de59b00c346dd4a66fd21bc9`, BS/PAPER release `e82dba912c4107e4db8b9bac3881c5035c913a5d`, Web `web-primary4-readable-9933475e-20261031`, BS timer active/service activating at instant, PAPER last oneshot success; Web HTTP200/UPDATING with 4/4 Primary4, BE disconnected, Macro PARTIAL, Capital Rotation UI STALE. Local VPS detached checkout stale/6 docs dirty; no reset or unsafe chmod.
+- **Still true:** P2 FAST1m canonical promotion evidence insufficient (OBS ONLY), P3 concurrent independent READY NO-GO, SWING actual next natural trade NATURAL_PENDING; P7 closure is not proof of forecasting/profit or complete macro. No automatic P7.7, no new module/service/timer/shadow or BE/LIVE cutover. Continue one-fix policy and `PASS_DEPLOY_VERIFIED` vs future `NATURAL_PENDING` separation.
+
+---
+
 ## P7/S13 P7.6 FINAL CLOSEOUT — 31 OCTOBER 2026
 
 **Authoritative current status:** `P7_6_DONE / P7_S13_CLOSED / DOCUMENTATION_ONLY / NO_RUNTIME_CHANGE`.

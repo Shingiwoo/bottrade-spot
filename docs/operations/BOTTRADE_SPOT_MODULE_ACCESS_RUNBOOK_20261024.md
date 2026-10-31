@@ -1,3 +1,30 @@
+## CURRENT OPS ROUTING — 31 OCT 2026 14:47 WIB, RUNNER V2 + P7/S13 CLOSED
+
+**Effective source:** GitHub main `9ccec7013bf04278de59b00c346dd4a66fd21bc9` and verified VPS UTC 2026-10-31 07:47:41, see latest top of `docs/ARCHITECTURE.md` and `docs/operations/P7_S13_P76_FINAL_DOCUMENTATION_CLOSEOUT_20261031.md`. This is documentation-only, supersedes 05:33/older runtime snapshots but preserves all prior evidence. **No new owner, service, timer, shadow or integration.**
+
+| Existing owner | Current authority | Latest source and operational status |
+|---|---|---|
+| M03/M04–M11 | Existing Binance Spot public broker -> discovery -> exact M08 episode -> required M09 BTC+coin+RS -> causal structure/Stage | no credential/order, 429/418 fail closed, rank not READY |
+| M12–M19 / QIN | One canonical global lane and one qualification, SWING 1W/1D/4H, FAST1m optional OBS, P3 research pre-arbitration | no independent M19/READY owners, unchanged ID/cutoff/risk veto |
+| M20 | Causal structural TP first net>=1% and **Runner V2 fresh ratchet/max hold** M20 schema2.1.0 | FAST 5m/4h; MEDIUM 1h/same WIB day; SWING 4h+1D/30d |
+| M21 | Sole immutable READY schema3.1.0, TP 60/20/Runner20 and Runner V2 exact contract | historical plan V1 immutable; no duplicate owner |
+| M22 | PAPER schema4.1.0, ask/fee net>=1%, positive drift <3%, partial/runner states, V2 forward-only protection and terminal | PAPER_ONLY; one-symbol-one-active-owner, no BE/LIVE |
+| M23 | One public ID; Telegram SEND then EDIT for Runner V2 protection, cutoff, close reason; HAEDAL `BS#900001097` formally no-positive-receipt | 190 confirmed + 1 formally closed historical; **no** backfill/message ID invention |
+| M37 | Web `OPEN|PARTIAL_TP1_60|RUNNER_ACTIVE_20` capital-active; `CLOSED_RUNNER` terminal; producer net TP1 accepted; mobile Primary4 readability under locked Macro/Movers | Web read-only, no alternate calculation of protection/deadline, no new order |
+| M25–M27 | Sonar FRESH, Capital Rotation stale nested UI, W44 macro operator PARTIAL | do not hide stale sources behind top-level HTTP200/FRESH |
+| M36/M38–M40 | BS/PAPER release e82dba912c4107e4db8b9bac3881c5035c913a5d; Web release web-primary4-readable-9933475e-20261031; P7/S13 closed | 556/556 current release tests, 809/809 core +82/82 Web tracked exact parity as accepted P7.5 |
+
+**Canonical Runner contract:** `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2` supersedes historical V1 after TP2; M20 2.1.0 / M21 3.1.0 / M22 4.1.0. Floor TP2, monotonic LONG protection from causal post-activation structure only, FAST max4h, MEDIUM same WIB day, SWING max30d. Do not infer auto BE/trailing or retroactive plan rewriting.
+
+**P7 sequence:** P7.0–P7.3 accepted, P7.4 current distribution PASS, P7.4.1 HAEDAL negative outcome formally closed (not delivery PASS), P7.5 `PASS_EXISTING_DEPLOY_VERIFIED`, P7.6 PR #1814 CLOSED; **no P7.7**. Historic glob 6885/136/6 is mixed-contract debt not current release regression. New natural SWING remains NATURAL_PENDING, no mandatory repeat of existing exact positive proof each deploy.
+
+**Snapshot 2026-10-31T07:47Z:** BS timer active service activating; PAPER timer active last service success; notifier and Web active; Web HTTP200/UPDATING during writer, Primary4 4/4; cumulative READY count304 not current live trades; BE disconnected; Capital Rotation UI STALE, Macro PARTIAL. Git checkout HEAD `f3190eec...` detached with 6 earlier docs dirty, distinct from GitHub main. No destructive sync, network/ACL relax, or service restart for documentation.
+
+**Agent procedure:** read AGENTS+sector registry+latest owners/P7.5/P7.6, name one issue, use exact current and historical causal negative fixtures, patch only existing owners, classify R0/R1/R2 and deploy precise tested SHA with protected rollback/authorization, verify real VPS install/function/safety, then update Git docs. Label PASS_DEPLOY_VERIFIED vs future NATURAL_PENDING separately; BE/LIVE gates remain strict. Max 20–30min.
+
+---
+
+
 ## CURRENT 31 OCT 2026 — M01–M40 technical ownership and exact active release
 
 **Primary link:** latest `docs/ARCHITECTURE.md` (31 October 05:33 WIB). Historical 30 October section below is superseded for effective semantics. Git main `d153a4a3748ea3452b628206cbb3e469a3afdc36`, read-only VPS at 2026-10-30T22:33:26Z. **No new service, identity owner, network path, scheduler, database or optional observer has been commissioned by this documentation.**

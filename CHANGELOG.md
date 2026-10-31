@@ -1,3 +1,14 @@
+## 2026-10-31 14:47 WIB — Latest architecture verified after Runner V2 and P7/S13 closeout
+
+- Docs-only update on GitHub main baseline `9ccec7013bf04278de59b00c346dd4a66fd21bc9`, 83 commits since architecture early 31 October; SentinelX read-only at 2026-10-31T07:47:41Z. Canonical change control and historical data untouched.
+- Runner V2 existing M20/M21/M22 `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2` supersedes entry-invalidation-only runner after TP2. Preserve TP1 60% / TP2 20% / Runner20; fresh structure after activation only, floor TP2/monotonic LONG, FAST5m max4h, MEDIUM1h same WIB day, SWING4h+1D max30d; TP3+ observation. Old FULL_TP1 and V1 plan hashes immutable; Web CLOSED_RUNNER terminal, Telegram same-message EDIT.
+- P7/S13 P7.5 556/556 active release tests and exact core/Web 809/809+82/82 byte parity; natural BS→PAPER PASS. P7.6 PR #1814 CLOSED/no automatic P7.7. Historic mixed test corpus 6885 PASS/136 FAIL/6 SKIP does not override current release gate.
+- Historical HAEDAL no-positive-receipt accounted separately (190 confirmed+1 no receipt of 191), no resend or fabricated message; BE/LIVE remain inactive, single M21 owner.
+- Runtime: BS/PAPER `e82dba912c4107e4db8b9bac3881c5035c913a5d`, Web `web-primary4-readable-9933475e-20261031`; Web HTTP200/UPDATING during BS cycle, Primary4 4/4, Macro PARTIAL and Capital Rotation nested STALE. Git checkout detached/stale six docs, no mutation.
+- New Library snapshot: `/BOTTRADE-SPOT/Arsitektur-2026-10-31-1447-WIB`. Only canonical docs and Library updated; no code/service/systemd/Telegram/BE trade action.
+
+---
+
 ## P7/S13 P7.6 FINAL CLOSEOUT — 31 OCTOBER 2026
 
 **Authoritative current status:** `P7_6_DONE / P7_S13_CLOSED / DOCUMENTATION_ONLY / NO_RUNTIME_CHANGE`.
