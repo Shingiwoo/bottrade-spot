@@ -1803,3 +1803,136 @@ def test_runner_structure_evidence_bridge_uses_existing_snr_and_closed_frame(
     assert evidence["closed_bar_at"].startswith("2026-09-23T00:09:59")
     assert evidence["structural_invalid_long"] == pytest.approx(1.12)
     assert evidence["support_available_at"] == "2026-09-23T00:08:00Z"
+
+
+def test_runner_v2_telegram_ready_declares_60_20_20_and_lane_rule(runner_mod, mod):
+    signal = mod.make_paper_signal(
+        _standard_runner_v2_row("BSP-runner-ready-text", "2026-10-26T10:01:00Z"),
+        admitted_at=datetime(2026, 10, 26, 10, 2, tzinfo=UTC),
+    )
+    text = runner_mod._dev_text(signal, "BS#900200001")
+    assert "TP1: <b>60%</b> | TP2: <b>20%</b> | Runner: <b>20%</b>" in text
+    assert "Runner: <b>AKTIF SETELAH TP2</b>" in text
+    assert "TF Runner: <b>5M</b>" in text
+    assert "Max hold: <b>4 JAM SEJAK TP2</b>" in text
+
+
+def test_runner_v2_telegram_active_shows_protection_source_deadline_and_ratchet(runner_mod, mod):
+    row = _standard_runner_v2_row("BSP-runner-active-text", "2026-10-26T10:01:00Z")
+    signal = mod.make_paper_signal(
+        row, admitted_at=datetime(2026, 10, 26, 10, 2, tzinfo=UTC)
+    )
+    for bar in (
+        {"open_time": "2026-10-26T10:02:00Z", "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0},
+        {"open_time": "2026-10-26T10:03:00Z", "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05},
+        {"open_time": "2026-10-26T10:04:00Z", "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10},
+    ):
+        signal = mod.apply_bar(signal, bar)
+    signal = mod.apply_runner_structure(signal, {
+        "timeframe": "5m",
+        "closed_bar_at": "2026-10-26T10:10:00Z",
+        "close": 1.15,
+        "structural_invalid_long": 1.12,
+        "support_available_at": "2026-10-26T10:09:59Z",
+    })
+    text = runner_mod._dev_text(signal, "BS#900200002")
+    assert "🏃 <b>RUNNER 20% AKTIF</b>" in text
+    assert "Proteksi: <code>1.12</code>" in text
+    assert "Sumber: <b>STRUKTUR 5M TERKONFIRMASI</b>" in text
+    assert "Proteksi sebelumnya: <code>1.1</code>" in text
+    assert "TF proteksi: <b>5M</b>" in text
+    assert "Max hold: <b>4 JAM SEJAK TP2</b>" in text
+    assert "Batas waktu:" in text
+
+
+def test_runner_v2_telegram_closed_runner_has_human_exit_reason(runner_mod, mod):
+    row = _standard_runner_v2_row("BSP-runner-closed-text", "2026-10-26T10:01:00Z")
+    signal = mod.make_paper_signal(
+        row, admitted_at=datetime(2026, 10, 26, 10, 2, tzinfo=UTC)
+    )
+    for bar in (
+        {"open_time": "2026-10-26T10:02:00Z", "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0},
+        {"open_time": "2026-10-26T10:03:00Z", "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05},
+        {"open_time": "2026-10-26T10:04:00Z", "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10},
+        {"open_time": "2026-10-26T14:04:00Z", "open": 1.20, "high": 1.21, "low": 1.19, "close": 1.20},
+    ):
+        signal = mod.apply_bar(signal, bar)
+    assert signal["position_state"] == "CLOSED_RUNNER"
+    text = runner_mod._dev_text(signal, "BS#900200003")
+    assert "RUNNER 20% DITUTUP · MAX HOLD" in text
+    assert "Alasan: <b>BATAS WAKTU TERCAPAI</b>" in text
+    assert "Harga exit: <code>1.2</code>" in text
+    assert "Final: <b>100% REALIZED</b> | Sisa: <b>0%</b>" in text
+
+
+def test_runner_v2_protection_change_edits_same_telegram_message(
+    runner_mod, mod, tmp_path, monkeypatch
+):
+    runner_mod._ensure_telegram_cutover(
+        tmp_path,
+        activated_at=datetime(2026, 10, 26, 10, 0, tzinfo=UTC),
+        baseline_signal_count=93,
+    )
+    row = _standard_runner_v2_row("BSP-runner-same-message", "2026-10-26T10:01:00Z")
+    signal = mod.make_paper_signal(
+        row, admitted_at=datetime(2026, 10, 26, 10, 2, tzinfo=UTC)
+    )
+    monkeypatch.setattr(runner_mod, "_S8_TRUSTED_ROOT", Path("/trusted"))
+    monkeypatch.setattr(runner_mod, "_public_signal_id", lambda *_: "BS#900200004")
+    monkeypatch.setattr(
+        runner_mod,
+        "_explicit_route",
+        lambda *_: {"chat_id": "-1001", "message_thread_id": 77},
+    )
+    calls = []
+
+    class Response:
+        ok = True
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"ok": True, "result": {"message_id": 888}}
+
+    def fake_post(operation, payload, token, *, delivery_key=None):
+        calls.append((operation, payload, delivery_key))
+        return Response()
+
+    monkeypatch.setattr(runner_mod, "_s8_telegram_post", fake_post)
+
+    sent = runner_mod._telegram_delivery(tmp_path, signal, telegram_mode="live")
+    assert sent["action"] == "SEND_SIGNAL_DEV"
+    assert sent["message_id"] == 888
+
+    for bar in (
+        {"open_time": "2026-10-26T10:02:00Z", "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0},
+        {"open_time": "2026-10-26T10:03:00Z", "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05},
+        {"open_time": "2026-10-26T10:04:00Z", "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10},
+    ):
+        signal = mod.apply_bar(signal, bar)
+
+    activated = runner_mod._telegram_delivery(tmp_path, signal, telegram_mode="live")
+    assert activated["action"] == "EDIT_SIGNAL_DEV"
+    assert activated["message_id"] == 888
+
+    raised = mod.apply_runner_structure(signal, {
+        "timeframe": "5m",
+        "closed_bar_at": "2026-10-26T10:10:00Z",
+        "close": 1.15,
+        "structural_invalid_long": 1.12,
+        "support_available_at": "2026-10-26T10:09:59Z",
+    })
+    edited = runner_mod._telegram_delivery(tmp_path, raised, telegram_mode="live")
+    assert edited["action"] == "EDIT_SIGNAL_DEV"
+    assert edited["message_id"] == 888
+    assert calls[0][0] == "sendMessage"
+    assert calls[1][0] == "editMessageText"
+    assert calls[1][1]["message_id"] == 888
+    assert calls[2][0] == "editMessageText"
+    assert calls[2][1]["message_id"] == 888
+    assert "Proteksi: <code>1.12</code>" in calls[2][1]["text"]
+
+    saved = json.loads((tmp_path / "telegram" / "messages.json").read_text())
+    stored = saved["messages"]["BSP-runner-same-message"]
+    assert stored["message_id"] == 888
+    assert stored["presentation_revision"] == runner_mod.PRESENTATION_REVISION

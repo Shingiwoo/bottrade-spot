@@ -1359,6 +1359,17 @@ def lifecycle_signature(signal: Mapping[str, Any]) -> tuple[Any, ...]:
         round(float((signal.get("paper_position_accounting") or {}).get("realized_fraction") or 0.0), 12),
         round(float((signal.get("paper_position_accounting") or {}).get("remaining_fraction") or 0.0), 12),
         bool((signal.get("paper_position_accounting") or {}).get("runner_active")),
+        signal.get("runner_activated_at"),
+        signal.get("runner_invalidation_price"),
+        signal.get("runner_invalidation_previous_price"),
+        signal.get("runner_invalidation_source"),
+        signal.get("runner_structure_timeframe"),
+        signal.get("runner_higher_timeframe_guard"),
+        signal.get("runner_max_hold_until"),
+        signal.get("runner_closed_at"),
+        signal.get("runner_exit_price"),
+        signal.get("runner_exit_reason"),
+        signal.get("runner_exit_source_timeframe"),
     )
 
 
