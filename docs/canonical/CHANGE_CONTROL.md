@@ -1,3 +1,19 @@
+## 2026-10-31 — P7/S13 P7.2 CROSS-LANE REGRESSION
+
+CHANGE_ID: `P7_S13_P72_CROSS_LANE_REGRESSION_20261031`
+
+STATUS: `PASS_WITH_SWING_NATURAL_PENDING / TEST_FIXTURE_REPAIR_ONLY / NO_RUNTIME_CHANGE`
+
+P7.2 verifies the frozen lane contracts: FAST 15m/5m/1m, MEDIUM 4h/1h/15m, SWING 1w/1d/4h. Exact e82d Runner rules are FAST 5m+4h, MEDIUM 1h+SAME_WIB_DAY, SWING 4h+1d guard+30d. Cross-lane core regression after fixture correction is 204/204 PASS; critical lane/Runner spotlight is 10/10 PASS; corrected S4 admission test is 14/14 PASS.
+
+One stale test fixture was repaired because it predated the current structural-target owner contract: it supplied no causal resistance geometry and therefore correctly received `WAIT_STRUCTURAL_TARGET_LEVEL`. The repair adds only point-in-time 15m resistance fixture data; no production trading code, threshold, service or runtime is changed.
+
+Natural evidence: READY registry FAST289/MEDIUM11/SWING0; PAPER FAST275/MEDIUM9/SWING0. All nine MEDIUM PAPER admissions retain exact parent-thesis/timing identities. SWING natural production remains NATURAL_PENDING, not fabricated. One unrelated Web UI test still expects English `Open PAPER Positions` after approved Indonesian localization #1802; it is explicitly outside P7.2 trading-lane ownership and remains for Web/full-system cleanup.
+
+DECISION: P7.2 lane contract PASS, no application deploy. P7/S13 remains open; proceed to P7.3 negative/safety regression.
+
+---
+
 ## 2026-10-31 — P7/S13 P7.1 CANONICAL END-TO-END REGRESSION
 
 CHANGE_ID: `P7_S13_P71_CANONICAL_E2E_REGRESSION_20261031`
