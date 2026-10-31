@@ -14,6 +14,8 @@
 | M25–M27 | Sonar FRESH, Capital Rotation stale nested UI, W44 macro operator PARTIAL | do not hide stale sources behind top-level HTTP200/FRESH |
 | M36/M38–M40 | BS/PAPER release e82dba912c4107e4db8b9bac3881c5035c913a5d; Web release web-primary4-readable-9933475e-20261031; P7/S13 closed | 556/556 current release tests, 809/809 core +82/82 Web tracked exact parity as accepted P7.5 |
 
+**Canonical Runner contract:** `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2` supersedes historical V1 after TP2; M20 2.1.0 / M21 3.1.0 / M22 4.1.0. Floor TP2, monotonic LONG protection from causal post-activation structure only, FAST max4h, MEDIUM same WIB day, SWING max30d. Do not infer auto BE/trailing or retroactive plan rewriting.
+
 **P7 sequence:** P7.0–P7.3 accepted, P7.4 current distribution PASS, P7.4.1 HAEDAL negative outcome formally closed (not delivery PASS), P7.5 `PASS_EXISTING_DEPLOY_VERIFIED`, P7.6 PR #1814 CLOSED; **no P7.7**. Historic glob 6885/136/6 is mixed-contract debt not current release regression. New natural SWING remains NATURAL_PENDING, no mandatory repeat of existing exact positive proof each deploy.
 
 **Snapshot 2026-10-31T07:47Z:** BS timer active service activating; PAPER timer active last service success; notifier and Web active; Web HTTP200/UPDATING during writer, Primary4 4/4; cumulative READY count304 not current live trades; BE disconnected; Capital Rotation UI STALE, Macro PARTIAL. Git checkout HEAD `f3190eec...` detached with 6 earlier docs dirty, distinct from GitHub main. No destructive sync, network/ACL relax, or service restart for documentation.
