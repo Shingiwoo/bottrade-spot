@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_r3_daily_panel_source_preserves_old_performance_contracts():
     html=(ROOT/"spot_v4_web/static/performance.html").read_text(encoding="utf-8")
     js=(ROOT/"spot_v4_web/static/performance.js").read_text(encoding="utf-8")
-    daily=(ROOT/"spot_v4_web/static/performance_daily.js").read_text(encoding="utf-8")
+    daily=(ROOT/"spot_v4_web/static/performance.daily.js").read_text(encoding="utf-8")
     css=(ROOT/"spot_v4_web/static/app.css").read_text(encoding="utf-8")
     assert html.count('id="performanceDailyDate"')==1
     assert html.count('type="date"')==1
@@ -26,7 +26,7 @@ def test_r3_daily_panel_source_preserves_old_performance_contracts():
                "CohortIssued","CohortFilled","CohortTp1","CohortTerminal"):
         assert html.count('id="performanceDaily'+id+'"')==1,id
     assert '/static/performance.js?v=performance-r3-events-20261031-r1' in html
-    assert '/static/performance_daily.js?v=performance-r3-events-20261031-r1' in html
+    assert '/static/performance.daily.js?v=performance-r3-events-20261031-r1' in html
     assert '/static/app.css?v=performance-r3-calendar-20261031-r1' in html
     assert 'window.dispatchEvent(new Event("performance:refreshed"))' in js
     assert 'window.addEventListener("performance:refreshed"' in daily
@@ -38,6 +38,11 @@ def test_r3_daily_panel_source_preserves_old_performance_contracts():
     assert 'response.status === 503' in daily
     assert 'controller?.abort()' in daily and 'serial !== requestId' in daily
     assert "event.tp1_execution_qualified" not in daily  # never a client-side classifier
+    assert 'performance.daily.js' in html
+    assert 'performance_daily.js' not in html
+    # Existing auth checks only static files with "performance." prefix.
+    access=(ROOT/"spot_v4_web/web_access.py").read_text(encoding="utf-8")
+    assert 'filename.startswith(page + ".")' in access
     assert 'innerHTML' not in daily
     assert 'setInterval' not in daily and 'setTimeout' not in daily
     assert 'realized_pnl' not in daily
@@ -51,7 +56,7 @@ def test_r3_daily_panel_source_preserves_old_performance_contracts():
 def test_r3_daily_real_frontend_dom_fixtures_and_fail_closed():
     if not shutil.which("node"):
         return
-    script=ROOT/"spot_v4_web/static/performance_daily.js"
+    script=ROOT/"spot_v4_web/static/performance.daily.js"
     runner=r"""
 const fs=require("node:fs"), vm=require("node:vm");
 const source=fs.readFileSync(process.argv[1],"utf8");
