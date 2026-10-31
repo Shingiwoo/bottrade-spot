@@ -51,7 +51,7 @@ def test_filter_and_period_are_not_reset_by_auto_refresh():
 
 def test_performance_cache_key_is_bumped():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text()
-    assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
+    assert "/static/performance.js?v=performance-r3-events-20261031-r1" in html
 
 
 def test_performance_p3_mobile_history_matches_filtered_page_and_preserves_desktop():
@@ -85,8 +85,8 @@ def test_performance_p3_mobile_history_matches_filtered_page_and_preserves_deskt
     assert "performance-history-desktop" in html
     assert "Riwayat Sinyal</h2>" in html
     assert "Sebelumnya" in html and "Berikutnya" in html
-    assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
-    assert "/static/app.css?v=performance-r1-hierarchy-20261031-r1" in html
+    assert "/static/performance.js?v=performance-r3-events-20261031-r1" in html
+    assert "/static/app.css?v=performance-r3-calendar-20261031-r1" in html
     assert "function renderMobileHistory(rows)" in js
     assert 'renderMobileHistory(visible);' in js
     assert 'renderMobileHistory([]);' in js
@@ -193,8 +193,8 @@ def test_performance_p4_detail_focus_reduced_motion_and_a11y_source_contract():
     assert html.count('id="performanceDetailHeading"') == 1
     assert html.count('id="detail"') == 1
     assert 'role="region" aria-labelledby="performanceDetailHeading" tabindex="-1"' in html
-    assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
-    assert "/static/app.css?v=performance-r1-hierarchy-20261031-r1" in html
+    assert "/static/performance.js?v=performance-r3-events-20261031-r1" in html
+    assert "/static/app.css?v=performance-r3-calendar-20261031-r1" in html
     assert 'detail.focus({preventScroll:true});' in js
     assert 'window.matchMedia("(prefers-reduced-motion: reduce)")' in js
     assert 'detail.scrollIntoView({behavior:reducedMotion ? "auto" : "smooth", block:"start"});' in js
