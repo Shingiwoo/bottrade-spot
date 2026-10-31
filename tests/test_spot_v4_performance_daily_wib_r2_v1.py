@@ -157,5 +157,5 @@ def test_r2_api_route_is_private_readonly_and_old_endpoints_unchanged():
     assert '@app.get("/api/v2/performance")' in app
     assert '"/api/v2/performance"' in access
     assert 'path.startswith(prefix + "/")' in access
-    assert 'type="date"' not in html  # Calendar and R2 fetch belong to R3.
+    assert 'id="performanceDailyDate"' in html  # R3 consumes R2 without changing the API.
     assert "Hanya sinyal Signal Dev" in html
