@@ -583,6 +583,8 @@ async function load({manual=false}={}) {
     render({preserveScroll:true});
     renderPerformanceEvidence();
     renderPerformanceRegistry();
+    // Let the daily report follow the existing Performance refresh timer.
+    window.dispatchEvent(new Event("performance:refreshed"));
   } finally {
     refreshInFlight = false;
     scheduleRefresh();

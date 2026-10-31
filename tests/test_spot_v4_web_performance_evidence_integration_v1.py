@@ -63,8 +63,8 @@ def test_performance_ui_consumes_server_evidence_without_threshold_decisions():
 
 def test_performance_assets_are_versioned_for_e6():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
-    assert "/static/app.css?v=performance-r1-hierarchy-20261031-r1" in html
-    assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
+    assert "/static/app.css?v=performance-r3-calendar-20261031-r1" in html
+    assert "/static/performance.js?v=performance-r3-events-20261031-r1" in html
 
 
 def test_performance_p2_chart_is_accessible_source_scoped_and_keeps_existing_tables():
@@ -91,7 +91,7 @@ def test_performance_p2_chart_is_accessible_source_scoped_and_keeps_existing_tab
     assert '.performance-page .performance-lane-chart' in css
     assert '@media (max-width: 760px)' in css
     assert "/* Performance P2" in css
-    assert "performance-p4-focus-20261031-r1" in html
+    assert "performance-r3-events-20261031-r1" in html
 
 
 def test_performance_p2_chart_node_fixtures_no_zeros_or_false_win_rates():
@@ -196,11 +196,11 @@ def test_performance_r1_hierarchy_orders_primary_before_native_four_disclosures(
         "terminal", "tp1", "period", "filter", "laneFilter",
     ):
         assert html.count('id="' + preserved_id + '"') == 1, preserved_id
-    assert html.count('<th>') == 14 + 8 + 8 + 5  # Desktop history + evidence tables.
+    assert html.count('<th>') == 14 + 8 + 8 + 5 + 6  # Original tables + R3 daily events.
     assert 'aria-labelledby="performanceLaneChartHeading"' in html
     assert 'aria-labelledby="performanceAdvancedHeading"' in html
-    assert '/static/app.css?v=performance-r1-hierarchy-20261031-r1' in html
-    assert '/static/performance.js?v=performance-p4-focus-20261031-r1' in html
+    assert '/static/app.css?v=performance-r3-calendar-20261031-r1' in html
+    assert '/static/performance.js?v=performance-r3-events-20261031-r1' in html
     assert 'function renderLaneComparison()' in js
     assert 'renderMobileHistory(visible);' in js
     assert 'function performanceQuery()' in js
@@ -242,7 +242,8 @@ def test_performance_r1_no_new_date_filter_or_trading_authority():
     """Selected-date reports are R2/R3 scope, not a pretend R1 capability."""
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
     js = (ROOT / "spot_v4_web/static/performance.js").read_text(encoding="utf-8")
-    assert 'type="date"' not in html
+    assert 'id="performanceDailyDate"' in html
+    assert 'type="date"' in html
     assert 'id="performanceMobileHistory"' in html
     assert 'class="table-wrap performance-history-desktop"' in html
     assert 'page_size: "25"' in js
