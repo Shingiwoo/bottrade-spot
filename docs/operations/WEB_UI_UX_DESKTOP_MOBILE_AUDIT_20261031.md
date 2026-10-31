@@ -1,0 +1,66 @@
+# BOTTRADE-SPOT — Audit Awal UI/UX Desktop & Mobile (31 Oktober 2026)
+
+**Status:** AUDIT SOURCE/HTTP SEBAGIAN + PERBAIKAN NAVIGASI SATU MASALAH `PASS_WEB_UX_NAV_ID_DEPLOYED_VERIFIED`. BUKAN sertifikasi UX/aksesibilitas dan BUKAN visual QA live browser penuh.
+
+## Basis faktual dan batas audit
+
+- Source Git `Shingiwoo/bottrade-spot` pada `97acc187bac49475bba796507ba55bdc2bb29bcc` (source awal audit), kemudian kode navigasi terbaru `fe44ef18bf8ff72a7c99e69fb0ada4d9049460e1`; service Web produksi `fresh-rotation-web.service` di `127.0.0.1:8877` belakang Web publik.
+- Release sebelum koreksi `presentation/releases/runner-v2-parity-2c9ca009-20261031`. Sistem P7/S13 per 31 Oktober memiliki M21 sebagai satu-satunya owner canonical READY dan M22 PAPER; Web menampilkan fakta M37 dan rencana/posisi **tanpa** membuka LIVE. Label UI tidak boleh mengubah status atau menyamakan READY dengan order nyata.
+- Delapan rute dibaca dari HTTP VPS: `/`, `/sonar-v2`, `/observation`, `/performance`, `/sonar`, `/capital-rotation`, `/macro`, `/research`. Tiga rute privat Pengamatan, Kinerja Sinyal, dan Riset menampilkan layar `Akses Privat` saat tidak terautentikasi; bukan bukti halaman rusak.
+- Source saat pemeriksaan: header menu berlabel Inggris `Live Monitor`, `Capital Rotation`, tombol `Live Alerts`, `Focused Positions`, `Refresh`, `Copy Top 10`; di layar lain `External Radar`, `Source Health`, `Market Movers`, `Quick Analysis V2`, `BASE/BULL/BEAR` masih muncul. Mobile candidate Watch sudah memakai jendela scroll empat kartu. Four Priority mobile swipe, empat inner `details` di `Analisis Lanjutan`, dan enam kolom Trade Decision Board sudah ada.
+- **Batas bukti:** tidak ada screenshot browser desktop/mobile yang diambil dari production dalam sesi ini. Browser Chromium/Playwright tidak tersedia pada VPS; akses browser container lokal ke host production tidak tersedia. Pemeriksaan bersifat source/DOM-template, source CSS responsif, HTML HTTP, API, service, pengujian source dan regression. Jangan menyebutnya audit visual interaksi pengguna yang komprehensif.
+
+## Temuan dan prioritas, bukan klaim hasil visual live
+
+| Prioritas | Temuan berbasis source/HTTP | Saran existing-only untuk sesi terpisah |
+| --- | --- | --- |
+| P1 | Status trading `READY`, `WATCH`, `WAIT`, `PAPER`, `BE` dan prosa campuran terlihat di banyak bagian. Potensi salah tafsir status trading tinggi bagi pemula. | Gunakan kalimat pendamping bahasa awam pada **teks tampilan saja**. `READY` adalah rencana canonical current, bukan bukti order Binance dieksekusi; `PAPER` simulasi bukan uang real. Jangan ganti backend code atau filter enum. |
+| P1 | Navigasi utama dan tombol header memakai istilah Inggris. | **Sudah diperbaiki di sesi ini**: menu global server dan tombol root ditulis dalam bahasa Indonesia; rute, id, auth, dan handlers tetap. |
+| P1 | Kartu kandidat dan beberapa prosa UI memakai font sangat kecil (~7–10px dalam CSS) serta kalimat panjang. | Audit viewport real terlebih dulu. Calon perbaikan khusus mobile: body teks kandidat lebih besar, line-height lega, alasan singkat di depan, detail penuh di workspace existing; density desktop tetap sesuai preferensi owner sampai ada evaluasi visual. |
+| P2 | Ringkasan Macro BTC, Market Movers, radar dan kandidat prioritas ada pada halaman yang sama. | Tinjau hierarki informasi: status keselamatan/keaktualan dan 4 kandidat prioritas dapat dikenali lebih dahulu; gunakan panel/detail existing, bukan membuat dashboard baru. |
+| P2 | Board enam kolom dan tabel PAPER padat, horizontal scrolling perlu konteks. | Pertahankan 6 kolom dan sumber aslinya; review sticky column, petunjuk geser, dan ukuran target di mobile. Tidak perlu tabel baru. |
+| P2 | Beberapa rute sah mengarah ke layar autentikasi ketika belum login. | Periksa label/link `Akses Privat`, penjelasan alasan, dan alur kembali setelah login tanpa mengurangi privasi. |
+
+## Matriks teks yang dianjurkan (PENJELASAN, bukan perubahan keputusan)
+
+| Kode sumber / istilah | Teks bantu yang aman bagi pengguna |
+| --- | --- |
+| `WATCH` | `Dipantau — belum menjadi sinyal entry` |
+| `WAIT` | `Menunggu syarat analisis lengkap` |
+| `NEAR` | `Mendekati kondisi entry, tetapi belum siap` |
+| `READY` | `Rencana trading terverifikasi; periksa harga, risiko, dan status eksekusi` |
+| `PAPER` | `Simulasi trading, bukan transaksi uang nyata` |
+| `BE` | `Titik impas (break-even)` |
+| `MFE/MAE` | `Pergerakan terbaik/terburuk sejak entry` |
+| `No canonical plan` | `Rencana entry yang valid belum tersedia` |
+| `Source freshness` | `Kapan data terakhir diperbarui` |
+
+Jangan menyamakan M21 READY dengan admisi M22 PAPER atau dengan order live. Teks bantuan harus mengikuti *exact current source* dan fail-closed.
+
+## Referensi UI/UX publik yang dipelajari
+
+1. [TradingView — Crypto Coins Screener](https://www.tradingview.com/support/solutions/43000718742-crypto-coins-screener-discover-hidden-gems/): pola filter yang dapat disembunyikan, preset dan pilihan data; **adaptasi perilaku filter pada modul existing**, bukan clone UI atau copy strategi.
+2. [IBM Carbon — Data table guidelines](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines): hierarki tabel, toolbar filter, tindakan yang jelas, lebih banyak ruang untuk tabel; referensi untuk Trade Decision Board/PAPER yang sekarang padat.
+3. [Nielsen Norman Group — Progressive Disclosure](https://www.nngroup.com/articles/progressive-disclosure/): informasi utama tampil lebih dahulu; detail sekunder dibuka saat diperlukan. Gunakan collapse existing; hindari lebih banyak lapisan collapse.
+4. [Google Material — UX Writing](https://codelabs.developers.google.com/codelabs/material-communication-guidance): label jelas, ringkas, konsisten dan menuntun tindakan.
+5. [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/): target interaksi minimal 24×24 CSS px atau pengecualian yang sah, kontras, zoom teks 200%, fokus keyboard dan layar kecil. Belum diuji secara komprehensif pada produksi.
+
+**Theme rujukan:** TradingView/Carbon lebih cocok sebagai *pola interaksi* dibanding menyalin tema dark trading secara mentah. Pertahankan style aset/kelas Web existing; jangan mengganti framework atau membuat aplikasi baru di tengah fase Canonical/PAPER aktif.
+
+## Satu perbaikan existing yang sudah selesai pada sesi ini
+
+**Masalah:** menu global dirender server `spot_v4_web/web_access.py:render_page` dan menggantikan navigasi dari `static/index.html`. Mengganti teks HTML saja tidak membuat menu yang disajikan server ikut berubah.
+
+- PR [#1802](https://github.com/Shingiwoo/bottrade-spot/pull/1802): mengganti teks tampilan tombol root dan label menu template: `Notifikasi Sinyal`, `Posisi Manual`, `Perbarui Data`, `Salin 10 Koin`, `Pantauan Utama`, `Kinerja Sinyal`, `Rotasi Modal`, dll. Tidak mengubah id, route, handler, JavaScript, CSS atau akses privat.
+- Deploy pertama dari patch HTML saja **AUTO_ROLLBACK_PASS** karena HTTP-served global menu masih memakai label dari pemilik server. Ini adalah kontrol verifikasi yang berfungsi, bukan penyelesaian.
+- PR [#1803](https://github.com/Shingiwoo/bottrade-spot/pull/1803): perbaiki *owner sebenarnya* `PUBLIC_NAV` pada existing `spot_v4_web/web_access.py`. Hanya tiga label: `Pantauan Utama`, `Detail Kandidat`, `Rotasi Modal`. Tidak mengubah daftar href, `PRIVATE_PAGES`, autentikasi, noindex atau timeout/session.
+- Source merge deployment: `fe44ef18bf8ff72a7c99e69fb0ada4d9049460e1`. File Web yang berubah relatif terhadap rollback **tepat** `spot_v4_web/static/index.html` dan `spot_v4_web/web_access.py`. `static/app.js` dan `static/app.css` tetap identik.
+- QA terfokus **7 PASS HTML** (markup, advanced collapse, tabel dan bahasa root) + **4 PASS navigasi server** (semua halaman, menu mobile, batas privat, safe redirect). Tidak mengklaim seluruh legacy tests PASS.
+- Release: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-ux-nav-id-fe44ef18-20261031`. Rollback tersedia: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/runner-v2-parity-2c9ca009-20261031`.
+- Deploy immutable `presentation/current` dan restart hanya `fresh-rotation-web.service` dengan dua preflight FRESH berturut-turut. Verifikasi VPS: `/health=FRESH`, GET `/` dan `/capital-rotation` mengandung menu terjemahan, tombol root tampil baru, noindex dan private nav exclusion tidak berubah, served JS/CSS exact-byte PASS, API M37 `omitted_without_reason_count=0`.
+- Root receipt: `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-ux-nav-id-fe44ef18-20261031-receipt.json`, status `PASS_WEB_UX_NAV_ID_DEPLOYED_VERIFIED`, `trading_mutation=NO`.
+
+## Status setelah sesi
+
+- **SELESAI:** satu masalah konkret yakni konsistensi bahasa menu/tombol utama, beserta deploy/QA production.
+- **BELUM dikerjakan:** redesign layout desktop/mobile keseluruhan, normalisasi seluruh teks UI, audit aksesibilitas visual/keyboard real, perombakan urutan panel. Setiap langkah membutuhkan satu repair terpisah setelah memeriksa source dan release terbaru untuk mencegah drift sistem.
