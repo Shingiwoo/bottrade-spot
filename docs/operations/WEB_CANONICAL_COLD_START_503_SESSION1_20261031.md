@@ -19,3 +19,10 @@ At check time production Web is `/home/coin_screener_v4_0_0_rc1_1/presentation/r
 
 ## Operational acceptance
 Live-root and movers return 200 with validated coherent snapshot or recent verified last-completed snapshot, and 503 when data cannot be proven coherent. Repeated short cold-start 503s may be reduced but not guaranteed absent; measure them with explicit request status/timestamps. No change to authority or trading behavior.
+
+## Continuation validation (31 October)
+- Isolated pytest dependency `httpx==0.28.1` successfully installed in a dedicated worktree-local test directory, not in Web runtime.
+- Full historical `test_spot_v4_phase9d_presentation_v1.py`: **49 passed / 2 failed**. Both failures identically reproduced on unpatched main; legacy POST `/api/latest` expects 405 but auth middleware returns 401, and old static app.js cache-key assertion no longer matches current HTML. These are existing historical baseline drifts, not introduced by this patch.
+- Relevant test selection excluding the two proven baseline failures: **49 passed / 2 deselected**.
+- Current production Web has daily-performance route already present in latest Git main; patch branch rebased onto that exact main, with no dropped endpoint.
+- Production deployment still requires exact source parity, current release safety gate and controlled release verification; no claim of a full all-green historical suite.
