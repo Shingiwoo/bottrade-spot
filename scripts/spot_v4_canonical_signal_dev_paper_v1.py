@@ -116,6 +116,7 @@ LEGACY_SIGNAL_DEV_ROOT = Path(
 )
 TOPIC_NAME = "Signal Dev"
 PRESENTATION_MODEL = "CANONICAL_BS_SIGNAL_DEV_LIFECYCLE_SEMANTICS_V3"
+PRESENTATION_REVISION = "RUNNER_V2_PARITY_20261031"
 TELEGRAM_CUTOVER_MODEL = "SPOT_V4_SIGNAL_DEV_TELEGRAM_CUTOVER_V1"
 PUBLIC_ID_PREFIX = "BS#"
 PUBLIC_ID_INITIAL_SEQUENCE = 900000001
@@ -413,6 +414,19 @@ def _dev_lifecycle_labels(signal: Mapping[str, Any], public_id: str) -> tuple[st
         if highest > 1:
             return (f"📊 <b>OBSERVASI PASCA-EXIT · TP{highest} {public_id}</b>", "✅ <b>PAPER TRADE DITUTUP — TP1 TERCAPAI</b>", f"📊 POSISI SUDAH DITUTUP DI TP1 · OBSERVASI TP{highest}")
         return (f"✅ <b>UPDATE TP1 · POSISI DITUTUP {public_id}</b>", "✅ <b>PAPER TRADE DITUTUP — TP1 TERCAPAI</b>", "✅ TP1 TERCAPAI · POSISI DITUTUP")
+    if pos == "CLOSED_RUNNER":
+        reason = str(signal.get("runner_exit_reason") or "")
+        if reason == "RUNNER_MAX_HOLD_EXPIRED":
+            short = "MAX HOLD"
+        elif reason == "RUNNER_HTF_GUARD_INVALIDATION":
+            short = "HTF GUARD"
+        else:
+            short = "INVALIDASI STRUKTUR"
+        return (
+            f"🏁 <b>RUNNER 20% DITUTUP · {short} {public_id}</b>",
+            "✅ <b>PAPER TRADE · RUNNER SELESAI</b>",
+            f"✅ RUNNER 20% DITUTUP · {short}",
+        )
     if pos == "CLOSED_INVALID":
         return (f"🛑 <b>SIGNAL DITUTUP · INVALID {public_id}</b>", "🛑 <b>PAPER TRADE DITUTUP — INVALID</b>", "❌ INVALID / DITUTUP")
     if pos == "CLOSED_DUPLICATE_OWNER_RECONCILIATION":
@@ -438,6 +452,146 @@ def _apply_dev_lifecycle_labels(text: str, signal: Mapping[str, Any], public_id:
             rows[idx] = f"Status: <b>{status_label}</b>"
             break
     return "\n".join(rows)
+
+
+def _runner_source_label(signal: Mapping[str, Any]) -> str:
+    source = str(signal.get("runner_invalidation_source") or "")
+    tf = str(signal.get("runner_structure_timeframe") or "").upper()
+    if source == "TP2_LOCK":
+        return "TP2 LOCK"
+    if source == "FRESH_CONFIRMED_STRUCTURE":
+        return f"STRUKTUR {tf} TERKONFIRMASI" if tf else "STRUKTUR TERKONFIRMASI"
+    return source.replace("_", " ") if source else "-"
+
+
+def _runner_exit_label(signal: Mapping[str, Any]) -> str:
+    reason = str(signal.get("runner_exit_reason") or "")
+    if reason == "RUNNER_MAX_HOLD_EXPIRED":
+        return "BATAS WAKTU TERCAPAI"
+    if reason == "RUNNER_HTF_GUARD_INVALIDATION":
+        tf = str(signal.get("runner_exit_source_timeframe") or signal.get("runner_higher_timeframe_guard") or "").upper()
+        return f"INVALIDASI GUARD {tf}" if tf else "INVALIDASI HTF GUARD"
+    if reason == "RUNNER_STRUCTURAL_INVALIDATION":
+        tf = str(signal.get("runner_exit_source_timeframe") or signal.get("runner_structure_timeframe") or "").upper()
+        return f"INVALIDASI STRUKTUR {tf}" if tf else "INVALIDASI STRUKTUR"
+    return reason.replace("_", " ") if reason else "-"
+
+
+def _runner_hold_label(signal: Mapping[str, Any]) -> str:
+    exit_plan = _map(signal.get("exit_plan"))
+    mode = str(signal.get("runner_max_hold_mode") or exit_plan.get("runner_max_hold_mode") or "")
+    seconds = signal.get("runner_max_hold_seconds")
+    if seconds is None:
+        seconds = exit_plan.get("runner_max_hold_seconds")
+    if mode == "SAME_WIB_DAY":
+        return "HARI YANG SAMA · NO OVERNIGHT"
+    try:
+        seconds_i = int(seconds) if seconds is not None else 0
+    except (TypeError, ValueError):
+        seconds_i = 0
+    if seconds_i == 4 * 60 * 60:
+        return "4 JAM SEJAK TP2"
+    if seconds_i == 30 * 24 * 60 * 60:
+        return "30 HARI SEJAK TP2"
+    if seconds_i > 0:
+        return f"{seconds_i // 3600} JAM SEJAK TP2"
+    return "-"
+
+
+def _runner_presentation_note(signal: Mapping[str, Any]) -> str:
+    exit_plan = _map(signal.get("exit_plan"))
+    if str(exit_plan.get("exit_policy_id") or "") != "STANDARD_60_20_20_REFERENCE_V1":
+        return ""
+
+    pos = position_state(signal)
+    runner_tf = str(
+        signal.get("runner_structure_timeframe")
+        or exit_plan.get("runner_structure_timeframe")
+        or ""
+    ).upper()
+    guard_tf = str(
+        signal.get("runner_higher_timeframe_guard")
+        or exit_plan.get("runner_higher_timeframe_guard")
+        or ""
+    ).upper()
+    hold_label = _runner_hold_label(signal)
+
+    if pos == "READY":
+        rows = [
+            "\n\nManajemen posisi",
+            "TP1: <b>60%</b> | TP2: <b>20%</b> | Runner: <b>20%</b>",
+            "Runner: <b>AKTIF SETELAH TP2</b>",
+        ]
+        if runner_tf:
+            rows.append(f"TF Runner: <b>{runner_tf}</b>")
+        if guard_tf:
+            rows[-1] += f" | Guard: <b>{guard_tf}</b>"
+        if hold_label != "-":
+            rows.append(f"Max hold: <b>{hold_label}</b>")
+        return "\n".join(rows)
+
+    if pos == "PARTIAL_TP1_60":
+        rows = [
+            "\n\nManajemen posisi",
+            "TP1: <b>60% SUDAH JUAL</b> | Sisa: <b>40%</b>",
+            "TP2: <b>20% MENUNGGU</b> | Runner: <b>20% MENUNGGU TP2</b>",
+        ]
+        if runner_tf:
+            rows.append(f"TF Runner setelah TP2: <b>{runner_tf}</b>")
+        if hold_label != "-":
+            rows.append(f"Max hold Runner: <b>{hold_label}</b>")
+        return "\n".join(rows)
+
+    if pos == "RUNNER_ACTIVE_20":
+        current = _fmt_exec_price(signal.get("runner_invalidation_price"))
+        previous_raw = signal.get("runner_invalidation_previous_price")
+        rows = [
+            "\n\n🏃 <b>RUNNER 20% AKTIF</b>",
+            f"Proteksi: <code>{current}</code>",
+            f"Sumber: <b>{_runner_source_label(signal)}</b>",
+        ]
+        if previous_raw is not None:
+            rows.append(f"Proteksi sebelumnya: <code>{_fmt_exec_price(previous_raw)}</code>")
+        if runner_tf:
+            tf_line = f"TF proteksi: <b>{runner_tf}</b>"
+            if guard_tf:
+                tf_line += f" | Guard: <b>{guard_tf}</b>"
+            rows.append(tf_line)
+        if signal.get("runner_activated_at"):
+            rows.append(
+                "Aktif sejak: <code>"
+                + render_entry_time(signal.get("runner_activated_at"))
+                + "</code>"
+            )
+        if hold_label != "-":
+            rows.append(f"Max hold: <b>{hold_label}</b>")
+        if signal.get("runner_max_hold_until"):
+            rows.append(
+                "Batas waktu: <code>"
+                + render_entry_time(signal.get("runner_max_hold_until"))
+                + "</code>"
+            )
+        return "\n".join(rows)
+
+    if pos == "CLOSED_RUNNER":
+        accounting = _map(signal.get("paper_position_accounting"))
+        realized = float(accounting.get("realized_fraction") or 0.0) * 100
+        remaining = float(accounting.get("remaining_fraction") or 0.0) * 100
+        rows = [
+            "\n\n🏁 <b>RUNNER 20% DITUTUP</b>",
+            f"Alasan: <b>{_runner_exit_label(signal)}</b>",
+            f"Harga exit: <code>{_fmt_exec_price(signal.get('runner_exit_price'))}</code>",
+        ]
+        if signal.get("runner_closed_at"):
+            rows.append(
+                "Waktu exit: <code>"
+                + render_entry_time(signal.get("runner_closed_at"))
+                + "</code>"
+            )
+        rows.append(f"Final: <b>{realized:.0f}% REALIZED</b> | Sisa: <b>{remaining:.0f}%</b>")
+        return "\n".join(rows)
+
+    return ""
 
 
 def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
@@ -574,10 +728,12 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
             + (f" | MFE: <b>{float(mfe):.2f}%</b>" if mfe is not None else "")
             + ("\nFresh same-symbol trigger: <b>YA</b>" if same_symbol else "")
         )
+    runner_note = _runner_presentation_note(signal)
     return (
         text
         + execution_note
         + paper_position_note
+        + runner_note
         + "\n\nSumber: Unified BS Canonical Plan"
         + "\nLingkungan: <b>DEV / PAPER ONLY</b>"
         + "\nPlan Authority: <b>CANONICAL BS READY</b>"
@@ -596,7 +752,10 @@ def _telegram_presentation_needs_refresh(
     return bool(
         isinstance(prior, Mapping)
         and position_is_active(signal)
-        and prior.get("presentation_model") != PRESENTATION_MODEL
+        and (
+            prior.get("presentation_model") != PRESENTATION_MODEL
+            or prior.get("presentation_revision") != PRESENTATION_REVISION
+        )
     )
 
 
@@ -769,6 +928,7 @@ def _telegram_delivery(
             "public_signal_id": public_id,
             "plan_hash": signal.get("plan_hash"),
             "presentation_model": PRESENTATION_MODEL,
+            "presentation_revision": PRESENTATION_REVISION,
             "lifecycle_signature": signature,
             "broker_owned": bool(_S8_TRUSTED_ROOT),
             "broker_cutover_at": (
@@ -828,6 +988,7 @@ def _telegram_delivery(
         "public_signal_id": public_id,
         "plan_hash": signal.get("plan_hash"),
         "presentation_model": PRESENTATION_MODEL,
+        "presentation_revision": PRESENTATION_REVISION,
         "lifecycle_signature": signature,
         "updated_at": _utc_iso(),
     })
