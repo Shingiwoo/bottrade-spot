@@ -199,7 +199,8 @@ def test_p3_detail_copy_never_exposes_unverified_ready_plan_numbers():
     )[1].split("function detailExpectedMoveText(",1)[0]
     script = """
 const state={payload:{}};
-const currentRealPlan=p=>Boolean(p&&["READY","OPEN"].includes(p.position_state)&&p.signal_id);
+const isCapitalActiveState=value=>["OPEN","PARTIAL_TP1_60","RUNNER_ACTIVE_20"].includes(String(value||"").toUpperCase());
+const currentRealPlan=p=>Boolean(p&&(["READY"].includes(String(p?.position_state||"").toUpperCase())||isCapitalActiveState(p?.position_state))&&p.signal_id);
 const decisionActionForReady=(p,payload)=>({filter:payload.quoteValid?"ENTRY":"WAIT"});
 """ + block + """
 const ready={signal_id:"BSP-test",position_state:"READY"};
