@@ -63,5 +63,5 @@ def test_performance_ui_consumes_server_evidence_without_threshold_decisions():
 
 def test_performance_assets_are_versioned_for_e6():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
-    assert "/static/app.css?v=performance-p1-id-20261031-r1" in html
-    assert "/static/performance.js?v=performance-p1-id-20261031-r1" in html
+    assert "/static/app.css?v=performance-p2-lanes-20261031-r1" in html
+    assert "/static/performance.js?v=performance-p2-lanes-20261031-r1" in html
