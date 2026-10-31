@@ -1,3 +1,13 @@
+## P7/S13 P7.2 LANE ACCEPTANCE — 31 OCTOBER 2026
+
+P7.2 confirms the canonical lane role map without creating new authority: FAST=15m bias/5m confirmation/1m precision, MEDIUM=4h/1h/15m, SWING=1w/1d/4h. FAST 1m cannot promote; MEDIUM requires 4h+1h; SWING requires closed 1d before fresh 4h and cannot be manufactured by strong 4h or 5m/15m precision alone.
+
+Runner V2 exact e82d runtime rules remain lane-specific: FAST 5m/4h, MEDIUM 1h/same-WIB-day, SWING 4h+1d/30d. Cross-lane core tests 204/204 PASS and critical spotlight 10/10 PASS. Historical READY evidence contains FAST289/MEDIUM11/SWING0; PAPER has nine exact MEDIUM admissions and no SWING. SWING natural production is therefore NATURAL_PENDING while source/causal semantics pass.
+
+P7.2 repaired only one stale test fixture that lacked mandatory causal structural resistance under the current P4/P5 target contract. No production code or runtime changed. A separate Web layout test still asserts the pre-localization English PAPER heading; it belongs to the Web owner and is not a lane defect.
+
+---
+
 ## P7/S13 P7.1 REGRESSION STATUS — 31 OCTOBER 2026
 
 P7.1 canonical end-to-end regression is PASS without runtime change. Source/functional regression 375/375 PASS; focused identity/fail-closed negative controls 44/44 PASS. Core M03→M22 source remains identical to immutable e82d relative to the P7.0 main; the separate current M37 adapter is the already-deployed 2c9 Web release.
