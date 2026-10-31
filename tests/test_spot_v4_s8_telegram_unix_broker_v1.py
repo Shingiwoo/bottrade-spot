@@ -90,6 +90,24 @@ class SafeBrokerTest(unittest.TestCase):
         self.assertFalse(broker.deliver(p, POLICY, x, self.session)["ok"])
         self.session.post.assert_not_called()
 
+    def test_operator_receipt_can_confirm_prepared_without_resend(self):
+        p = packet()
+        _op, _payload, key, digest = broker.validate_packet(p, POLICY)
+        self.journal.record(key, digest, "PREPARED", 0)
+
+        # An externally verified operator receipt may resolve the ambiguous
+        # outcome by appending CONFIRMED for the exact same key+packet digest.
+        # This is reconciliation, not a second network send.
+        self.journal.record(key, digest, "CONFIRMED", 77)
+        fresh = broker.DeliveryJournal(self.store, os.geteuid())
+        self.assertEqual(fresh.rows[key]["state"], "CONFIRMED")
+        self.assertEqual(fresh.rows[key]["message_id"], 77)
+
+        result = broker.deliver(p, POLICY, fresh, self.session)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["result"]["message_id"], 77)
+        self.session.post.assert_not_called()
+
     def test_same_key_altered_payload_fails_closed(self):
         p = packet()
         self.assertTrue(broker.deliver(p, POLICY, self.journal, self.session)["ok"])
