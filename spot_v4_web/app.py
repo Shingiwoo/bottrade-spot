@@ -29,6 +29,7 @@ from urllib.parse import urlsplit
 from .cr_live_rs_observation_v1 import project_ui_rs
 from .cr_data_freshness_v1 import project_quality
 from .adapter import Unavailable, snapshot, _canonical_snapshot_paths
+from .performance_daily import MODEL as DAILY_PERFORMANCE_MODEL, DailyDateError, validate_wib_date, build_daily_report
 from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
@@ -1769,6 +1770,26 @@ def _performance_regime_rows(rows):
             "decisive_tp1_rate_pct": (100.0 * tp1_plus / decisive) if decisive else None,
         })
     return result
+
+
+@app.get("/api/v2/performance/daily")
+def performance_daily_latest(date: str, page: int = 1, page_size: int = 25):
+    """Calendar-WIB canonical Signal Dev events. Private via existing /api/v2/performance prefix."""
+    try:
+        validate_wib_date(date)
+    except DailyDateError as exc:
+        return JSONResponse(status_code=422, content={
+            "model": DAILY_PERFORMANCE_MODEL,
+            "schema_version": "1.0.0",
+            "detail": str(exc),
+            "ui": {"status": "INVALID_REQUEST", "decision_authority": "NONE"},
+        })
+    try:
+        source = _snapshot_cached()
+        return build_daily_report(source, date, page=page, page_size=page_size)
+    except (Unavailable, KeyError, TypeError, ValueError, OverflowError) as exc:
+        reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
+        return _v2_unavailable_response(reason, DAILY_PERFORMANCE_MODEL)
 
 
 @app.get("/api/v2/performance/evidence")

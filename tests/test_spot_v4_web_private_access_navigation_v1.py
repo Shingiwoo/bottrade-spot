@@ -8,7 +8,7 @@ from spot_v4_web import web_access as access
 def test_hidden_pages_and_dedicated_apis_fail_closed():
     for path in ("/observation", "/performance", "/account", "/research",
                  "/api/v2/observation", "/api/v2/observation/false-negative",
-                 "/api/v2/performance/evidence", "/api/v2/account/performance",
+                 "/api/v2/performance/evidence", "/api/v2/performance/daily", "/api/v2/account/performance",
                  "/api/research/latest", "/api/v2/research/evidence",
                  "/static/research.js", "/static/account.css"):
         assert access.private_path(path), path
