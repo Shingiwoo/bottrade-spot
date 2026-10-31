@@ -26,3 +26,10 @@ Live-root and movers return 200 with validated coherent snapshot or recent verif
 - Relevant test selection excluding the two proven baseline failures: **49 passed / 2 deselected**.
 - Current production Web has daily-performance route already present in latest Git main; patch branch rebased onto that exact main, with no dropped endpoint.
 - Production deployment still requires exact source parity, current release safety gate and controlled release verification; no claim of a full all-green historical suite.
+
+## Controlled deploy attempt and automatic rollback (31 October 2026)
+- PR #1834 merged into main with SHA `6e5a92098505ca6bd39c01cbc7e36feef1784393`.
+- Candidate immutable Web release staged at `presentation/releases/web-cold-coherence-6e5a9209-20261031`, preserving other active Web files. Python parse passed; candidate app.py matched exact merged Git source.
+- During canary (five checks), `/health=200` but both `/api/v3/live-root=503` and `/api/v2/market-movers/live=503`. HTTP 503 was *not suppressed* to conceal unresolved partial-cycle data.
+- Automated rollback restored `presentation/current` to `web-performance-r3-0476d43d-20261031`, with systemd active and PID restored as a new process. Follow-up on prior baseline also produced root/movers 503 while canonical BS service was `activating/start`; therefore canary is not sufficient evidence of candidate-specific regression. No READY/PAPER/BE/LIVE behavior changed.
+- Final disposition: `SOURCE_MERGED / RUNTIME_ROLLED_BACK / PRODUCTION_FIX_NOT_ACCEPTED`. Do not claim Sesi 1 production PASS. Evaluate canonical writer/coherence duration and apply an appropriate bounded snapshot/last-completed safety model before attempting a new deployment.
