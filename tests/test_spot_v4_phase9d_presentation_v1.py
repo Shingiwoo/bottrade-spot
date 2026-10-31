@@ -1212,3 +1212,37 @@ def test_p5b_partial_and_runner_remain_web_capital_active(sources):
     assert row["economic_terminal"] is False
     assert data["observation_monitoring"] == []
     assert data["ui"]["open_position_count"] == 1
+
+def test_web_cold_start_waits_once_for_coherent_cycle(monkeypatch):
+    import spot_v4_web.app as module
+
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: ("committed",))
+    checks = iter(({"coherent": False, "lagging": ["M21"]}, {"coherent": True}))
+    monkeypatch.setattr(module, "_canonical_cycle_coherence_state", lambda: next(checks))
+    sleeps = []
+    monkeypatch.setattr(module.time, "sleep", lambda seconds: sleeps.append(seconds))
+    monkeypatch.setattr(
+        module, "_snapshot_with_transient_retry",
+        lambda: {"ui": {"status": "FRESH"}, "marker": "completed"},
+    )
+    payload = module._snapshot_cached()
+    assert payload["marker"] == "completed"
+    assert sleeps == [0.25]
+    assert module._SNAPSHOT_CACHE["value"] is payload
+
+
+def test_web_cold_start_does_not_bypass_persistent_partial_cycle(monkeypatch):
+    import pytest
+    import spot_v4_web.app as module
+
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: ("partial",))
+    monkeypatch.setattr(module, "_canonical_cycle_coherence_state", lambda: {"coherent": False, "lagging": ["M21"]})
+    monkeypatch.setattr(module.time, "sleep", lambda _: None)
+    monkeypatch.setattr(
+        module, "_snapshot_with_transient_retry",
+        lambda: (_ for _ in ()).throw(AssertionError("partial artifact read forbidden")),
+    )
+    with pytest.raises(module.Unavailable, match=module.CANONICAL_CYCLE_IN_PROGRESS_REASON):
+        module._snapshot_cached()
