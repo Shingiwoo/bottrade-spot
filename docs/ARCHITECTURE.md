@@ -1,3 +1,15 @@
+## CURRENT RUNNER V2 DISTRIBUTION PRODUCTION DELTA — 31 Oktober 2026
+
+Runner core remains M20 -> M21 -> M22 with allocation TP1 60% / TP2 20% / Runner 20%; no authority moved into presentation. Current BS/PAPER executable release is `e82dba912c4107e4db8b9bac3881c5035c913a5d`. M23 Telegram remains the existing Signal Dev route and S8 broker: one public signal card, SEND once then EDIT. The Session-2 presentation revision `RUNNER_V2_PARITY_20261031` displays producer-owned Runner protection/source/TF/guard/deadline and close reason without independently deriving risk levels.
+
+Production Telegram proof: five current broker-owned active cards retained exact message IDs 19841/19829/19830/19832/19842 and were refreshed through `EDIT_SIGNAL_DEV`; no new mapping was created (887 before and after). PAPER remained 4.1.0, lifecycle errors0, PAPER_ONLY, live_order_change=false, BE mutation=false. Current notifier stayed active/running with no restart. Future natural protection-ratchet presentation remains NATURAL_PENDING only; causal same-message ratchet tests PASS.
+
+M37 Web consumes the same producer lifecycle. PR #1795 projects `runner_closed_at` into economic `CLOSED_RUNNER`; PR #1798 merge `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41` marks producer observation state `RUNNER_CLOSED` terminal. The latter fixed an exact 8-row active-count mismatch. Actual read-model snapshot: producer/projected 278/278, active16, open positions6, UI FRESH; final production `/api/v3/live-root` HTTP200/FRESH. Active Web release: `runner-v2-parity-2c9ca009-20261031`.
+
+Existing system boundaries remain unchanged: M21 sole READY; M22 PAPER lifecycle; M23/M37 presentation only; M24 BE disconnected. Existing BS/PAPER timers are active. Exact e82d BS cycle 02:11:16–02:18:51 CET completed success. **Runner V2 core and distribution are PASS_DEPLOY_VERIFIED. P7/S13 final system acceptance remains pending and is not implied by this closure.**
+
+---
+
 ## CURRENT RUNNER V2 PRODUCTION DELTA — 31 Oktober 2026
 
 M20 -> M21 -> M22 Runner core is now active from exact immutable release `7c84e05c132cfeb35cf2680918d16299f86ae20c` (PR #1794). The existing `STANDARD_60_20_20_REFERENCE_V1` allocation is unchanged: TP1 60%, TP2 20%, Runner 20%. After TP2 the old entry invalidation is retired for Runner management; TP2 is the initial floor; only fresh causal post-activation structure may ratchet LONG protection upward. Lane rules: FAST 5m / 4h max; MEDIUM 1h / same-WIB-day no overnight; SWING 4h with 1D guard / 30d max. TP3+ remain objectives only.
