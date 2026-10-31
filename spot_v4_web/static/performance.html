@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Kinerja Sinyal · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=performance-r1-hierarchy-20261031-r1">
+  <link rel="stylesheet" href="/static/app.css?v=performance-r3-calendar-20261031-r1">
 </head>
 <body class="performance-page"><div class="shell">
   <header class="topbar">
@@ -55,6 +55,60 @@
       </div>
       <p class="performance-lane-chart-source">Sumber: Signal Dev lane_metrics · decisive = TP1+ atau CLOSED_INVALID sebelum TP1. Kegagalan PRE-TP1 dihitung terpisah.</p>
     </div>
+  </section>
+
+  <section class="panel performance-daily" aria-labelledby="performanceDailyHeading">
+    <div class="panel-head performance-daily-header">
+      <div>
+        <h2 id="performanceDailyHeading">Laporan Harian · Pilih Tanggal WIB</h2>
+        <p>Lihat aktivitas nyata dari timestamp Signal Dev pada hari yang dipilih, bukan tanggal entry sebagai pengganti tanggal sinyal.</p>
+      </div>
+      <div class="performance-daily-date-control">
+        <label for="performanceDailyDate">Tanggal laporan (WIB)</label>
+        <div class="performance-daily-date-actions">
+          <input type="date" id="performanceDailyDate" aria-describedby="performanceDailyDateHelp">
+          <button type="button" class="btn primary" id="performanceDailyApply">Tampilkan</button>
+          <button type="button" class="btn secondary" id="performanceDailyToday">Hari ini</button>
+        </div>
+      </div>
+    </div>
+    <p id="performanceDailyDateHelp" class="performance-daily-note">Laporan ini terpisah dari filter Periode/Status/Gaya di atas. Setiap kejadian memakai waktu event sendiri dan rentang 00:00–sebelum 00:00 berikutnya WIB.</p>
+    <p id="performanceDailyStatus" role="status" aria-live="polite" class="performance-daily-status">Memuat laporan harian…</p>
+    <div class="performance-daily-metrics" aria-label="Ringkasan aktivitas harian">
+      <article><span>Sinyal diterbitkan</span><strong id="performanceDailyIssued">—</strong></article>
+      <article><span>Entry PAPER terisi</span><strong id="performanceDailyFilled">—</strong></article>
+      <article><span>TP1 terverifikasi</span><strong id="performanceDailyTp1">—</strong></article>
+      <article><span>TP1 hanya teramati</span><strong id="performanceDailyTp1Observed">—</strong><small>Belum memenuhi kualifikasi execution</small></article>
+      <article><span>Invalidasi terjadi</span><strong id="performanceDailyInvalid">—</strong></article>
+      <article><span>Sinyal unik beraktivitas</span><strong id="performanceDailyUnique">—</strong></article>
+    </div>
+    <p id="performanceDailyCaveat" class="performance-daily-caveat">Tidak ada data aktivitas harian yang dihitung dari frontend.</p>
+    <div class="performance-daily-cohort">
+      <h3>Perkembangan sinyal yang diterbitkan pada tanggal pilihan</h3>
+      <p id="performanceDailyCohortAsOf">Status terkini saat snapshot; BUKAN status akhir hari yang dipilih.</p>
+      <div class="performance-daily-cohort-grid">
+        <div><span>Sinyal hari terbit</span><strong id="performanceDailyCohortIssued">—</strong></div>
+        <div><span>Sudah fill s.d. snapshot</span><strong id="performanceDailyCohortFilled">—</strong></div>
+        <div><span>TP1 qualified s.d. snapshot</span><strong id="performanceDailyCohortTp1">—</strong></div>
+        <div><span>Terminal saat snapshot</span><strong id="performanceDailyCohortTerminal">—</strong></div>
+      </div>
+    </div>
+    <div class="panel-head performance-daily-history-head">
+      <div><h3>Daftar kejadian pada tanggal tersebut</h3><p id="performanceDailyShown" class="muted">—</p></div>
+      <div class="performance-daily-pagination">
+        <button type="button" class="btn secondary" id="performanceDailyPrev" disabled>← Sebelumnya</button>
+        <span id="performanceDailyPage">Halaman —</span>
+        <button type="button" class="btn secondary" id="performanceDailyNext" disabled>Berikutnya →</button>
+      </div>
+    </div>
+    <div class="table-wrap performance-daily-desktop-table">
+      <table class="performance-table">
+        <thead><tr><th>Jam kejadian WIB</th><th>Koin</th><th>Gaya Trading</th><th>Jenis kejadian</th><th>ID Sinyal</th><th>Status saat snapshot</th></tr></thead>
+        <tbody id="performanceDailyTableRows"><tr><td colspan="6">Memuat data harian…</td></tr></tbody>
+      </table>
+    </div>
+    <div id="performanceDailyMobileRows" class="performance-daily-mobile-events" role="region" aria-label="Daftar kejadian harian di HP"></div>
+    <p class="performance-daily-footnote">Aktivitas berdasarkan kejadian; satu sinyal dapat muncul beberapa kali. Tidak ada data laba/rugi real atau rekonstruksi status akhir tanggal lampau. TP1 teramati tidak otomatis dihitung sebagai TP1 terverifikasi.</p>
   </section>
 
   <section class="panel"><div class="panel-head performance-table-head"><div><h2>Riwayat Sinyal</h2><p class="performance-history-hint">Pilih sinyal untuk melihat detail. Desktop menampilkan tabel lengkap, HP menggunakan kartu.</p>
@@ -132,4 +186,4 @@
   </details>
   </section>
   <footer><span>Presentation only · BE tidak tersambung</span><span id="watermark"></span></footer>
-</div><script src="/static/performance.js?v=performance-p4-focus-20261031-r1"></script></body></html>
+</div><script src="/static/performance.js?v=performance-r3-events-20261031-r1"></script><script src="/static/performance_daily.js?v=performance-r3-events-20261031-r1"></script></body></html>
