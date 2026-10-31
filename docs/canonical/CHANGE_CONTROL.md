@@ -1,3 +1,15 @@
+## P7/S13 P7.6 FINAL CLOSEOUT — 31 OCTOBER 2026
+
+**Authoritative current status:** `P7_6_DONE / P7_S13_CLOSED / DOCUMENTATION_ONLY / NO_RUNTIME_CHANGE`.
+
+P7.5 accepted the existing production baseline with exact runtime/source parity and a 556/556 current release gate. P7.6 performs documentation closeout only. Older dated text saying P7/S13 is open, P7.4 is blocked, HAEDAL still awaits receipt reconciliation, or the old English Web hierarchy assertion is unresolved is historical and superseded by the P7.4.1 operator close, P7.5 production acceptance, and this P7.6 closeout.
+
+No automatic P7.7 exists. Natural SWING remains NATURAL_PENDING, Macro remains PARTIAL/non-authoritative, historical broad-suite debt remains archival test debt, and HAEDAL remains one formally closed no-positive-receipt exception; none of these alone reopens P7/S13.
+
+Canonical closeout: `docs/operations/P7_S13_P76_FINAL_DOCUMENTATION_CLOSEOUT_20261031.md`.
+
+---
+
 ## P7/S13 P7.5 FINAL PRODUCTION ACCEPTANCE — 31 OCTOBER 2026
 
 **Status:** `PASS_EXISTING_DEPLOY_VERIFIED / CURRENT_RELEASE_GATE_556_OF_556 / NO_APPLICATION_DEPLOY_REQUIRED`
@@ -103,7 +115,7 @@ Evidence:
 
 Telegram historical exception: cutover `2026-10-26T10:31:47.210940Z` had baseline93/no backfill. Post-cutover PAPER signals191: mapped190, uncertain1. HAEDAL `BSP-8d62c80c8921bcd682da1025` / `BS#900001097` has durable notifier send state PREPARED only, message_id0, no CONFIRMED. Its subsequent trigger edit failed because no confirmed owned message exists. This is exactly the broker's `OUTCOME_UNCERTAIN_MANUAL_RECONCILIATION` safety model; blind resend or synthetic message ownership is forbidden.
 
-DECISION: P7.4 cannot be labeled full historical exact-distribution PASS until the HAEDAL Telegram receipt is reconciled by the existing operator-controlled process. Current production distribution is exact and safe; P7/S13 overall remains open.
+**Historical P7.4 decision (superseded):** at this checkpoint full historical exact-distribution PASS was blocked on HAEDAL receipt reconciliation. P7.4.1 later formally closed the no-positive-receipt case and P7.5/P7.6 closed P7/S13.
 
 ---
 
@@ -135,7 +147,7 @@ One stale test fixture was repaired because it predated the current structural-t
 
 Natural evidence: READY registry FAST289/MEDIUM11/SWING0; PAPER FAST275/MEDIUM9/SWING0. All nine MEDIUM PAPER admissions retain exact parent-thesis/timing identities. SWING natural production remains NATURAL_PENDING, not fabricated. One unrelated Web UI test still expects English `Open PAPER Positions` after approved Indonesian localization #1802; it is explicitly outside P7.2 trading-lane ownership and remains for Web/full-system cleanup.
 
-DECISION: P7.2 lane contract PASS, no application deploy. P7/S13 remains open; proceed to P7.3 negative/safety regression.
+**Historical P7.2 decision:** lane contract PASS, no application deploy; P7.3 was the next gate. Superseded by completed P7.3–P7.6 closeout.
 
 ---
 
@@ -151,7 +163,7 @@ Exact-source check found no core runtime code delta from immutable e82d to P7.0 
 
 Ledger interpretation correction is part of acceptance: event JSONL is transition/state-change evidence and does not emit every refreshed MCID. A READY replay must not require one event per refresh or compare immutable READY to later latest upstream WAIT. Exact decision-time binding is proven by frozen plan data plus tested exact-binding/fail-closed code and the exact READY transition event.
 
-DECISION: P7.1 is closed PASS with no repair/deploy. P7/S13 overall remains open. P7.2 must verify FAST/MEDIUM/SWING lane contracts separately; current P7.1 READY sample was FAST-only.
+**Historical P7.1 decision:** P7.1 closed PASS with no repair/deploy; P7.2 still had to verify FAST/MEDIUM/SWING separately. Superseded by completed P7.2–P7.6 closeout.
 
 ---
 

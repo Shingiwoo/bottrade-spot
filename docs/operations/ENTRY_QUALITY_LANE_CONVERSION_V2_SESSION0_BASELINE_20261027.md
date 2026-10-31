@@ -1,3 +1,15 @@
+## P7/S13 P7.6 FINAL CLOSEOUT — 31 OCTOBER 2026
+
+**Authoritative current status:** `P7_6_DONE / P7_S13_CLOSED / DOCUMENTATION_ONLY / NO_RUNTIME_CHANGE`.
+
+P7.5 accepted the existing production baseline with exact runtime/source parity and a 556/556 current release gate. P7.6 performs documentation closeout only. Older dated text saying P7/S13 is open, P7.4 is blocked, HAEDAL still awaits receipt reconciliation, or the old English Web hierarchy assertion is unresolved is historical and superseded by the P7.4.1 operator close, P7.5 production acceptance, and this P7.6 closeout.
+
+No automatic P7.7 exists. Natural SWING remains NATURAL_PENDING, Macro remains PARTIAL/non-authoritative, historical broad-suite debt remains archival test debt, and HAEDAL remains one formally closed no-positive-receipt exception; none of these alone reopens P7/S13.
+
+Canonical closeout: `docs/operations/P7_S13_P76_FINAL_DOCUMENTATION_CLOSEOUT_20261031.md`.
+
+---
+
 ## P7/S13 P7.5 FINAL PRODUCTION ACCEPTANCE — 31 OCTOBER 2026
 
 **Status:** `PASS_EXISTING_DEPLOY_VERIFIED / CURRENT_RELEASE_GATE_556_OF_556 / NO_APPLICATION_DEPLOY_REQUIRED`
@@ -162,7 +174,7 @@ Official Binance Spot REST documentation rechecked during P7.3. `GET /api/v3/kli
 
 ## Disposition
 
-**P7.3 PASS.** No production safety defect was found. Only the Web test harness was repaired; no application deploy is required. P7/S13 remains open. The stale pre-localization Web layout assertion recorded in P7.2 remains a separate Web/full-suite cleanup item and is not hidden by this safety pass.
+**P7.3 PASS.** No production safety defect was found. Only the Web test harness was repaired; no application deploy is required. **Historical status at P7.3:** P7/S13 remained open. The stale pre-localization Web layout assertion was later resolved test-only in P7.5; production Web was already correct.
 
 ---
 
@@ -212,7 +224,7 @@ No SWING READY/PAPER event exists yet, therefore **natural SWING production evid
 
 ## Disposition
 
-P7.2 lane semantics PASS. Test-only fixture repair is required and documented; no application deployment is required. P7/S13 overall remains open. Next planned gate is P7.3 negative/safety regression. The unrelated localized-Web literal assertion must be handled by its Web test owner before a final broad-suite P7.5 claim.
+P7.2 lane semantics PASS. Test-only fixture repair is required and documented; no application deployment is required. **Historical status at P7.2:** P7/S13 remained open and P7.3 was next. The localized-Web literal assertion was later resolved test-only in P7.5; final P7/S13 acceptance is closed by P7.6.
 
 ---
 

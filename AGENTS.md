@@ -1,3 +1,15 @@
+## P7/S13 P7.6 FINAL CLOSEOUT — 31 OCTOBER 2026
+
+**Authoritative current status:** `P7_6_DONE / P7_S13_CLOSED / DOCUMENTATION_ONLY / NO_RUNTIME_CHANGE`.
+
+P7.5 accepted the existing production baseline with exact runtime/source parity and a 556/556 current release gate. P7.6 performs documentation closeout only. Older dated text saying P7/S13 is open, P7.4 is blocked, HAEDAL still awaits receipt reconciliation, or the old English Web hierarchy assertion is unresolved is historical and superseded by the P7.4.1 operator close, P7.5 production acceptance, and this P7.6 closeout.
+
+No automatic P7.7 exists. Natural SWING remains NATURAL_PENDING, Macro remains PARTIAL/non-authoritative, historical broad-suite debt remains archival test debt, and HAEDAL remains one formally closed no-positive-receipt exception; none of these alone reopens P7/S13.
+
+Canonical closeout: `docs/operations/P7_S13_P76_FINAL_DOCUMENTATION_CLOSEOUT_20261031.md`.
+
+---
+
 ## P7/S13 P7.5 FINAL PRODUCTION ACCEPTANCE — 31 OCTOBER 2026
 
 **Status:** `PASS_EXISTING_DEPLOY_VERIFIED / CURRENT_RELEASE_GATE_556_OF_556 / NO_APPLICATION_DEPLOY_REQUIRED`
@@ -73,7 +85,7 @@ A diagnostic glob over all 849 historical `test_spot_v4_*.py` files produced **6
 
 ## P7/S13 P7.4.1 HAEDAL — FORMAL NEGATIVE RECEIPT CLOSE — 31 OCTOBER 2026
 
-P7.4.1 is now **FORMALLY_CLOSED_NO_POSITIVE_RECEIPT / NO_OWNERSHIP_IMPORT / NO_RESEND**. The operator manually searched Telegram route chat `-1003911707850`, topic/thread `18708`, for `BS#900001097` / `HAEDALUSDT` around the expected 06:22–06:23 WIB window and did not find the message.
+P7.4.1 is now **FORMALLY_CLOSED_NO_POSITIVE_RECEIPT / NO_OWNERSHIP_IMPORT / NO_RESEND**. The operator manually searched the configured Signal Dev Telegram topic for `BS#900001097` / `HAEDALUSDT` around the expected 06:22–06:23 WIB window and did not find the message.
 
 Server evidence agrees with the negative receipt: adjacent public IDs have confirmed mappings (`BS#900001096 -> message 19833`, `BS#900001098 -> message 19840`), while HAEDAL has no message mapping and its exact notifier send key remains PREPARED/message_id0 with no CONFIRMED row. No positive receipt can be established.
 
@@ -106,7 +118,7 @@ Current economic distribution parity is exact. Frozen PAPER has 5 economic posit
 
 Strict historical Telegram parity is **not fully provable**. Telegram cutover was `2026-10-26T10:31:47.210940Z`, baseline93/no historical backfill/no legacy adoption. Of 191 PAPER signals after cutover, 190 have valid broker-owned mappings; one HAEDAL owner signal `BSP-8d62c80c8921bcd682da1025` / public `BS#900001097` has no message mapping. Its durable notifier send key is only `PREPARED` (message_id=0), never `CONFIRMED`; a later HAEDAL trigger `BSP-ffe519ef873ad2429d62fdf9` therefore recorded `TRIGGER_TELEGRAM_EDIT_ERROR`. Existing Telegram contract requires operator-controlled reconciliation for PREPARED-without-CONFIRMED and forbids blind automatic retry. Do not synthesize a message ID or resend automatically.
 
-Source parity suite after aligning one stale Web schema assertion to the already-current candidate reconciliation schema 1.5.0 is 96/96 PASS. That is test-only; production Web/source owner was already 1.5.0. P7.4 remains PARTIAL solely because of the historical Telegram uncertain record. P7.5 may run additional regression/production checks, but final full-system exact-distribution acceptance must not be declared PASS until this uncertain Telegram receipt is reconciled or explicitly closed by the operator-controlled procedure.
+**Historical P7.4 checkpoint (superseded by P7.4.1/P7.5/P7.6):** source parity suite after aligning one stale Web schema assertion to the already-current candidate reconciliation schema 1.5.0 was 96/96 PASS. At that checkpoint P7.4 remained PARTIAL solely because of the historical Telegram uncertain record; that blocker was later formally closed by P7.4.1 and P7.5/S13 was accepted.
 
 ---
 
@@ -190,7 +202,7 @@ Production migration proof: seven legacy FAST `RUNNER_ACTIVE_20` positions were 
 - **P6:** Web projects `OPEN | PARTIAL_TP1_60 | RUNNER_ACTIVE_20` as capital-active, reads persisted PAPER `TP1_NET_OK`, no obsolete Web TP1 >=4%/2R recompute; natural SHELL exact parity with M21/PAPER/Telegram `BS#900001051`, same Telegram message 19762 SEND+EDIT. No Web decision authority.
 - **Macro Web:** frozen pre-T0 event prediction direction vs previous, range accuracy independently evaluated only after verified M2 actual; W44 missing forecast remains BELUM_BISA_DINILAI, Macro overall PARTIAL.
 - **Operator truth:** Web API `ui.status=UPDATING` during BS cycle, Primary4 4/4 no weak padding, BE disconnected; Capital Rotation source STALE. Current /home/bottrade-spot-sync HEAD `f3190eec...` detached with six doc modifications from an interrupted past sync — **do not claim synced or reset**, read GitHub main for source and effective immutable BS/PAPER/Web release for live truth.
-- **Roadmap limit:** P1/P4/P5/P6 accepted, P2 promotion BLOCKED (insufficient evidence), P3 independent parallel READY NO-GO, P7/S13 final regression NOT yet acceptance-proven. `PASS_DEPLOY_VERIFIED` is independent of an unrelated future NATURAL_PENDING event only after exact-SHA deploy, present functional/safety proof and docs; no natural event fabrication/new shadow or new service.
+- **Roadmap limit:** P1/P4/P5/P6 accepted, P2 promotion BLOCKED (insufficient evidence), P3 independent parallel READY NO-GO, and P7/S13 is now CLOSED by P7.6 after P7.5 `PASS_EXISTING_DEPLOY_VERIFIED`. A future NATURAL_PENDING event does not reopen a closed acceptance without new contradictory evidence; no natural-event fabrication, new shadow, or new service.
 
 Read `docs/ARCHITECTURE.md`, `docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md`, latest P1–P6 receipts in `docs/operations/ENTRY_QUALITY_LANE_CONVERSION_V2_SESSION0_BASELINE_20261027.md`. Older 27 October AGENTS snapshot is archival, not current. **No new subsystem, service, scheduler, trading authority or direct Binance order access.**
 

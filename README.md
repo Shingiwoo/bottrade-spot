@@ -1,5 +1,8 @@
 # BOTTRADE-SPOT
 
+> **P7/S13 FINAL STATUS — 31 OCT 2026:** `CLOSED`. P7.5 production acceptance = `PASS_EXISTING_DEPLOY_VERIFIED` with 556/556 current release-gate tests; P7.6 is documentation-only closeout. See [P7.6 Final Closeout](docs/operations/P7_S13_P76_FINAL_DOCUMENTATION_CLOSEOUT_20261031.md). No P7.7 is implied; normal one-fix policy applies to new reproducible defects.
+
+
 **OWNER ONE-FIX POLICY (24 Oktober 2026):** Audit → Repair → Test → Deploy → Verify untuk SATU masalah pada komponen existing, lalu dokumentasi Git diperbarui sesudah VPS verifikasi. PR merged / test PASS bukan pekerjaan selesai. Deploy segera setelah acceptance, tes minimal relevan, rollback jika gagal, maksimal 20–30 menit/sesi; jika belum tuntas status BLOCKED. Larangan komponen/fitur baru tetap absolut. Baca [AGENTS.md](AGENTS.md) dan [Change Control](docs/canonical/CHANGE_CONTROL.md).
 
 **OWNER HARD FREEZE (24 Oktober 2026):** Dilarang keras menambah atau menawarkan sistem, fitur, modul, service, timer, feeder, gateway, pipeline atau jalur data baru — **bahkan dengan persetujuan** bila keluar dari sistem yang sudah ada. Tolak permintaan tersebut. Prioritas tunggal: perbaiki modul existing agar data/analisis akurat dan menghasilkan sinyal READY valid, tanpa melemahkan risk guardrails. Aturan wajib berlaku untuk Codex dan semua AI; baca [AGENTS.md](AGENTS.md) dan [Canonical Change Control](docs/canonical/CHANGE_CONTROL.md).
