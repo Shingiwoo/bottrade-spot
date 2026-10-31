@@ -1,3 +1,13 @@
+## P7/S13 P7.1 CANONICAL E2E REGRESSION — 31 OCTOBER 2026
+
+P7.1 is **DONE / REGRESSION PASS / NO RUNTIME CHANGE**. Targeted canonical and consumer regression completed 375/375 PASS; focused negative identity/fail-closed controls completed 44/44 PASS. Core production code is unchanged between e82d and the P7.0 main; only current deployed M37 adapter/test plus docs differ.
+
+Current M21 remains the sole CANONICAL_ACTIVE READY owner with duplicate owner false, exact generation identity preserved, no symbol-only/future/outcome/retrospective join. At the production audit sample, 10 current READY resolved fully at M22: 8 exact PAPER admissions and 2 explicit rejections (SPK/ENA `EXECUTION_TP1_CONSUMED`), no missing row. All admitted rows preserve signal/OID/GID/plan hash; rejected rows correctly do not have Telegram mappings. PAPER lifecycle errors0/PAPER_ONLY/no LIVE/no BE mutation; active positions8 matched Web open_positions8.
+
+For future P7 replay, do not treat JSONL as a full snapshot per cycle. M09/QIN/M19 ledgers emit semantic state changes, so an exact refreshed MCID may be present in the immutable READY plan without a dedicated same-status event row. Never compare immutable READY causality to a later latest upstream WAIT. Exact decision-time evidence is frozen M21 plan + exact-binding builder/test contract + relevant transition events. P7.2 is next and must cover lane-specific FAST/MEDIUM/SWING semantics; P7.1 current READY sample was FAST-only.
+
+---
+
 ## P7/S13 P7.0 FROZEN BASELINE — 31 OCTOBER 2026 08:51 WIB
 
 P7.0 is **DONE / AUDIT-ONLY BASELINE FROZEN**. No code, service, timer, runtime state, READY, PAPER, Telegram, BE or LIVE mutation was made. GitHub main at freeze is `246959ad41c19d1fec326bdc86e9bc064d445b2c`. Effective BS/PAPER runtime is immutable `e82dba912c4107e4db8b9bac3881c5035c913a5d`; Web is `presentation/releases/runner-v2-parity-2c9ca009-20261031` with adapter source `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`. Deployed owner-file byte parity PASS. `/home/bottrade-spot-sync` remains detached `f3190eec...` with six pre-existing doc modifications and is not runtime authority.

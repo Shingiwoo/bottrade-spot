@@ -1,3 +1,35 @@
+# P7/S13 — P7.1 CANONICAL END-TO-END REGRESSION — 31 OCTOBER 2026
+
+**Status:** `P7_1_REGRESSION_PASS / NO_RUNTIME_CHANGE`  
+**Source baseline:** P7.0 Git main `477aa9a8858e5268a01e962aa121efa48681c928`  
+**Core runtime source:** `e82dba912c4107e4db8b9bac3881c5035c913a5d`  
+**Web runtime source:** adapter `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`  
+**Method:** isolated worktree + production-state causal/identity audit through SentinelX; no code/config/service/timer/state mutation.
+
+## Regression result
+
+Targeted canonical regression across Opportunity, Market Context, HTF structure, Stage provenance, Lane timing, Generation, Entry, QIN, Final Qualification, Target/Exit, M21 READY, M22 PAPER, P6 distribution/Web-history and causal provenance completed **375/375 PASS**. A second negative/fail-closed selection focused on identity mismatch, stale/future evidence, symbol/generation mismatch, duplicate/owner conflict, immutable/hash and retrospective guards completed **44/44 PASS**.
+
+The source delta check showed no core `screener_v33`/runtime script changes between e82d and the P7.0 main. The only non-doc runtime-source delta is the already-deployed M37 `spot_v4_web/adapter.py` plus its parity test. Therefore M03→M22 test results exercise the same core code as the immutable production release; M37 parity tests exercise the deployed 2c9 Web adapter.
+
+## Exact authority and causality checks
+
+Current M21 reports `CANONICAL_ACTIVE`, sole owner `SPOT_V4_CANONICAL_BS_PLAN_READY_V1`, `duplicate_ready_owner=false`, `generation_identity_preserved=true`, `symbol_only_join=false`, `future_source_read=false`, `outcome_source_read=false`, and `retrospective_join=false`. The deployed M21 implementation keys plans by exact `opportunity_id + generation_id`, waits on missing exact Phase-6 qualification, and fails closed on `market_context_id` mismatch. M19 similarly rejects lane evidence exact-binding mismatch instead of symbol-joining.
+
+Decision-time replay was evaluated from immutable READY plans plus transition ledgers. Important ledger nuance: M09/QIN/M19 event ledgers are state-change ledgers, so a refreshed market-context ID is not guaranteed to emit a new event when semantic status remains unchanged. P7.1 therefore does **not** require every frozen MCID to have its own state-change event. Exact per-decision binding is established by the immutable M21 plan, the tested fail-closed builder contract, exact OID/GID READY event, and causal source cutoffs contained in the frozen plan. Latest-state joins after READY are explicitly invalid because upstream may legitimately return WAIT after an immutable READY has already been emitted.
+
+## Production consumer boundary sample
+
+At the sampled current M21 state there were 10 current READY rows, all FAST. Every one resolved exactly at M22: **8 admitted** with exact `signal_id + opportunity_id + generation_id + plan_hash`, and **2 explicitly rejected**, with no missing consumer row. SPKUSDT and ENAUSDT were rejected by PAPER execution admission with `EXECUTION_TP1_CONSUMED`; they correctly had no PAPER signal file and no Telegram mapping. All 8 admitted rows had `execution_effect=PAPER_ONLY`, `live_order_change=false`; Telegram mappings existed for those admitted identities. Telegram mapping cardinality was 892 during the audit and may advance naturally.
+
+Current PAPER status: signals283, active positions8, active signals18, duplicate open symbols0, one-symbol-one-active-position=true, lifecycle errors0, PAPER_ONLY, live_order_change=false, be_mutation=false. Web `/api/v3/live-root` returned HTTP200/`UPDATING` during Unified BS writer overlap and exposed open_positions=8, matching PAPER active positions; cumulative canonical READY metadata=300. M21 at that point had current READY10/registry300. Web/Telegram remain consumer/presentation only.
+
+## Disposition
+
+**P7.1 PASS.** No canonical identity/causality/consumer-drop defect was found and no application repair/deploy was required. The active BS one-shot was still `activating` at the closing sample; P7.1 does not relabel that in-progress cycle as completed. P7.1 also does not prove MEDIUM/SWING lane behavior because the current READY sample was FAST-only; lane-specific acceptance is intentionally reserved for P7.2.
+
+---
+
 # P7/S13 — P7.0 FINAL ACCEPTANCE BASELINE FREEZE — 31 OCTOBER 2026
 
 **Status:** `P7_0_BASELINE_FROZEN_AUDIT_ONLY_PASS`  

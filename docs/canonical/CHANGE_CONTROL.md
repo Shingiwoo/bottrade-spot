@@ -1,3 +1,19 @@
+## 2026-10-31 — P7/S13 P7.1 CANONICAL END-TO-END REGRESSION
+
+CHANGE_ID: `P7_S13_P71_CANONICAL_E2E_REGRESSION_20261031`
+
+STATUS: `REGRESSION_PASS / NO_RUNTIME_CHANGE`
+
+P7.1 ran from the frozen P7.0 baseline without modifying production. Targeted M08/M09/M10/M11/M12/M14/M18/QIN/M19/M20/M21/M22/P6/M37 causal and identity regression: **375/375 PASS**. Focused negative/fail-closed regression for mismatched market/generation identity, stale/future evidence, symbol-only behavior, duplicate/owner conflict, immutable/hash and retrospective guards: **44/44 PASS**.
+
+Exact-source check found no core runtime code delta from immutable e82d to P7.0 main; only the already-deployed M37 adapter/test and documentation changed. M21 current guards: sole CANONICAL_ACTIVE owner, duplicate owner false, generation identity preserved, no symbol-only/future/outcome/retrospective join. Production current READY sample resolved 10/10 through M22: 8 exact PAPER admissions and 2 explicit execution-admission rejections (SPK/ENA, `EXECUTION_TP1_CONSUMED`), no dropped row. Admitted rows retained exact signal/OID/GID/plan hash; rejected rows had no Telegram mapping. PAPER active positions8 matched Web open_positions8 at the sample; lifecycle errors0, PAPER_ONLY, no LIVE/BE mutation.
+
+Ledger interpretation correction is part of acceptance: event JSONL is transition/state-change evidence and does not emit every refreshed MCID. A READY replay must not require one event per refresh or compare immutable READY to later latest upstream WAIT. Exact decision-time binding is proven by frozen plan data plus tested exact-binding/fail-closed code and the exact READY transition event.
+
+DECISION: P7.1 is closed PASS with no repair/deploy. P7/S13 overall remains open. P7.2 must verify FAST/MEDIUM/SWING lane contracts separately; current P7.1 READY sample was FAST-only.
+
+---
+
 ## 2026-10-31 — P7/S13 P7.0 BASELINE FREEZE
 
 CHANGE_ID: `P7_S13_P70_BASELINE_FREEZE_20261031`
