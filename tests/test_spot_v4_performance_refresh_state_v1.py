@@ -51,4 +51,4 @@ def test_filter_and_period_are_not_reset_by_auto_refresh():
 
 def test_performance_cache_key_is_bumped():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text()
-    assert "/static/performance.js?v=performance-p2-lanes-20261031-r1" in html
+    assert "/static/performance.js?v=performance-p3-mobile-history-20261031-r1" in html
