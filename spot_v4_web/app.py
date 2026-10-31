@@ -626,7 +626,14 @@ def _snapshot_cached():
         cached["value"] = value
         try:
             primary, _paper_root, _discovery = _canonical_snapshot_paths(RESEARCH, DISCOVERY)
-            save_completed_snapshot(primary, value)
+            # Adapter's validated Web read-model may omit the explicit
+            # presentation_only tag. Add it only to the persisted projection,
+            # never to the live snapshot or a producer-owned artifact.
+            persisted = deepcopy(value)
+            persisted_ui = dict(persisted.get("ui") or {})
+            persisted_ui["presentation_only"] = True
+            persisted["ui"] = persisted_ui
+            save_completed_snapshot(primary, persisted)
         except (Unavailable, OSError, TypeError, ValueError):
             pass  # Persistence must never change validated live responses.
         return value

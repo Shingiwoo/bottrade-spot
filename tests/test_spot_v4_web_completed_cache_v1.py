@@ -224,3 +224,28 @@ def test_live_root_and_movers_http_during_cold_cycle(monkeypatch, tmp_path):
     path.unlink()
     assert client.get("/api/v3/live-root").status_code == 503
     assert client.get("/api/v2/market-movers/live?top_n=10").status_code == 503
+
+def test_real_adapter_ui_without_presentation_tag_still_persists(monkeypatch, tmp_path):
+    import spot_v4_web.app as web
+    private = tmp_path / "private"
+    private.mkdir(mode=0o700)
+    private.chmod(0o700)
+    monkeypatch.setenv(lkg.ENV_NAME, str(private / "latest.json"))
+    canonical = tmp_path / "canonical"
+    monkeypatch.setattr(web, "_canonical_snapshot_paths",
+                        lambda r,d: (canonical,canonical / "paper",canonical / "discovery"))
+    monkeypatch.setattr(web, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(web, "_producer_fingerprint", lambda: ("committed",))
+    monkeypatch.setattr(web, "_canonical_cycle_coherence_state",
+                        lambda: {"coherent": True, "lagging": []})
+    fresh = {"ui": {
+        "status": "FRESH",
+        "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+        "decision_authority": "NONE", "execution_effect": "NONE",
+    }}
+    monkeypatch.setattr(web, "_snapshot_with_transient_retry", lambda: fresh)
+    assert web._snapshot_cached() is fresh
+    assert "presentation_only" not in fresh["ui"]
+    disk = lkg.load_completed_snapshot(canonical)
+    assert disk is not None
+    assert disk["ui"]["presentation_only"] is True
