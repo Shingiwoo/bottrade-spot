@@ -544,7 +544,17 @@ def _snapshot_cached():
                 stable = _last_completed_snapshot_during_update(cached, reason)
                 if stable is not None:
                     return stable
-            raise Unavailable(CANONICAL_CYCLE_IN_PROGRESS_REASON)
+            # On a cold Web process, a short producer commit race may resolve
+            # immediately. Retry the coherence read once before failing closed.
+            # Never read partial artifacts or extend the last-completed TTL.
+            if cached["value"] is None:
+                time.sleep(0.25)
+                coherence = _canonical_cycle_coherence_state()
+                if not isinstance(coherence, dict) or coherence.get("coherent") is False:
+                    raise Unavailable(CANONICAL_CYCLE_IN_PROGRESS_REASON)
+                fingerprint = _producer_fingerprint()
+            else:
+                raise Unavailable(CANONICAL_CYCLE_IN_PROGRESS_REASON)
 
         try:
             value = _snapshot_with_transient_retry()
