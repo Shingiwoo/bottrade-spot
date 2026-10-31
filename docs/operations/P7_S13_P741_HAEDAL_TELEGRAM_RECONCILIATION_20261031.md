@@ -1,3 +1,46 @@
+# P7.4.1 FINAL OPERATOR RECONCILIATION — 31 October 2026
+
+**Final status:** `FORMALLY_CLOSED_NO_POSITIVE_RECEIPT / NO_OWNERSHIP_IMPORT / NO_RESEND`
+
+Operator manually searched the configured Telegram Signal Dev route:
+
+- search anchors: `BS#900001097` and `HAEDALUSDT`
+- expected send window: approximately `2026-10-31 06:22–06:23 WIB`
+
+The operator reported that the HAEDAL message could not be found in Telegram.
+
+Server-side evidence remains consistent with that negative receipt:
+
+- public ID `BS#900001096` has confirmed message `19833`;
+- HAEDAL `BS#900001097` has no Telegram message mapping and no notifier `CONFIRMED` row;
+- public ID `BS#900001098` has confirmed message `19840`;
+- HAEDAL notifier state remains the single exact `PREPARED` row with `message_id=0`;
+- no authoritative positive receipt/message link/message_id exists.
+
+This negative operator receipt does **not** prove a network packet was never delivered at the Telegram transport level. It proves that no positive receipt could be recovered from either durable server state or operator-visible Telegram history. Under the project's at-most-once contract, the safe resolution is therefore:
+
+1. do not append `CONFIRMED`;
+2. do not import broker ownership;
+3. do not invent or infer a message ID;
+4. do not historical-resend HAEDAL;
+5. retain the original `PREPARED` row as immutable ambiguous-delivery evidence;
+6. classify this one historical delivery as formally closed / no positive receipt.
+
+P7.4 historical accounting is therefore complete as:
+
+```text
+post-cutover PAPER signals = 191
+confirmed/mapped Telegram  = 190
+formally closed no receipt = 1 (HAEDAL)
+unaccounted                = 0
+```
+
+This clears the P7.4.1 blocker for subsequent P7.5/S13 acceptance **without** claiming 191/191 successful Telegram delivery. The correct claim is 191/191 historical outcomes accounted, consisting of 190 confirmed deliveries plus one formally closed negative-receipt case.
+
+No production journal, PAPER signal, Telegram mapping, READY state, Web state, BE/LIVE state or service configuration was mutated by this closure.
+
+---
+
 # P7/S13 P7.4.1 — HAEDAL Telegram outcome reconciliation — 31 October 2026
 
 ## Status

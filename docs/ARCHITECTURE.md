@@ -1,3 +1,15 @@
+## P7/S13 P7.4.1 HAEDAL — FORMAL NEGATIVE RECEIPT CLOSE — 31 OCTOBER 2026
+
+P7.4.1 is now **FORMALLY_CLOSED_NO_POSITIVE_RECEIPT / NO_OWNERSHIP_IMPORT / NO_RESEND**. The operator manually searched Telegram route chat `-1003911707850`, topic/thread `18708`, for `BS#900001097` / `HAEDALUSDT` around the expected 06:22–06:23 WIB window and did not find the message.
+
+Server evidence agrees with the negative receipt: adjacent public IDs have confirmed mappings (`BS#900001096 -> message 19833`, `BS#900001098 -> message 19840`), while HAEDAL has no message mapping and its exact notifier send key remains PREPARED/message_id0 with no CONFIRMED row. No positive receipt can be established.
+
+Per the at-most-once broker contract, the resolution is to preserve PREPARED as immutable ambiguous evidence and perform **no** CONFIRMED import, ownership import, message-ID inference or historical resend. Historical post-cutover Telegram accounting is now complete: 191 PAPER signals = 190 confirmed/mapped + 1 formally closed no-positive-receipt HAEDAL + 0 unaccounted.
+
+This removes the P7.4.1 blocker for P7.5/S13 while explicitly **not** claiming 191/191 successful Telegram delivery. No production runtime/state mutation occurred.
+
+---
+
 ## P7/S13 P7.4 DISTRIBUTION PARITY SNAPSHOT — 31 OCTOBER 2026
 
 A writer-quiescent snapshot proves exact current consumer parity without introducing a new owner. M21 cumulative READY feed count300 is copied byte-for-byte into M22 input. Distribution routing accounts for every READY row: 284 canonical PAPER signals, 6 explicit execution rejections, 10 trigger-only repeat episodes, zero unaccounted. Trigger-only remains a mutation of the existing PAPER owner card only: no second position, no additional capital, no second Telegram identity.
