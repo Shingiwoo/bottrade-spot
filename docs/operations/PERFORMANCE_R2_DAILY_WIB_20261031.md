@@ -1,3 +1,25 @@
+## 2026-10-31 — R2 deployment production PASS (supersedes status blocked sebelumnya)
+
+**STATUS TERKINI: `PASS_PERFORMANCE_R2_DEPLOYED_VERIFIED`.** Catatan `R2_CODE_MERGED / QA_PASS / DEPLOY_BLOCKED_CANONICAL_UPDATING / NO_RUNTIME_CHANGE` di bawah adalah **riwayat sesi sebelumnya**, bukan kondisi terkini. Backend R2 sekarang aktif sebagai immutable release di VPS; halaman kalender R3 **belum** dikerjakan.
+
+### Pengecekan read-only saat melanjutkan
+
+- GitHub main saat cutover: `4ec15c54bc9b1cbc9b71abdeeb8fd0dd6a89ef28`; source R2 yang diterapkan **tetap exact merged implementation SHA** `2f2176af4f99f9dc1de917c881831365fb67a3ef`. Source `app.py` blob `09f93a7fd688d3f31566b75042bc12b6671bfc20`; modul baru `performance_daily.py` blob `0b70e4d6de33563b8db275ff6b1de8aaf74c389d`.
+- Sebelum cutover `fresh-rotation-web.service=active`, Web masih release R1. Diagnostik read-only menunjukkan `/health=UPDATING` dengan `CANONICAL_CYCLE_IN_PROGRESS`. Timestamp M08 lebih baru dari M10, M14, M18, M19, M21; unit `spot-v4-unified-bs-v1.service` sedang `activating` mengerjakan siklus canonical. **Tidak ada perubahan/restart producer atau bypass health gate.**
+- Percobaan sebelumnya yang 95 + 12 checks gagal tetap tercatat di bawah. Pada percobaan cutover terjaga berikutnya, preflight akhirnya `FRESH` berurutan pada pemeriksaan **#19 dan #20**; hanya sesudah itu dibuat immutable stage dua-file dari R1, source blob dan scope delta diverifikasi, lalu dilakukan swap symlink dan restart **hanya** `fresh-rotation-web.service`.
+- Post-restart `GET /health` langsung **`FRESH`**. GET `/performance` tanpa login tetap menunjukkan `Akses Privat`. GET `/api/v2/performance/daily?date=2026-10-31`, variasi tanggal invalid/kosong, old `/api/v2/performance` dan `/api/v2/performance/evidence`, serta JS privat tanpa sesi tetap **HTTP 401** (hasil *benar*). CSS publik HTTP identik byte dengan release; HTML/JS dari release tetap identik dengan R1. Root UI masih mempertahankan susunan dan panduan sebelumnya; `GET /api/v3/live-root` M37 `primary4_active=true`, `omitted_without_reason_count=0`, `selected_count=4` saat diperiksa.
+- **Release aktif:** `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-performance-r2-2f2176af-20261031`.
+- **Rollback siap:** `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-performance-r1-c3c1dd83-20261031`.
+- **Receipt terverifikasi:** `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-performance-r2-2f2176af-20261031-receipt.json`, `status=PASS_PERFORMANCE_R2_DEPLOYED_VERIFIED`, `pre_health=TWO_FRESH`, `post_health=FRESH`, `private_daily_and_old_apis=HTTP401`, `trusted_git_parity=PASS`, `public_CSS_http_parity=PASS`, `M37_omission_guard=0`, `trading_mutation=NO`.
+
+### Batas penerimaan dan handoff R3
+
+- **6/6 unit tests R2 PASS** beserta pengujian endpoint FastAPI asli terisolasi (tanggal valid, HTTP422 invalid, HTTP503 ketika canonical unavailable). Pengujian HTTP GET JSON **dalam sesi pengguna yang terautentikasi** belum dilakukan; **HTTP401 tanpa login membuktikan proteksi, bukan isi JSON untuk klien login.** Tidak mengklaim pemeriksaan screenshot R3 atau data laba real.
+- **R3 BELUM:** kalender pemilihan tanggal WIB, ringkasan aktivitas harian, daftar event dengan pagination, label jelas antara `tp1_qualified` dan `tp1_observed_unqualified`, serta status snapshot sekarang vs hari historis. Gunakan endpoint private R2; pertahankan filter dan grafik Performance sebelumnya, tidak mencampur tanggal `decision_at` dengan `fill_at`, serta tidak merekayasa realized PnL.
+- `FRESH` yang dicatat adalah status **pada momen cutover**, bukan jaminan status tetap `FRESH` selama siklus canonical berikutnya.
+
+---
+
 # Performance R2 — Backend laporan harian WIB (31 Oktober 2026)
 
 **Status sesi: `R2_CODE_MERGED / QA_PASS / DEPLOY_BLOCKED_CANONICAL_UPDATING / NO_RUNTIME_CHANGE`.** Jangan menganggap endpoint baru sudah dapat diakses produksi. Ini sesi R2 dari R1–R3; frontend kalender adalah R3 dan **belum dikerjakan**.
