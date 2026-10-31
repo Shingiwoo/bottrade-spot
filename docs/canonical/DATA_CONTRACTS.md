@@ -1,3 +1,11 @@
+## 2026-10-31 — Runner V2 M22 lifecycle fields
+
+For a STANDARD_60_20_20 position after TP2, M22 may persist Runner-management fields without rewriting the immutable M21 plan/hash: `runner_management_policy_id`, `runner_activated_at`, `runner_invalidation_price`, `runner_invalidation_previous_price`, `runner_invalidation_source`, `runner_invalidation_source_available_at`, `runner_structure_timeframe`, `runner_higher_timeframe_guard`, `runner_structure_last_closed_at`, `runner_max_hold_mode`, `runner_max_hold_until`, `runner_closed_at`, `runner_exit_price`, `runner_exit_reason`, and `runner_exit_source_timeframe`. Terminal Runner position state is `CLOSED_RUNNER`; normalized accounting must report realized_fraction=1.0 and remaining_fraction=0.0 after close. Historical `invalid_below` remains audit data and is not overwritten when Runner authority changes after TP2.
+
+Web/Telegram consumers must read these producer-owned fields; they must not independently calculate a different Runner invalidation/deadline. PR #1795 contains the minimal Web CLOSED_RUNNER projection but was not production-accepted in Session 1; detailed Telegram projection remains Session 2.
+
+---
+
 ## 2026-10-30 — P6 Web consumer projection of P5-B PAPER states
 
 For presentation/read-model purposes, `economic-capital-active` is the exact set:
