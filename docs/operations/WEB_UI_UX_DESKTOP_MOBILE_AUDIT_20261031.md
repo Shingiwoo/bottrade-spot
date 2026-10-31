@@ -64,3 +64,24 @@ Jangan menyamakan M21 READY dengan admisi M22 PAPER atau dengan order live. Teks
 
 - **SELESAI:** satu masalah konkret yakni konsistensi bahasa menu/tombol utama, beserta deploy/QA production.
 - **BELUM dikerjakan:** redesign layout desktop/mobile keseluruhan, normalisasi seluruh teks UI, audit aksesibilitas visual/keyboard real, perombakan urutan panel. Setiap langkah membutuhkan satu repair terpisah setelah memeriksa source dan release terbaru untuk mencegah drift sistem.
+
+
+## 2026-10-31 — UI locked-header / Primary-4 readability — deployment gated
+
+**STATUS: CODE_MERGED / SOURCE_QA_PASS / DEPLOY_BLOCKED_HEALTH_UPDATING / NO_RUNTIME_CHANGE**. Implementation PR [#1806](https://github.com/Shingiwoo/bottrade-spot/pull/1806), merged exact source SHA `9933475e701fa6043f9472851d651ae20c774a20`. Do **not** mark deployed or visually verified.
+
+### Scope and explicit user layout lock
+
+- User's screenshot establishes an immutable desktop first fold: the same six small status cards (BTC/USDT, USDT.D, MARKET, BS, OPEN, WIB SESSION PRIOR), then **Ringkasan Macro BTC on the left** and **Market Movers · Gainer/Loser on the right**. On mobile those existing panels can follow existing responsive stacking without changing their content/order.
+- Scoped lower-area improvement only: inside existing `section.live-funnel-panel` preceding `#primary4Grid`, add a short Indonesian status explainer: `PANTAU` observed/not entry; `READY` verified BS plan but not an automatically executed order; `PAPER` simulated/not real money. Existing M21/M22 machine statuses remain authoritative.
+- `spot_v4_web/static/app.css` adds selectors explicitly prefixed `.live-funnel-panel` and mobile breakpoint <=680px for larger candidate description text (~11px), visible labels (~10px), card padding, explanatory text wrapping, at least 40px action buttons. Desktop original font density remains, except the compact guidance text.
+- `spot_v4_web/static/index.html` adds this guide and bumps only `app.css` query pin `primary4-readable-20261031-r1`. **No** new module, backend, route, JS, interface for order actions or external resources.
+- Exact Git blobs: `index.html=56684b2a9dffbba6f4d5e51c5fccc23f67d5af9b`; `app.css=a562d5717e135636920d8ae3a0135086ab402df8`. Existing runtime `app.js=080010b54f200719e186438926689d6acaf1e18d` and locked-top `live-monitor-layout.css=d945fba267c944ff0bc98ed9d0c778c3864dfe18` were byte-identical to existing Web production release at audit.
+
+### QA, block, and next safe action
+
+- On exact branch source, **10/10 targeted tests PASS**: strict HTML nesting; locked top order summary → Macro left → Movers right → Primary-4; existing Macro/Mover equal-height CSS/JS; new guide semantics and mobile styles; native dialogs; four independent nested Advanced collapses; six-column Decision Board mobile behavior; earlier Indonesian status/filter code contract. No JS or M37 producer was edited.
+- Preflight attempted controlled root-owned Web release; required **two consecutive `/health=FRESH`** checks. First attempt returned **12 consecutive `UPDATING`**; independent second audit returned **8 consecutive `UPDATING`**. Unit `fresh-rotation-web.service` still `active`, and M37 omission guard at read-only sample 0. No forced restart.
+- **No staging, cutover, or production mutation** occurred: `presentation/current` still points to `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-ux-nav-id-fe44ef18-20261031`; candidate new release `web-primary4-readable-9933475e-20261031` does not exist. Previous trusted immutable release remains active.
+- **Next session:** independently diagnose persistent `UPDATING` (read-only first), require stable FRESH again; if permitted by current freeze/incident context, deploy this exact reviewed SHA with trusted separate release, atomic Web-only symlink cutover, served HTML/CSS confirmation, unchanged JS/Macro layout, M37 guard, rollback, and a new **PASS-only** deployment receipt. If this preflight cannot pass, leave current release untouched and record blocker. Do not bypass health checks or modify BS/PAPER/Telegram/LIVE.
+- No production desktop/mobile browser screenshot or visual interaction QA claimed; user screenshot is visual reference, not evidence of the new patch.
