@@ -1,3 +1,11 @@
+## 2026-10-31 17:04 WIB — VPS root-owned Git checkout sync RESOLVED
+
+**Status: verified clean checkout; documentation-only operational repair.** At `2026-10-31T10:03:56Z`, the previously detached `/home/bottrade-spot-sync` checkout was successfully reconciled using the SentinelX approved sudo execution path. The preflight required detached HEAD `f3190eec...`, remote `origin/main=48ec88ec...`, only six expected tracked Markdown differences, no staged/untracked files, and byte equality of all six files with the original pre-sync source `5f2b7c9a...`. A root-private tar backup was created before modifying those exact six files. The operator restored only the six known old worktree documents, then switched detached HEAD to `48ec88ecdc9e33a4fa4f7ab0cd77b067965c70b4`. Root read-back: `HEAD=origin/main=48ec88ec...`, `git status --porcelain` empty, six documentation file blobs match HEAD 6/6; **SYNC_PASS**. Older warnings that the VPS checkout remains dirty or inaccessible are historical and **superseded** by this verification.
+
+This correction affects the **separate source checkout only**; immutable Unified BS/PAPER release `e82dba912c4107e4db8b9bac3881c5035c913a5d` and Web `web-primary4-readable-9933475e-20261031` were unchanged. Web `/health` HTTP200. No restart, trade logic, service, unit, credential, database, Telegram delivery, BE/LIVE, ACL chmod, or `git reset --hard` occurred. For documentation commits merged **after** the verified `48ec88ec` point, re-check and fast-forward the detached checkout under the same guarded root procedure; don't treat the dated initial SHA as the permanent main SHA. Normal owner one-fix and exact active-release verification remain mandatory.
+
+---
+
 ## CURRENT OPERATING ARCHITECTURE — 31 Oktober 2026, 14:47 WIB (post-P7.6)
 
 **Basis terverifikasi:** GitHub main `9ccec7013bf04278de59b00c346dd4a66fd21bc9` (PR #1814; **83 commits** since 31 Oct 05:33 architecture baseline), read-only SentinelX VPS `vmi3305168` **2026-10-31T07:47:41Z**. Ini ringkasan *current*, bukan perubahan arsitektur/strategi baru. Rincian normatif: `docs/canonical/SYSTEM_CONTRACT.md`, `DATA_CONTRACTS.md`, `sectors/TARGET_EXIT.md`, P7.5/P7.6 runbooks. Snapshot historis 31 Oct pagi dan 30 Oct di bawah tetap disimpan tetapi status versi/release-nya telah tersupersesi.
