@@ -3,6 +3,7 @@ from pathlib import Path
 from spot_v4_web.adapter import (
     ECONOMIC_CAPITAL_ACTIVE_STATES,
     _economic_capital_active_state,
+    _economic_position_projection,
 )
 
 
@@ -55,3 +56,26 @@ def test_web_does_not_put_capital_active_states_into_observation_monitoring():
     source = (ROOT / "spot_v4_web/adapter.py").read_text()
     assert 'if _economic_capital_active_state(row.get("position_state"))' in source
     assert 'if not _economic_capital_active_state(row.get("position_state"))' in source
+
+
+def test_web_projects_runner_v2_close_as_terminal_without_state_mismatch():
+    signal = {
+        "fill_at": "2026-10-30T10:00:00Z",
+        "state": "RUNNER_CLOSED",
+        "position_state": "CLOSED_RUNNER",
+        "position_closed_at": "2026-10-31T00:18:00Z",
+        "runner_closed_at": "2026-10-31T00:18:00Z",
+        "runner_exit_reason": "RUNNER_MAX_HOLD_EXPIRED",
+        "exit_plan": {
+            "exit_policy_id": "STANDARD_60_20_20_REFERENCE_V1",
+        },
+        "first_hit_at": {
+            "TP1": "2026-10-30T10:30:00Z",
+            "TP2": "2026-10-30T11:00:00Z",
+        },
+    }
+    projected = _economic_position_projection(signal)
+    assert projected["position_state"] == "CLOSED_RUNNER"
+    assert projected["position_closed_at"] == "2026-10-31T00:18:00Z"
+    assert projected["close_reason"] == "RUNNER_MAX_HOLD_EXPIRED"
+    assert projected["economic_terminal"] is True

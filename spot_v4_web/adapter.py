@@ -92,6 +92,12 @@ def _economic_position_projection(signal):
         "CLOSED_PRE_TP1_FAILURE", "PRE_TP1_FAILURE_EXIT")
     add(signal.get("invalid_at"), 3,
         "CLOSED_INVALID", "STRUCTURAL_INVALIDATION")
+    add(
+        signal.get("runner_closed_at"),
+        4,
+        "CLOSED_RUNNER",
+        str(signal.get("runner_exit_reason") or "RUNNER_EXIT"),
+    )
 
     state = str(signal.get("state") or "")
     if state == "EXECUTION_REJECTED" and not signal.get("execution_rejected_at"):
