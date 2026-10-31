@@ -204,6 +204,81 @@ function renderDetail(s, {scroll=false}={}) {
   if (scroll) detail.scrollIntoView({behavior:"smooth", block:"start"});
 }
 
+// Mobile and desktop read the same server-filtered page (payload.rows).
+// Cards are a presentation of that page, never an independent query or cohort.
+function renderMobileHistory(rows) {
+  const host = $("performanceMobileHistory");
+  if (!host) return;
+  const list = document.createDocumentFragment();
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "performance-history-empty muted";
+    empty.textContent = payload ? "Belum ada sinyal pada filter ini." : "Data canonical belum tersedia.";
+    list.append(empty);
+  }
+  for (const s of rows) {
+    const card = document.createElement("article");
+    card.className = "performance-history-card";
+    if (signalKey(s) === selectedSignalKey) card.classList.add("is-selected");
+
+    const heading = document.createElement("div");
+    heading.className = "performance-history-card-heading";
+    const identity = document.createElement("div");
+    const symbol = document.createElement("strong");
+    symbol.className = "performance-history-symbol";
+    symbol.textContent = value(s.symbol);
+    const lane = document.createElement("span");
+    lane.className = "performance-history-lane";
+    const names = {FAST:"Scalping", MEDIUM:"Day Trading", SWING:"Swing Trading"};
+    lane.textContent = names[canonicalLane(s)] || "Belum diklasifikasi";
+    identity.append(symbol, lane);
+    const status = document.createElement("span");
+    status.className = "performance-history-status";
+    status.textContent = value(s.lifecycle_state);
+    heading.append(identity, status);
+
+    const facts = document.createElement("dl");
+    facts.className = "performance-history-facts";
+    const priceAvailable = s.fill_price != null && s.fill_price !== "";
+    const entries = [
+      ["Keputusan", time(s.decision_at)],
+      [priceAvailable ? "Entry terisi (PAPER)" : "Harga rencana", fmtPrice(priceAvailable ? s.fill_price : s.entry_reference)],
+      ["TP tercapai", Number(s.highest_tp_hit || 0) + " / " + Number(s.target_count || 0)],
+      ["Durasi", lifecycleDuration(s)],
+    ];
+    for (const [label, text] of entries) {
+      const wrapper = document.createElement("div");
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = text;
+      wrapper.append(term, description);
+      facts.append(wrapper);
+    }
+    const bottom = document.createElement("div");
+    bottom.className = "performance-history-card-bottom";
+    const id = document.createElement("small");
+    id.className = "performance-history-id";
+    id.textContent = "ID sinyal: " + value(s.public_signal_id);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn secondary performance-history-detail-btn";
+    button.textContent = "Lihat Detail";
+    button.setAttribute("aria-label", "Lihat detail sinyal " + value(s.symbol) + " " + value(s.public_signal_id));
+    button.addEventListener("click", () => {
+      selectedSignalKey = signalKey(s);
+      document.querySelectorAll(".clickable-trade.selected-trade").forEach(row => row.classList.remove("selected-trade"));
+      document.querySelectorAll(".performance-history-card.is-selected").forEach(row => row.classList.remove("is-selected"));
+      card.classList.add("is-selected");
+      renderDetail(s, {scroll:true});
+    });
+    bottom.append(id, button);
+    card.append(heading, facts, bottom);
+    list.append(card);
+  }
+  host.replaceChildren(list);
+}
+
 function render({preserveScroll=true}={}) {
   const scrollX = window.scrollX;
   const scrollY = window.scrollY;
@@ -211,6 +286,7 @@ function render({preserveScroll=true}={}) {
   const fragment = document.createDocumentFragment();
   if (!payload) {
     history.replaceChildren();
+    renderMobileHistory([]);
     resetDetail("Data canonical tidak tersedia.");
     ["total","filled","active","terminal","tp1","shown","watermark"].forEach(id => $(id).textContent = "—");
     return;
@@ -270,12 +346,14 @@ function render({preserveScroll=true}={}) {
       selectedSignalKey = signalKey(s);
       document.querySelectorAll(".clickable-trade.selected-trade").forEach(row => row.classList.remove("selected-trade"));
       tr.classList.add("selected-trade");
+      document.querySelectorAll(".performance-history-card.is-selected").forEach(card => card.classList.remove("is-selected"));
       renderDetail(s, {scroll:true});
     });
     tr.addEventListener("click", () => {
       selectedSignalKey = signalKey(s);
       document.querySelectorAll(".clickable-trade.selected-trade").forEach(row => row.classList.remove("selected-trade"));
       tr.classList.add("selected-trade");
+      document.querySelectorAll(".performance-history-card.is-selected").forEach(card => card.classList.remove("is-selected"));
       renderDetail(s);
     });
     td.append(button);
@@ -293,6 +371,7 @@ function render({preserveScroll=true}={}) {
   }
 
   history.replaceChildren(fragment);
+  renderMobileHistory(visible);
 
   const keep = selectedSignal();
   if (keep) {
