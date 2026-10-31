@@ -1,3 +1,13 @@
+## CURRENT RUNNER V2 OVERRIDE — 31 OCTOBER 2026, SESSION 1
+
+**Latest production truth for P5-B Runner core; supersedes the 05:33 WIB structural-invalidation-only Runner sentence below.** Git source PR #1794 merged as `7c84e05c132cfeb35cf2680918d16299f86ae20c`; BS and PAPER effective ExecStart now use that exact immutable release. Existing allocation remains **TP1 60% / TP2 20% / Runner 20%**. After TP2, the entry-era invalidation no longer governs Runner: TP2 is the initial protection floor, only fresh causal post-activation structure may ratchet protection upward, and max hold is FAST 4h, MEDIUM same-WIB-day/no overnight, SWING 30d with 4H management + 1D guard. TP3+ remain structural objectives and never consume additional Runner inventory. No new service/timer/READY owner or BE/LIVE path.
+
+Production migration proof: seven legacy FAST `RUNNER_ACTIVE_20` positions were already beyond 4h. First V2 PAPER processing closed all seven as `CLOSED_RUNNER` / `RUNNER_MAX_HOLD_EXPIRED`, realized fraction 1.0 and remaining 0.0. Their immutable plan hash, TP hit history, and initial `invalid_below` stayed unchanged. Old `observed_at=2026-10-31T00:17:00Z`; close was deterministically recorded on the first unprocessed closed 1m bar at 00:18Z, not selected retrospectively by outcome. PAPER schema 4.1.0 reported lifecycle_error_count=0, execution_effect=PAPER_ONLY, live_order_change=false, be_mutation=false. M20 schema 2.1.0 and M21 schema 3.1.0 completed on the same release; natural RLCUSDT FAST became CANONICAL_READY using `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2`, 5m structure and 14400s max hold.
+
+**Consumer boundary:** PR #1795 (`2beed174dc149486df33692f6d303b24a2201469`) adds the minimal Web projection for `runner_closed_at -> CLOSED_RUNNER` and passed 14/14 tests, but its production Web cutover was rolled back because Web acceptance remained unavailable during snapshot/cold-start verification. Current presentation remains `master-v3-p6-71aff916-20261030`; Telegram formatting enhancement is Session 2. Therefore Runner **core is production-verified**, while Web/Telegram distribution parity for new Runner-close fields remains OPEN and must not be reported complete.
+
+---
+
 # BOTTRADE-SPOT AI Agent Instructions
 
 

@@ -1,3 +1,17 @@
+## 2026-10-31 — P5-B Runner V2 core deployed; Web/Telegram parity remains open
+
+- Root cause: the existing 60/20/20 Runner continued to use the entry-era structural invalidation indefinitely after TP2 and had no lane maximum hold.
+- PR #1794 merged `7c84e05c132cfeb35cf2680918d16299f86ae20c`. M20/M21/M22 existing owners only: `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2`; TP2 floor, fresh post-TP2 causal structure only, monotonic LONG protection; FAST 5m/4h, MEDIUM 1h/same-WIB-day, SWING 4h + 1D guard/30d. Allocation remains 60/20/20 and TP3+ remain objectives only.
+- QA: 115/115 targeted PASS; 143/143 connected M20/M21/M22/Runner/READY/lane/P6/history PASS. Official Binance Spot docs rechecked: /api/v3/klines supports 5m, 1h, 4h, 1d and returns explicit close time; no order endpoint added.
+- Immutable release staged and then activated by updating the two existing BS/PAPER pin files only. Backup: `/mnt/spot/backup/master-v3-p5b-runner-v2-7c84e05c-20261031T001928Z` (110M). No new service/timer/database/authority.
+- First V2 PAPER cycle SUCCESS/0. Seven legacy FAST runners, all already beyond 4h, migrated to `CLOSED_RUNNER` with `RUNNER_MAX_HOLD_EXPIRED`; each realized=1.0, remaining=0.0, plan hash/TP history/initial invalidation unchanged. Close bar 00:18Z was the first unprocessed bar after old observed_at 00:17Z.
+- PAPER schema 4.1.0: lifecycle errors 0, PAPER_ONLY, live_order_change=false, BE mutation=false. Existing Telegram message IDs for all seven were EDITed, not replaced; detailed Runner Telegram presentation is deferred to Session 2.
+- First full BS cycle on exact release SUCCESS/0. M20 schema 2.1.0 and M21 schema 3.1.0 emitted V2 plans; RLCUSDT FAST became CANONICAL_READY with plan hash `67da06bbc8b56afd82829d6a6b09fcc9b3311df350eff35a4d834fafa109fb41`, Runner TF 5m and max hold 14400s.
+- Required downstream compatibility defect found: old Web P6 projection did not consume `runner_closed_at`, which would map persisted CLOSED_RUNNER back to RUNNER_ACTIVE_20. PR #1795 merged `2beed174dc149486df33692f6d303b24a2201469`, 14/14 tests PASS and actual SHELL replay projects CLOSED_RUNNER correctly. Two production Web cutover attempts were rolled back because acceptance stayed 503/UNAVAILABLE during canonical snapshot/cold-start; active Web remains `master-v3-p6-71aff916-20261030` at session cutoff.
+- Session disposition: **Runner Core PASS_DEPLOY_VERIFIED; overall Runner+distribution work PARTIAL until Session 2 Web/Telegram parity is deployed and verified.**
+
+---
+
 ## 2026-10-31 — Architecture audit / documentation refresh for Master V3 P1–P6
 
 - Documentation only. Baseline Git main `d153a4a3748ea3452b628206cbb3e469a3afdc36`, VPS SentinelX non-secret read 2026-10-30T22:33:26Z. Exact immutable production BS/PAPER release `54085c49d215f78fc253cf1271556c59698bc2a3`, Web `master-v3-p6-71aff916-20261030`; no deployment of source, root change, service restart or change to PAPER/Telegram/BE/LIVE.

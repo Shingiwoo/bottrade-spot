@@ -1,3 +1,24 @@
+## 2026-10-31 — P5-B Runner Lifecycle V2 — CORE PASS / DISTRIBUTION PARTIAL
+
+CHANGE_ID: `P5B_RUNNER_LIFECYCLE_V2_20261031`
+
+CORE STATUS: `PASS_DEPLOY_VERIFIED`
+OVERALL RUNNER + DISTRIBUTION STATUS: `PARTIAL / WEB_TELEGRAM_PARITY_OPEN`
+
+OWNER COMPONENTS remain M20 Target/Exit, M21 sole Canonical READY, M22 Signal Dev PAPER. No new component, service, timer, scheduler, database, execution owner or order path.
+
+Canonical new Runner management: allocation remains TP1=0.60, TP2=0.20, Runner=0.20 of original filled quantity. Runner activates only after TP2. Entry-era invalidation is retired for Runner management. Initial Runner protection floor is TP2. Fresh structure is eligible only when its causal `available_at` is after Runner activation; LONG protection is non-decreasing. FAST uses confirmed 5m structure and 4h max hold. MEDIUM uses confirmed 1h structure and expires at the next WIB day boundary (no overnight). SWING uses confirmed 4h structure, 1D higher-TF guard and 30d max hold. TP3+ never consume additional Runner inventory. Auto BE/trailing remains disabled.
+
+SOURCE / QA: PR #1794 merge `7c84e05c132cfeb35cf2680918d16299f86ae20c`; 115 targeted and 143 connected tests PASS. Binance official Spot kline contract rechecked before deployment; required lane intervals and close time are supported. Runtime schemas: M20 2.1.0, M21 3.1.0, M22 4.1.0.
+
+DEPLOY / ROLLBACK: exact immutable release `/opt/bottrade-spot/releases/7c84e05c132cfeb35cf2680918d16299f86ae20c`. Existing BS/PAPER pins updated in place after both timers were paused and services drained; timers restored. Quiescent backup `/mnt/spot/backup/master-v3-p5b-runner-v2-7c84e05c-20261031T001928Z` contains current PAPER, Target/Exit, Canonical READY and both prior pin files. Prior executable release `54085c49d215f78fc253cf1271556c59698bc2a3` remains rollback source.
+
+PRODUCTION FUNCTION: seven pre-V2 FAST `RUNNER_ACTIVE_20` rows were all already beyond their new 4h deadline. First V2 processing closed all seven with `position_state=CLOSED_RUNNER`, `runner_exit_reason=RUNNER_MAX_HOLD_EXPIRED`, realized fraction=1.0, remaining=0.0. Plan hash, `first_hit_at`, and original `invalid_below` were unchanged. Each predeploy row had `observed_at=2026-10-31T00:17:00Z`; V2 used the deterministic first unprocessed closed bar 00:18Z, not a favorable historical selection. Subsequent PAPER status: lifecycle_error_count=0, execution_effect=PAPER_ONLY, live_order_change=false, be_mutation=false. Full BS cycle success/0; RLCUSDT FAST naturally reached CANONICAL_READY under V2 with Runner TF=5m and max_hold_seconds=14400.
+
+DISTRIBUTION FOLLOW-UP: old Web P6 economic projection did not consume `runner_closed_at`. PR #1795 merge `2beed174dc149486df33692f6d303b24a2201469` adds only this compatibility projection and passed 14/14 tests plus actual SHELL replay. Production Web cutover attempts were rolled back because current Web acceptance remained UNAVAILABLE during canonical snapshot/cold-start verification; no Web PASS is claimed. Telegram existing message IDs were edited for the closes, but detailed Runner presentation remains Session 2. Do not declare P6 parity revalidated until that session passes production acceptance.
+
+---
+
 # Canonical Change Control
 
 ## Owner acceptance and natural observation — 30 October 2026
