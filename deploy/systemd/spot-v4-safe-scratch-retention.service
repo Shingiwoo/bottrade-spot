@@ -1,0 +1,27 @@
+[Unit]
+Description=Spot V4 bounded cleanup of disposable /mnt/spot/ext/tmp only
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/usr/bin/python3 /usr/local/libexec/spot-v4-safe-scratch-retention-v1.py --execute
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/mnt/spot/ext/tmp
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+TimeoutStartSec=120s
+TasksMax=64
+MemoryMax=256M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=spot-v4-safe-scratch-retention

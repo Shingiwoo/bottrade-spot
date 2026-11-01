@@ -1,3 +1,9 @@
+## 1 November 2026 — Disposable scratch automatic cleanup
+
+A daily restricted housekeeping unit can delete only /mnt/spot/ext/tmp entries inactive for 14 days. Strict checks protect Git worktrees, open process files, mounts, symlinks, hardlinks and recently changed contents; 1GiB/500-item per-run cap. This does not delete trading evidence, canonical BS discovery, retained backups or immutable releases. There are no discovery runs older than the requested two-month cutoff of 1 September 2026. Disk pressure from 8–10GiB/day S8 output remains unsolved. Operator evidence and rollback: docs/operations/SAFE_SCRATCH_RETENTION_AUTOMATION_20261101.md.
+
+---
+
 ## 1 November 2026 — S8 lossless discovery archive staging
 
 Opt-in S8 archival script implements gzip/tar, SHA256 manifest and complete byte-level restore verification, protects latest 24 runs and minimum 7-day age, and never modifies/deletes raw source. Only runs as source-owner and only archives to a different mounted device. The exact merged archive utility is installed as a standalone inert CLI, but the VPS has no independent data mount: /mnt/spot/backup is the same /dev/sda1 as canonical S8, so nonroot production preflight correctly returns NO_GO_DESTINATION_NOT_INDEPENDENT. Root write attempts are explicitly rejected; no retainer, archive-aware reader or automatic deletion deployed. Disk reached 94% (~27GB remaining) during acceptance. Status and restore prerequisites: docs/operations/S8_DISCOVERY_LOSSLESS_ARCHIVE_GATE_20261101.md.
