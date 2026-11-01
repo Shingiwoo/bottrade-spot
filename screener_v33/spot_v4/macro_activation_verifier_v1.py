@@ -453,6 +453,7 @@ def verify_activation(
     activation_receipt: Mapping[str, Any],
     now: datetime,
     live_root: Mapping[str, Any] | None = None,
+    umc_state_path: Path | str | None = None,
     allow_loopback_fetch: bool = False,
     persist: bool = False,
 ) -> dict[str, Any]:
@@ -503,7 +504,13 @@ def verify_activation(
             details={"valid_from": _iso(valid_from), "now": _iso(point)},
         )
 
-    umc_path = root.parent / "spot_v4_unified_market_context_v1" / "latest.json"
+    umc_path = (
+        Path(umc_state_path)
+        if umc_state_path is not None
+        else root.parent / "spot_v4_unified_market_context_v1" / "latest.json"
+    )
+    if not umc_path.is_absolute():
+        raise MacroActivationValidationError(("umc_state_path:ABSOLUTE_REQUIRED",))
     umc = _read_json(umc_path)
     if not umc:
         return _wait("WAIT_NATURAL_CYCLE", receipt=receipt, details={"umc_path": str(umc_path)})
