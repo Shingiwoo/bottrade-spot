@@ -1,6 +1,6 @@
 ## 1 November 2026 — Web S4 VPS disk/memory/OOM audit and read-only monitor
 
-Audit baseline: root disk 93% used (359 GiB/387 GiB, 29 GiB free), inode utilization 11%, host memory 8.8 GiB available, Web ~457 MiB current/~489 MiB peak with no Web OOM. Four historical cgroup OOM kills on 28–31 Oct were in the restricted 128 MiB CoinGecko/USDT.D egress service, NOT Web. Important owner-scoped data: canonical BS 84 GiB, discovery 47 GiB, research 29 GiB, root P012B archive 21 GiB; no deletion or cgroup-limit changes. Source-controlled S4 read-only root-statvfs/cgroup journal-only probe and 15m systemd timer, with conservative operational rollout and limitations: docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md.
+Audit baseline: root disk 93% used (359 GiB/387 GiB, 29 GiB free), inode utilization 11%, host memory 8.8 GiB available, Web ~457 MiB current/~489 MiB peak with no Web OOM. Four historical cgroup OOM kills on 28–31 Oct were in the restricted 128 MiB CoinGecko/USDT.D egress service, NOT Web. Important owner-scoped data: canonical BS 84 GiB, discovery 47 GiB, research 29 GiB, root P012B archive 21 GiB; no deletion or cgroup-limit changes. S4 read-only root-statvfs/cgroup journal-only probe and 15m systemd timer installed and verified under nobody: first systemd run/journald WARN at 08:45:42 CET and next timer at 09:00:56 CET; Web and transport PIDs unchanged; resource pressure still OPEN. Conservative rollout and limitations: docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md.
 
 ---
 
