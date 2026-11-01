@@ -127,6 +127,40 @@ Of the seven comparable nonmigrated positions, **six are unchanged** (their revi
 Do NOT promote the branch yet. Need genuine point-in-time breakout/retest and continuation-strength detection, a policy that preserves large structural winners rather than automatically taking nearby TP2, accepted M10-generation transport, robust 1H/4H causal confluence, validated fill-time price filters, complete as-of mixed target lifecycle replay and out-of-sample holdout. Shadow screening never becomes a new lane/LL veto or modifies immutable READY. Production retains existing P5-A structural targets and P5-B 60/20/20 Runner V2.
 
 ---
+## 2026-11-01 — NET 47 signal comparison and supplemental 12-signal partial-day shadow holdout
+
+**Calculation contract:** NET is `paper_position_accounting.realized_net_return_pct_on_initial_notional`, already including estimated fee. Sum of per-position NET percentages is **percentage-points (pp)**, not account ROI or compounding. No nominal capital-weighted PnL was calculated. The comparison always uses the **same fixed 47 signal opportunity IDs** first, with seven legacy Runner V2 migration cases held at archived baseline whenever parity is unavailable. Hybrid numbers are **research counterfactual outcomes only**, never actual fills of that plan.
+
+### Primary 47-position cohort — closed 31 October WIB
+
+| Scenario | NET sum (pp) across 47 signal opportunities | Mean per signal (%) | Model of rejected hybrid at fill |
+|---|---:|---:|---|
+| Baseline PAPER, 47 fills/terminal closes | **+14.442319714** | **+0.307283398** | Not applicable; 47 original trades recorded |
+| Earliest mixed structural/Fibonacci preview, *post-hoc only*, fallback to archival baseline if no fill parity/geometry | +4.404973743 | +0.093722846 | Baseline substituted for 40; includes known-future fill eligibility, therefore NOT executable prospective policy |
+| Earliest mixed preview selected as-of READY; M22 reject = no trade (0 NET), all 7 migrated held baseline | **−5.134259592** | **−0.109239566** | 19 nonmigrated selected, 7 admitted, 12 rejected; large winner LSK loses −10.037345971 pp |
+| Research **Fibonacci additive only**, preserve existing structure+structure; M22 reject = no trade | **+9.469228549** | **+0.201472948** | 7 selected, 3 admitted unchanged, 4 rejected; excludes pure structural re-ranking |
+| Fibonacci additive only, pre-READY +1% execution-headroom stress | +9.053711018 | +0.192632149 | 2 selected, 1 admitted unchanged (ESP), 1 reject at fill (RSR) |
+| Fibonacci additive only, pre-READY +1.5% stress | +14.442319714 | +0.307283398 | 0 selections, identical to original (NOT proof of improvement) |
+
+Source facts: **21 winners / 26 losers** among original 47. Original seven migrated runners contribute **+23.224556976 pp**; the **40 nonmigrated** contribute **−8.782237262 pp**, so the positive 47 total is heavily influenced by the incomparable migration cohort. The 47-case prospective scenarios above preserve migration results unchanged as a bookkeeping convention; **not a full, implementable 47-position hybrid strategy**. The prospective scenario's baseline-to-zero treatment for fill-rejected proposals is an explicit hypothetical *no admission = no exposure* assumption; the original immutable M21 plans were not altered. Different selection policies require pre-READY nomination, and native M22 fill-time geometry is mandatory.
+
+### Independent chronological check — 1 November WIB, incomplete-day 12 already closed positions
+
+| Scenario | NET sum (pp) | Mean per opportunity (%) |
+|---|---:|---:|
+| Baseline 12 archived PAPER | **−3.903902443** | **−0.325325204** |
+| Additive Fib with 0% entry-headroom stress (PROVE passes fill; AMP fails and has 0 no-trade NET) | **−0.913399650** | **−0.076116638** |
+| Additive Fib with pre-READY +1% stress (neither qualifies) | **−3.903902443** | **−0.325325204** |
+
+PROVEUSDT native M22 baseline reproduces actual PAPER NET **+0.033302195%**, and its mixed structure/Fib replay also returns **+0.033302195%** (no TP reached). AMPUSDT proposed Fib TP1 was consumed on the archived fill; under the hypothetical admission policy, it would have **no trade**, thus avoiding an archived **−2.990502793%** position. This apparent holdout benefit comes exclusively from skipping one loser, NOT better TP/runner results. The sample is a partial ongoing day and is **NOT a prospective forward performance claim**; it can change when later terminal positions are included.
+
+### Research-only continuation protection
+
+M20 preview now explicitly annotates `PRESERVE_CANONICAL_STRUCTURAL_PATH` for **structural+structural** candidate pairs. A Fib augmentation receives `COMPARE_FIB_ADDITIVE_WITH_STRUCTURAL_BASELINE` and `shadow_switch_research_candidate=true`, **without changing any actual M20 target plan or M21/M22 owner**. This prevents falsely treating structural re-ranking (e.g. LSK +12.505937096% baseline → +2.468591125% re-ranked) as a proven Fibonacci improvement. The annotation is research metadata, **not** an LL veto, production gate, or prediction of future continuation. No new economic threshold has been promoted; stress scenarios are sensitivity measurements.
+
+**Current decision:** No mode demonstrated independently validated improved TP expectancy. Keep Draft PR #1843, no merge/deploy, preserve existing structural target owner and Runner V2. Still missing full 1H/4H causal breakout/retest transport, truly unseen forward sample, and validated M22 acceptance with exchange historical tick/time. Binance Spot general REST behavior is documented in https://developers.binance.com/en/docs/products/spot/rest-api; tick filters through current `exchangeInfo`. SOP v2.1 requires distinguishing `MAGNITUDE_ROOM` from `ACTIVE_TARGET_PATH` and confirmed structural activation; no policy override is introduced.
+
+---
 # 2026-10-31 P5-B RUNNER V2 CURRENT CORE SUPERSESSION
 
 The existing Target/Exit allocation remains `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60%, TP2 realizes 20%, and the remaining 20% becomes Runner. Runner activates only after TP2; TP3+ remain structural objectives and do not sell Runner.
