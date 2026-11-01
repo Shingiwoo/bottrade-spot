@@ -111,6 +111,71 @@
     <p class="performance-daily-footnote">Aktivitas berdasarkan kejadian; satu sinyal dapat muncul beberapa kali. Tidak ada data laba/rugi real atau rekonstruksi status akhir tanggal lampau. TP1 teramati tidak otomatis dihitung sebagai TP1 terverifikasi.</p>
   </section>
 
+
+  <section class="panel performance-daily" id="paperAccounting" aria-labelledby="accountingHeading">
+    <div class="panel-head performance-daily-header">
+      <div>
+        <h2 id="accountingHeading">Performance Accounting · NET PAPER</h2>
+        <p>Hasil ekonomi dari ledger posisi M22 yang benar-benar tersimpan; terpisah dari aktivitas harian dan hit-rate TP. Bukan saldo, PnL Binance, atau imbal hasil portofolio.</p>
+      </div>
+      <div class="performance-daily-date-control">
+        <label for="accountingDate">Tanggal acuan (WIB)</label>
+        <div class="performance-daily-date-actions">
+          <input type="date" id="accountingDate" aria-label="Tanggal acuan cohort fill WIB">
+          <button type="button" class="btn primary" id="accountingApply">Tampilkan</button>
+          <button type="button" class="btn secondary" id="accountingToday">Hari ini</button>
+        </div>
+      </div>
+    </div>
+    <div class="performance-daily-date-actions">
+      <label>Periode <select id="accountingPeriod" aria-label="Periode ledger PAPER">
+        <option value="day">Harian (WIB)</option>
+        <option value="week">Mingguan (Senin–Minggu WIB)</option>
+        <option value="month">Bulanan (WIB)</option>
+      </select></label>
+      <label>Gaya Trading <select id="accountingLane" aria-label="Gaya trading accounting">
+        <option value="all">Semua</option>
+        <option value="FAST">Scalping · FAST</option>
+        <option value="MEDIUM">Day Trading · MEDIUM</option>
+        <option value="SWING">Swing Trading · SWING</option>
+      </select></label>
+    </div>
+    <p class="performance-daily-note">Cohort menggunakan tanggal <strong>fill</strong>, bukan tanggal exit. Mingguan dimulai Senin, bulanan dimulai tanggal 1. Hasil adalah posisi pada snapshot terkini; bukan laporan kas akhir periode.</p>
+    <p id="accountingStatus" role="status" aria-live="polite" class="performance-daily-status">Memuat ledger PAPER…</p>
+    <div class="performance-daily-metrics" aria-label="Ringkasan akuntansi PAPER">
+      <article><span>Entry PAPER dalam cohort</span><strong id="accountingFilled">—</strong></article>
+      <article><span>Ledger tervalidasi</span><strong id="accountingValid">—</strong></article>
+      <article><span>Posisi selesai + ledger valid</span><strong id="accountingClosed">—</strong></article>
+      <article><span>Rata-rata NET posisi selesai</span><strong id="accountingNet">—</strong><small>Rata-rata equal-notional, bukan ROI modal</small></article>
+      <article><span>Win rate posisi selesai</span><strong id="accountingWin">—</strong><small>Bukan TP1 hit-rate</small></article>
+      <article><span>Cakupan ledger</span><strong id="accountingCoverage">—</strong></article>
+    </div>
+    <p id="accountingLedgerQuality" class="performance-daily-note">—</p>
+    <h3>Empat profil alokasi TP · berdasarkan policy yang benar-benar dipersist</h3>
+    <div class="table-wrap">
+      <table class="performance-table">
+        <thead><tr><th>Mode</th><th>Status producer</th><th>Ledger valid</th><th>Posisi selesai</th><th>Rata-rata NET selesai</th><th>Win / Loss selesai</th></tr></thead>
+        <tbody id="accountingPolicyRows"><tr><td colspan="6">Memuat profil…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="performance-daily-caveat">50/50 dan 60/40 baru didukung sebagai <strong>reader laporan</strong>, belum menjadi policy aktif pada producer M22. Jika tidak ada transaksi, hasilnya ditampilkan sebagai tidak tersedia, bukan profit simulasi. Contoh unit test +4,7950% dan sejenisnya tidak ditampilkan sebagai performa nyata.</p>
+    <div class="panel-head performance-daily-history-head">
+      <div><h3>Ledger posisi yang tervalidasi</h3><p class="muted">NET parsial berarti hanya fraksi yang sudah dijual, bukan posisi telah ditutup.</p></div>
+      <div class="performance-daily-pagination">
+        <button type="button" class="btn secondary" id="accountingPrev" disabled>← Sebelumnya</button>
+        <span id="accountingPages">Halaman —</span>
+        <button type="button" class="btn secondary" id="accountingNext" disabled>Berikutnya →</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="performance-table">
+        <thead><tr><th>Koin</th><th>Lane</th><th>Policy</th><th>Status ekonomi</th><th>NET terealisasi atas notional awal</th><th>Fraksi dijual</th><th>Fill WIB</th></tr></thead>
+        <tbody id="accountingPositionRows"><tr><td colspan="7">Memuat ledger…</td></tr></tbody>
+      </table>
+    </div>
+    <p id="accountingBasis" class="performance-daily-footnote">Data hanya dari M22 persisted PAPER accounting, bukan rekonstruksi transaksi lama.</p>
+  </section>
+
   <section class="panel"><div class="panel-head performance-table-head"><div><h2>Riwayat Sinyal</h2><p class="performance-history-hint">Pilih sinyal untuk melihat detail. Desktop menampilkan tabel lengkap, HP menggunakan kartu.</p>
     <span id="shown" class="muted"></span></div><div class="pagination-actions">
       <button class="btn secondary" id="perfPrev">← Sebelumnya</button><span id="perfPageLabel" class="muted">Halaman —</span>
@@ -186,4 +251,4 @@
   </details>
   </section>
   <footer><span>Presentation only · BE tidak tersambung</span><span id="watermark"></span></footer>
-</div><script src="/static/performance.js?v=performance-r3-events-20261031-r1"></script><script src="/static/performance.daily.js?v=performance-r3-events-20261031-r1"></script></body></html>
+</div><script src="/static/performance.js?v=performance-r3-events-20261031-r1"></script><script src="/static/performance.daily.js?v=performance-r3-events-20261031-r1"></script><script src="/static/performance.accounting.js?v=performance-accounting-ui-20261101-r1"></script></body></html>
