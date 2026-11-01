@@ -2406,6 +2406,9 @@ def save_outputs(
     main_results: list[dict[str, Any]],
     pump_results: list[dict[str, Any]],
     scan_metrics: Optional[dict[str, Any]] = None,
+    *,
+    write_csv: bool = True,
+    compact_json: bool = False,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     main_sendable, main_risk, main_blocked = partition_main_results(
@@ -2441,7 +2444,10 @@ def save_outputs(
         json_path = output_dir / f"{stem}.json"
         if not rows:
             if write_empty:
-                pd.DataFrame().to_csv(csv_path, index=False)
+                if write_csv:
+                    pd.DataFrame().to_csv(csv_path, index=False)
+                else:
+                    csv_path.unlink(missing_ok=True)
                 json_path.write_text(
                     "[]",
                     encoding="utf-8",
@@ -2450,11 +2456,18 @@ def save_outputs(
                 csv_path.unlink(missing_ok=True)
                 json_path.unlink(missing_ok=True)
             return
-        pd.DataFrame([flatten_for_csv(item) for item in rows]).to_csv(
-            csv_path, index=False
-        )
+        if write_csv:
+            pd.DataFrame([flatten_for_csv(item) for item in rows]).to_csv(
+                csv_path, index=False
+            )
+        else:
+            csv_path.unlink(missing_ok=True)
         json_path.write_text(
-            json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8"
+            json.dumps(
+                rows, ensure_ascii=False,
+                **({"separators": (",", ":")} if compact_json else {"indent": 2}),
+            ),
+            encoding="utf-8",
         )
 
     write_pair("hasil_screener_v3_3", main_sendable)

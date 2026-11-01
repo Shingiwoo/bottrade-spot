@@ -165,6 +165,10 @@ def run_cycle(
         "--output-dir", str(output_dir),
         "--log-level", "INFO",
     ]
+    # Opt-in, storage-only flag. Disabled unless the frozen S8 owner explicitly
+    # enables it after scanner SHA pin and consumer contract verification.
+    if os.environ.get("SPOT_V4_S8_DISCOVERY_OMIT_CSV") == "1":
+        command.append("--omit-csv")
 
     started_at = datetime.now(UTC)
     with log_path.open("w", encoding="utf-8") as log_handle:
