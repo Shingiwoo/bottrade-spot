@@ -1,0 +1,457 @@
+/* Performance Accounting UI polish R2.
+   Scoped to the M22 PAPER panel; no modifications to daily report or global tables. */
+#paperAccounting {
+  margin-top: 16px;
+}
+
+#paperAccounting .performance-daily-header {
+  gap: 20px;
+  padding: 16px 18px;
+  align-items: flex-start;
+}
+
+#paperAccounting .performance-daily-header > div:first-child {
+  flex: 1 1 440px;
+  min-width: 0;
+}
+
+#paperAccounting .performance-daily-header h2 {
+  font-size: 18px;
+  line-height: 1.35;
+  margin: 0 0 6px;
+}
+
+#paperAccounting .performance-daily-header p {
+  max-width: 95ch;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+#paperAccounting .performance-daily-date-control {
+  flex: 0 1 340px;
+  min-width: min(315px, 100%);
+  gap: 8px;
+}
+
+#paperAccounting #accountingDate,
+#paperAccounting .accounting-filter-field select {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 11px;
+  background: var(--panel2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  color-scheme: dark;
+}
+
+#paperAccounting #accountingDate {
+  flex: 1 1 155px;
+  width: 155px;
+  max-width: 100%;
+}
+
+#paperAccounting .accounting-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px 18px;
+  background: rgba(21, 30, 41, .35);
+  border-bottom: 1px solid var(--border);
+}
+
+#paperAccounting .accounting-filter-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+#paperAccounting .accounting-filter-field select {
+  display: block;
+  width: 100%;
+  font-weight: 450;
+}
+
+#paperAccounting #accountingDate:focus-visible,
+#paperAccounting .accounting-filter-field select:focus-visible,
+#paperAccounting .btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#paperAccounting .accounting-intro-note {
+  margin: 13px 18px 8px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+#paperAccounting .accounting-status {
+  margin: 8px 18px 9px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(21, 30, 41, .48);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+#paperAccounting .performance-daily-metrics {
+  gap: 11px;
+  padding: 7px 18px 14px;
+}
+
+#paperAccounting .performance-daily-metrics article {
+  padding: 14px;
+  gap: 8px;
+  align-content: start;
+}
+
+#paperAccounting .performance-daily-metrics strong {
+  font-size: clamp(18px, 1.5vw, 23px);
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+
+#paperAccounting .performance-daily-metrics small {
+  line-height: 1.5;
+}
+
+#paperAccounting .accounting-quality {
+  margin: 0 18px 14px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+#paperAccounting .accounting-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 18px 12px;
+  border-top: 1px solid var(--border);
+}
+
+#paperAccounting .accounting-section-head h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+#paperAccounting .accounting-section-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+#paperAccounting .accounting-table-wrap {
+  width: auto;
+  margin: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  max-width: calc(100% - 36px);
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior-x: contain;
+}
+
+#paperAccounting .accounting-policy-wrap {
+  max-height: none;
+}
+
+#paperAccounting .accounting-ledger-wrap {
+  max-height: 420px;
+}
+
+#paperAccounting .accounting-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+#paperAccounting .accounting-table th,
+#paperAccounting .accounting-table td {
+  padding: 11px 12px;
+  text-align: left;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+#paperAccounting .accounting-table th {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .045em;
+  color: var(--muted);
+  background: #151e29;
+}
+
+#paperAccounting .accounting-table td {
+  font-size: 11px;
+  color: var(--text);
+}
+
+#paperAccounting .accounting-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#paperAccounting .accounting-table tbody tr:hover {
+  background: rgba(102, 217, 239, .045);
+}
+
+#paperAccounting .accounting-policy-table th:first-child,
+#paperAccounting .accounting-policy-table td:first-child {
+  min-width: 142px;
+  font-weight: 700;
+}
+
+#paperAccounting .accounting-policy-table th:nth-child(2),
+#paperAccounting .accounting-policy-table td:nth-child(2) {
+  min-width: 155px;
+}
+
+#paperAccounting .accounting-policy-table th:nth-child(n+3),
+#paperAccounting .accounting-policy-table td:nth-child(n+3) {
+  text-align: right;
+}
+
+#paperAccounting .accounting-caveat {
+  margin: 13px 18px 17px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: rgba(102, 217, 239, .04);
+  border-radius: 0 8px 8px 0;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+#paperAccounting .accounting-history-head {
+  align-items: center;
+  gap: 14px;
+  padding: 13px 18px;
+  border-top: 1px solid var(--border);
+}
+
+#paperAccounting .accounting-history-head > div:first-child {
+  min-width: 0;
+}
+
+#paperAccounting .accounting-history-head h3 {
+  font-size: 14px;
+  margin: 0 0 5px;
+}
+
+#paperAccounting .accounting-history-head p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#paperAccounting .accounting-ledger-table th:first-child,
+#paperAccounting .accounting-ledger-table td:first-child {
+  min-width: 90px;
+  font-weight: 700;
+}
+
+#paperAccounting .accounting-ledger-table th:nth-child(3),
+#paperAccounting .accounting-ledger-table td:nth-child(3) {
+  min-width: 145px;
+}
+
+#paperAccounting .accounting-ledger-table th:nth-child(5),
+#paperAccounting .accounting-ledger-table td:nth-child(5),
+#paperAccounting .accounting-ledger-table th:nth-child(6),
+#paperAccounting .accounting-ledger-table td:nth-child(6) {
+  text-align: right;
+}
+
+#paperAccounting .accounting-basis {
+  margin: 13px 18px 17px;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+@media (max-width: 1100px) and (min-width: 721px) {
+  #paperAccounting .accounting-policy-table { min-width: 790px; }
+  #paperAccounting .accounting-ledger-table { min-width: 930px; }
+}
+
+@media (max-width: 720px) {
+  #paperAccounting .performance-daily-header {
+    padding: 14px 12px;
+    gap: 13px;
+  }
+
+  #paperAccounting .performance-daily-header > div:first-child,
+  #paperAccounting .performance-daily-date-control {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #paperAccounting .performance-daily-header h2 { font-size: 17px; }
+
+  #paperAccounting .accounting-filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    gap: 11px;
+  }
+
+  #paperAccounting .accounting-filter-field select {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  #paperAccounting .accounting-intro-note,
+  #paperAccounting .accounting-status,
+  #paperAccounting .accounting-quality {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  #paperAccounting .performance-daily-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px 12px 13px;
+    gap: 8px;
+  }
+
+  #paperAccounting .performance-daily-metrics article {
+    padding: 12px;
+  }
+
+  #paperAccounting .performance-daily-metrics strong { font-size: 19px; }
+
+  #paperAccounting .accounting-section-head {
+    padding: 14px 12px 10px;
+  }
+
+  #paperAccounting .accounting-table-wrap {
+    margin: 0 12px;
+    width: auto;
+    max-width: calc(100% - 24px);
+    border: 0;
+    background: transparent;
+    border-radius: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  #paperAccounting .accounting-table {
+    width: 100%;
+    min-width: 0 !important;
+    border-collapse: separate;
+    border-spacing: 0 9px;
+  }
+
+  /* Keep table headings available to assistive technology while showing rows as cards. */
+  #paperAccounting .accounting-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #paperAccounting .accounting-table tbody {
+    display: block;
+  }
+
+  #paperAccounting .accounting-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 9px;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel);
+  }
+
+  #paperAccounting .accounting-table tbody td {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0;
+    text-align: left !important;
+    white-space: normal;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  #paperAccounting .accounting-table tbody td::before {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  #paperAccounting .accounting-table tbody td:first-child {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    font-weight: 750;
+    padding-bottom: 8px !important;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #paperAccounting .accounting-policy-table td:nth-child(1)::before { content: "Mode alokasi"; }
+  #paperAccounting .accounting-policy-table td:nth-child(2)::before { content: "Status producer"; }
+  #paperAccounting .accounting-policy-table td:nth-child(3)::before { content: "Ledger valid"; }
+  #paperAccounting .accounting-policy-table td:nth-child(4)::before { content: "Posisi selesai"; }
+  #paperAccounting .accounting-policy-table td:nth-child(5)::before { content: "Rata-rata NET selesai"; }
+  #paperAccounting .accounting-policy-table td:nth-child(6)::before { content: "Win / Loss selesai"; }
+
+  #paperAccounting .accounting-ledger-table td:nth-child(1)::before { content: "Koin"; }
+  #paperAccounting .accounting-ledger-table td:nth-child(2)::before { content: "Gaya trading"; }
+  #paperAccounting .accounting-ledger-table td:nth-child(3)::before { content: "Policy"; }
+  #paperAccounting .accounting-ledger-table td:nth-child(4)::before { content: "Status ekonomi"; }
+  #paperAccounting .accounting-ledger-table td:nth-child(5)::before { content: "NET terealisasi"; }
+  #paperAccounting .accounting-ledger-table td:nth-child(6)::before { content: "Fraksi dijual"; }
+  #paperAccounting .accounting-ledger-table td:nth-child(7)::before { content: "Fill WIB"; }
+
+  #paperAccounting .accounting-table td[colspan] {
+    grid-column: 1 / -1;
+    font-weight: 450;
+    border: 0;
+    font-size: 12px;
+  }
+  #paperAccounting .accounting-table td[colspan]::before { display: none; }
+
+  #paperAccounting .accounting-history-head { padding: 12px; }
+  #paperAccounting .accounting-history-head .performance-daily-pagination {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #paperAccounting .accounting-history-head .performance-daily-pagination .btn {
+    min-height: 44px;
+  }
+  #paperAccounting .accounting-caveat,
+  #paperAccounting .accounting-basis {
+    margin: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  #paperAccounting .performance-daily-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #paperAccounting .accounting-table tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
