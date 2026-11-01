@@ -18,3 +18,20 @@ After reviewed unit deployment run non-root dry-run with installed script and ac
 
 ## Status
 Initial source stage: acceptance and deployment evidence to be added after exact-source merge and bounded production canary. Full independent backup/restore and broad JSON/JSONL retention remain separate unresolved storage risks.
+
+## Production deployment acceptance — 1 November 2026
+
+- Source PR #1863 merged SHA 56e540eeb5316f614444f8071d5dc386fee9c829. Exact reviewed script installed as /usr/local/libexec/spot-v4-s8-derived-csv-cleanup-v1.py; S8-only systemd unit and timer installed separately. No immutable S8 source, scanner engine, M21/PAPER/Telegram/BE/LIVE or Web release was replaced.
+- Focused regression: **20 PASS** (eight derived CSV safety fixtures plus 12 existing S5/S8 archive/inventory fixtures). Three existing completed runs: 28/28 CSV/JSON pairs byte-perfect reconstruction across all scanned export families. Only the two whitelisted largest CSV exports are eligible for removal.
+- Real nonroot dry-run: first complete run_20261012T104339Z, two qualified CSV, 14,065,664 allocated bytes, zero errors. Real controlled deletion by source owner then removed exactly those two derived CSV and verified SHA256 of BOTH retained JSON and discovery_runs.jsonl ledger unchanged; df available increased by 14,151,680 bytes.
+- Actual strict systemd one-shot canary (source owner, ProtectSystem=strict, ProtectHome=yes, PrivateNetwork, narrow ReadWritePaths, 50% CPU, idle I/O) removed 12 verified derived CSV, ~109,211,648 allocated bytes, zero errors, no Web PID change.
+- Timer enabled and first automatic trigger at 10:53:19 CET succeeded, removing a further 12 derived CSV, ~110,993,408 allocated bytes, zero errors. Next run announced for 11:08:58 CET (17:08:58 WIB); actual 24h cadence has NOT yet been observed.
+- Script prints only SHA256/byte names in journald receipts; JSON, JSONL, READY, state ledger and all primary scanner results remain present. The observed scope is **lossless derived-format reclamation**; original raw CSV files are gone, but deterministic recovery from retained JSON was tested. Reversing the timer does NOT automatically restore deleted CSV files.
+- This does not reduce 8–10 GiB/day to zero; estimated effect is only the two derived CSV families (roughly 1–2 GiB/day under comparable output composition). Independent storage and approved S8 JSON/JSONL archival retention are still urgently required. Disk remained ~93–94% in the bounded observation.
+
+### Additional bounded backlog cleanup
+After successful automatic first trigger, four further manual systemd runs under the same strict sandbox each completed PASS, 12 CSV files each and zero mismatch/errors. Their allocated file bytes were respectively 85,069,824 / 86,024,192 / 58,564,608 / 49,303,552 (sum 278,962,176 bytes). Measured available disk increase across those four runs was 227,540,992 bytes because other S8 producers continued writing during observation.
+
+**Combined scope in this session:** one 2-file owner canary + one 12-file systemd canary + one 12-file automatic timer trigger + four 12-file manual systemd batches = **74 deleted derived CSV files**, combined **513,232,896 allocated file bytes**. Each removal used exact retained-JSON reconstruction and two-phase SHA256/identity checking; journals show zero errors for observed batches. Do not confuse sum of allocated file bytes with a measured net free-space increase.
+
+S8 discovery production code, historical source JSON/JSONL/READY files, state ledger, Telegram, PAPER, BE, LIVE, active Web release and BS timer were not modified. Original housekeeping remains inactive. Source owner-only unit/timer is active for ~15-minute recurrence. This cleanup does not solve JSON/JSONL output growth, and independent backup/storage remains urgently needed.
