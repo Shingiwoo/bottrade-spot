@@ -1,6 +1,6 @@
 ## 1 November 2026 — S8 lossless discovery archive staging
 
-Opt-in S8 archival script implements gzip/tar, SHA256 manifest and complete byte-level restore verification, protects latest 24 runs and minimum 7-day age, and never modifies/deletes raw source. Only runs as source-owner and only archives to a different mounted device. The VPS has no independent data mount: /mnt/spot/backup is the same /dev/sda1 as canonical S8, so production returns NO_GO_DESTINATION_NOT_INDEPENDENT. No retainer, archive-aware reader or automatic deletion deployed. Status and restore prerequisites: docs/operations/S8_DISCOVERY_LOSSLESS_ARCHIVE_GATE_20261101.md.
+Opt-in S8 archival script implements gzip/tar, SHA256 manifest and complete byte-level restore verification, protects latest 24 runs and minimum 7-day age, and never modifies/deletes raw source. Only runs as source-owner and only archives to a different mounted device. The exact merged archive utility is installed as a standalone inert CLI, but the VPS has no independent data mount: /mnt/spot/backup is the same /dev/sda1 as canonical S8, so nonroot production preflight correctly returns NO_GO_DESTINATION_NOT_INDEPENDENT. Root write attempts are explicitly rejected; no retainer, archive-aware reader or automatic deletion deployed. Disk reached 94% (~27GB remaining) during acceptance. Status and restore prerequisites: docs/operations/S8_DISCOVERY_LOSSLESS_ARCHIVE_GATE_20261101.md.
 
 ---
 
