@@ -54,6 +54,7 @@ def main() -> int:
     verify.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     verify.add_argument("--now")
     verify.add_argument("--live-root", type=Path)
+    verify.add_argument("--umc-state", type=Path)
     verify.add_argument("--allow-loopback-fetch", action="store_true")
     verify.add_argument("--persist", action="store_true")
 
@@ -89,6 +90,7 @@ def main() -> int:
             activation_receipt=_read(args.activation_receipt),
             now=_now(args.now),
             live_root=_read(args.live_root) if args.live_root else None,
+            umc_state_path=args.umc_state,
             allow_loopback_fetch=args.allow_loopback_fetch,
             persist=args.persist,
         ))
