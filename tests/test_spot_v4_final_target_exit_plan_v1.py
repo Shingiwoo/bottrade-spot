@@ -563,3 +563,80 @@ def test_runner_lane_policy_contracts_are_exact():
         assert plan["runner_invalidation_fresh_after_activation"] is True
         assert plan["runner_invalidation_ratchet"] == "NON_DECREASING_LONG"
         assert plan["runner_exit_policy_id"] == "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2"
+
+
+def _hybrid_fixture():
+    return {"swing": {
+      "source_model": "M10_CONFIRMED_SMC_SWING", "timeframe": "15m",
+      "bos_confirmed": True, "causal_boundary_verified": True,
+      "closed_15m_candle_count": 300, "low": 0.1, "high": 0.12,
+      "low_at": "2026-10-28T00:00:00Z", "high_at": "2026-10-29T00:00:00Z",
+      "bos_at": "2026-10-30T00:00:00Z",
+      "market_data_as_of": "2026-10-31T06:59:59Z"}}
+
+
+def test_hybrid_recovery_fib_preview_is_independent_and_non_authoritative():
+    from datetime import datetime, UTC
+    from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _hybrid_target_preview
+    a = _hybrid_target_preview(
+      entry=0.112, invalid=0.107, tick_size=0.00001,
+      evaluated_at=datetime(2026, 10, 31, 7, tzinfo=UTC),
+      structural_lines=[{"price": 0.12, "kind": "STRUCTURAL",
+        "zone_id": "A", "known_at": "2026-10-29T00:00:00Z"},
+        {"price": 0.1205, "kind": "STRUCTURAL",
+        "zone_id": "A", "known_at": "2026-10-29T00:00:00Z"}],
+      packet=_hybrid_fixture())
+    assert a["status"] == "SHADOW_CANDIDATE"
+    assert 0.382 <= a["fib_position_ratio"] < 0.618
+    assert a["targets"][0]["fib_ratio"] == pytest.approx(0.786)
+    assert a["targets"][1]["price"] >= a["targets"][0]["price"] * 1.01 - 1e-12
+    assert a["production_target_mutation"] is False
+
+
+def test_hybrid_shadow_rejects_future_bos_and_incomplete_history():
+    from datetime import datetime, UTC
+    from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _hybrid_target_preview
+    p=_hybrid_fixture()
+    kw=dict(entry=0.112, invalid=0.107, tick_size=0.00001,
+      evaluated_at=datetime(2026,10,31,7,tzinfo=UTC),structural_lines=[])
+    p["swing"]["bos_at"]="2026-11-02T00:00:00Z"
+    assert _hybrid_target_preview(**kw,packet=p)["reason"]=="FIB_ANCHOR_CHRONOLOGY_INVALID"
+    p["swing"]["bos_at"]="2026-10-30T00:00:00Z"
+    p["swing"]["closed_15m_candle_count"]=299
+    assert _hybrid_target_preview(**kw,packet=p)["reason"]=="M10_SWING_UNVERIFIED"
+
+
+def test_hybrid_shadow_cannot_jump_mature_htf_resistance_to_make_tp2():
+    from datetime import datetime, UTC
+    from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _hybrid_target_preview
+    p=_hybrid_fixture()
+    p["resistance_zones"]=[{"direction":"RESISTANCE","state":"ACTIVE",
+        "maturity_pass":True,"zone_id":"4H-A","timeframe":"4h",
+        "bottom":0.114,"base_price":0.115,
+        "available_at":"2026-10-30T00:00:00Z"}]
+    got=_hybrid_target_preview(entry=0.112,invalid=0.107,tick_size=0.00001,
+      evaluated_at=datetime(2026,10,31,7,tzinfo=UTC),
+      structural_lines=[],packet=p)
+    assert got["status"]=="UNAVAILABLE"
+    assert got["reason"]=="NO_INDEPENDENT_TP2"
+    assert got["tp1_preview"]["price"]==pytest.approx(0.114)
+
+
+def test_hybrid_research_annotation_does_not_change_m20_plan():
+    ref=_build()["contexts"][0]
+    p=_hybrid_fixture()
+    p["swing"].update(low_at="2026-09-19T00:00:00Z",
+       high_at="2026-09-20T00:00:00Z",
+       bos_at="2026-09-21T00:00:00Z",
+       market_data_as_of=QUALIFIED_AT)
+    evidence={"model":EVIDENCE_MODEL,"contexts":[{
+       "opportunity_id":"UO-1","generation_id":"UG-1",
+       "causal_identity_verified":True,"evidence_as_of":QUALIFIED_AT,
+       "fib15m_shadow":p}]}
+    test=_build(target_exit_evidence_state=evidence)["contexts"][0]
+    assert test["target_plan"]==ref["target_plan"]
+    assert test["exit_plan"]==ref["exit_plan"]
+    assert test["target_exit_status"]==ref["target_exit_status"]
+    assert test["research_annotations"]["hybrid_target_preview"]["decision_authority"]=="NONE"
+    assert test["ready_mutation"] is False
+
