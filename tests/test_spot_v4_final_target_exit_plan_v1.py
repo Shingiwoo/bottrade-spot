@@ -698,3 +698,42 @@ def test_m20_hybrid_rejects_entry_inside_mature_active_resistance_shadow_only():
     assert a["reason"]=="ENTRY_INSIDE_MATURE_HTF_RESISTANCE"
     assert a["decision_authority"]=="NONE"
 
+
+
+def test_m20_hybrid_annotates_structural_structural_as_preserve_original():
+    from datetime import datetime, UTC
+    from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _hybrid_target_preview
+    r=_hybrid_target_preview(
+      entry=.119,invalid=.117,tick_size=.00001,
+      evaluated_at=datetime(2026,10,31,7,3,tzinfo=UTC),
+      structural_lines=[
+        {"price":.122,"kind":"STRUCTURAL","zone_id":"original-zone-a",
+         "known_at":"2026-10-30T07:00:00Z"},
+        {"price":.124,"kind":"STRUCTURAL","zone_id":"original-zone-b",
+         "known_at":"2026-10-30T07:00:00Z"}],
+      packet=_hybrid_fixture())
+    assert r["status"]=="SHADOW_CANDIDATE"
+    assert all(t["kind"]=="STRUCTURAL" for t in r["targets"])
+    assert r["research_comparison_policy"]=="PRESERVE_CANONICAL_STRUCTURAL_PATH"
+    assert r["shadow_switch_research_candidate"] is False
+    assert r["production_target_mutation"] is False
+
+
+def test_m20_hybrid_fib_augmented_comparison_stays_shadow_only():
+    from datetime import datetime, UTC
+    from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _hybrid_target_preview
+    r=_hybrid_target_preview(
+      entry=.112,invalid=.107,tick_size=.00001,
+      evaluated_at=datetime(2026,10,31,7,3,tzinfo=UTC),
+      structural_lines=[
+        {"price":.12,"kind":"STRUCTURAL","zone_id":"original-zone-a",
+         "known_at":"2026-10-30T07:00:00Z"},
+        {"price":.1205,"kind":"STRUCTURAL","zone_id":"original-zone-a",
+         "known_at":"2026-10-30T07:00:00Z"}],
+      packet=_hybrid_fixture())
+    assert r["status"]=="SHADOW_CANDIDATE"
+    assert r["research_comparison_policy"]=="COMPARE_FIB_ADDITIVE_WITH_STRUCTURAL_BASELINE"
+    assert r["shadow_switch_research_candidate"] is True
+    assert r["decision_authority"]=="NONE"
+    assert r["execution_effect"]=="NONE"
+
