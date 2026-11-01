@@ -50,6 +50,83 @@ The M20 research preview was hardened after finding two evidence defects: legiti
 Promotion remains blocked: accepted M10→M20 automatic evidence transport, complete **mixed** S/R+Fib target selection with actual per-generation mature/broken HTF supply/retest, native lifecycle replay on all *changed* hybrid plans, segregated migration exits, and out-of-sample holdout/expectancy. The six-case stress test alone does not justify a production change or a higher TP1 threshold.
 
 ---
+## 2026-11-01 — FULL 47-CASE MIXED M20 / NATIVE M22 REPLAY (RESEARCH ONLY)
+
+**NOT DEPLOYABLE, NO READY/PAPER MUTATION, NO NEW LL VETO.** This exact frozen cohort contains 47 filled+closed PAPER positions on October 31 (WIB), including seven previously documented legacy runner migration closures. Each READY received 300 closed 15M candles, closed 1H/4H contextual SnR, native SMC CHoCH/BOS and current exchangeInfo tick filtering. Historical tick revisions are not independently archived. M20 branch hybrid shadow preview used original immutable structural target lines and S/R mature zones. M22 evaluated projected TP1 again at PAPER fill. Source was not deployed.
+
+| Screening / replay category | Count |
+|---|---:|
+| Native bullish CHoCH→BOS present as-of READY | 32/47 |
+| No active bullish CHoCH→BOS | 15/47 |
+| Entry inside mature HTF supply in mixed preview | 8/47 |
+| Valid mixed preview pair (before actual fill check) | 24/47 |
+| Of 24: structural+structural | 15 |
+| Of 24: mixed structural/Fibonacci | 6 |
+| Of 24: Fibonacci+Fibonacci | 3 |
+| Fails fill-time native M22 execution geometry | 13 |
+| Passes fill geometry but baseline runner migration is not parity | 4 |
+| Native M22 filled + terminal and reproduces baseline, nonmigrated | 7 |
+| **Sum of NET deltas across seven comparable** | **-10.037345971 percentage points** |
+
+Of the seven comparable nonmigrated positions, **six are unchanged** (their revised TP1 is not touched before the normal invalidation / pre-TP1 failure). **LSK** changes from **+12.505937096%** baseline to **+2.468591125%** in mixed target replay: **−10.037345971 pp**. Early TP1/TP2 activates the 5M runner earlier, truncating a genuine large winner. This is a strong counterexample to automatic nearest-target selection. The 13 fill-geometry rejects are never accounted as profitable fills. Four migrations (SHELL/OGN/RE/NIL) cannot be compared, because archived max-hold cutover differs from native M22 baseline. Seven-result delta is not capital-weighted ROI or population expectancy.
+
+### Complete per-position disposition (47 positions, sorted by immutable READY)
+
+| Coin | Signal suffix | Actual PAPER NET % | Mixed preview gate | Proposed TP1 / TP2 | Replay NET % (comparable only) |
+|---|---|---:|---|---|---:|
+| SHELLUSDT | `cdf9d232` | 1.9981 | MIGRATION_NONPARITY | 0.02466 / 0.02503 | — |
+| OGNUSDT | `dcab39a5` | 1.4124 | MIGRATION_NONPARITY | 0.02372 / 0.02427 | — |
+| AVAUSDT | `a2e8dbed` | 3.4106 | NO_BOS | — | — |
+| PUNDIXUSDT | `63956448` | 8.9094 | FILL_REJECT | 0.1056 / 0.1068 | — |
+| REUSDT | `a64d85b3` | 1.5315 | MIGRATION_NONPARITY | 0.3729 / 0.377 | — |
+| RSRUSDT | `a2216bcb` | 5.3886 | FILL_REJECT | 0.001379 / 0.001401 | — |
+| NILUSDT | `5276ffe2` | 3.3721 | MIGRATION_NONPARITY | 0.08044 / 0.08133 | — |
+| ZKCUSDT | `7ebea2b6` | 0.4404 | M22_COMPARABLE | 0.0316 / 0.0328 | 0.4404 |
+| ZROUSDT | `09755aae` | -0.5332 | NO_BOS | — | — |
+| WOOUSDT | `96708e17` | 2.5905 | SUPPLY_AT_REFERENCE | — | — |
+| UNIUSDT | `021b53d9` | -0.6724 | SUPPLY_AT_REFERENCE | — | — |
+| REZUSDT | `32b3b581` | -2.3251 | NO_BOS | — | — |
+| BICOUSDT | `78b694a7` | -1.5734 | NO_BOS | — | — |
+| GTCUSDT | `d9544865` | -0.6610 | FILL_REJECT | 0.21084 / 0.21345 | — |
+| ESPUSDT | `b21ce59d` | -1.1509 | M22_COMPARABLE | 0.08686 / 0.08789 | -1.1509 |
+| KERNELUSDT | `f6e1d2af` | -5.8761 | SUPPLY_AT_REFERENCE | — | — |
+| EIGENUSDT | `48337357` | -1.6753 | SUPPLY_AT_REFERENCE | — | — |
+| EDENUSDT | `d9b07531` | -0.2545 | NO_BOS | — | — |
+| SOLVUSDT | `e19afe6e` | -0.5547 | NO_BOS | — | — |
+| HOTUSDT | `2a05b4d2` | -1.7720 | NO_BOS | — | — |
+| CKBUSDT | `2a25d09a` | -0.2814 | NO_BOS | — | — |
+| ROBOUSDT | `28d33d94` | -2.5098 | NO_BOS | — | — |
+| REDUSDT | `0b95379a` | -1.5094 | M22_COMPARABLE | 0.1314 / 0.133 | -1.5094 |
+| SOPHUSDT | `04dd0ac7` | -9.9680 | NO_BOS | — | — |
+| SPKUSDT | `3d760e53` | 1.1677 | FILL_REJECT | 0.018742 / 0.018973 | — |
+| HAEDALUSDT | `82da1025` | -1.8932 | M22_COMPARABLE | 0.02519 / 0.02684 | -1.8932 |
+| ZECUSDT | `ac799219` | 0.0092 | FILL_REJECT | 1261.31 / 1281.06 | — |
+| LAUSDT | `6092e35f` | -0.3807 | M22_COMPARABLE | 0.0561 / 0.0568 | -0.3807 |
+| TLMUSDT | `be096558` | -0.0708 | FILL_REJECT | 0.001246 / 0.001259 | — |
+| RLCUSDT | `5942968e` | -0.4342 | SUPPLY_AT_REFERENCE | — | — |
+| CVXUSDT | `bb6878fb` | -0.6887 | SUPPLY_AT_REFERENCE | — | — |
+| LSKUSDT | `a305bee3` | 12.5059 | M22_COMPARABLE | 0.236 / 0.2428 | 2.4686 |
+| REUSDT | `4ac9b543` | -0.3572 | FILL_REJECT | 0.3792 / 0.3838 | — |
+| ADXUSDT | `8f14b6a5` | 1.4160 | FILL_REJECT | 0.0545 / 0.0551 | — |
+| GTCUSDT | `8e84cdde` | -0.9996 | M22_COMPARABLE | 0.23528 / 0.23896 | -0.9996 |
+| TOWNSUSDT | `62f72f45` | 1.6537 | NO_BOS | — | — |
+| ENAUSDT | `4ae00dab` | -0.2000 | SUPPLY_AT_REFERENCE | — | — |
+| ANKRUSDT | `70197bd7` | 0.3163 | FILL_REJECT | 0.00387 / 0.00391 | — |
+| BEAMXUSDT | `7fe3f4ef` | 1.2653 | NO_BOS | — | — |
+| CVCUSDT | `b62e2d17` | -0.2000 | NO_BOS | — | — |
+| SOLVUSDT | `04584d13` | -0.5851 | SUPPLY_AT_REFERENCE | — | — |
+| EDENUSDT | `3ab32fca` | 2.0045 | FILL_REJECT | 0.0573 / 0.05818 | — |
+| SKYUSDT | `ac025f2f` | 0.4698 | FILL_REJECT | 0.06912 / 0.07 | — |
+| BMTUSDT | `35cf0d9a` | 1.4160 | NO_BOS | — | — |
+| STXUSDT | `a4705c92` | -4.4988 | FILL_REJECT | 0.3202 / 0.37 | — |
+| TOWNSUSDT | `7610736c` | 0.4350 | NO_BOS | — | — |
+| REDUSDT | `338a823c` | 4.3549 | FILL_REJECT | 0.1413 / 0.1499 | — |
+
+### Constraints before any promotion
+
+Do NOT promote the branch yet. Need genuine point-in-time breakout/retest and continuation-strength detection, a policy that preserves large structural winners rather than automatically taking nearby TP2, accepted M10-generation transport, robust 1H/4H causal confluence, validated fill-time price filters, complete as-of mixed target lifecycle replay and out-of-sample holdout. Shadow screening never becomes a new lane/LL veto or modifies immutable READY. Production retains existing P5-A structural targets and P5-B 60/20/20 Runner V2.
+
+---
 # 2026-10-31 P5-B RUNNER V2 CURRENT CORE SUPERSESSION
 
 The existing Target/Exit allocation remains `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60%, TP2 realizes 20%, and the remaining 20% becomes Runner. Runner activates only after TP2; TP3+ remain structural objectives and do not sell Runner.
