@@ -74,6 +74,14 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--output-dir", default=".", help="Folder output CSV/JSON")
+    parser.add_argument(
+        "--omit-csv", action="store_true",
+        help="Optional artifact-only storage reduction; retain all JSON/JSONL and decisions",
+    )
+    parser.add_argument(
+        "--compact-json", action="store_true",
+        help="Optional compact serialization of scanner JSON outputs, retaining full data",
+    )
     parser.add_argument("--log-level", default="WARNING", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     return parser.parse_args()
 
@@ -173,6 +181,8 @@ def main() -> int:
         main_results,
         pump_results,
         scan_metrics=scan_metrics or None,
+        write_csv=not args.omit_csv,
+        compact_json=args.compact_json,
     )
     telegram_summary = notify_scan(
         main_results,

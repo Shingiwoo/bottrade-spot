@@ -1,3 +1,7 @@
+## 1 November 2026 — S8 preventive JSON output reduction
+
+Source adds S8-only opt-in compact scanner JSON and CSV omission while leaving JSONL, READY and trading decisions unchanged. Three real runs indicate 38.6–39.3% compact JSON saving; default scanner behavior is preserved and exact S8 scanner/cycle source SHA pins updated. Production activation requires immutable exact-SHA release and natural-cycle validation. See docs/operations/S8_DISCOVERY_COMPACT_OUTPUT_20261101.md; historical ~83GiB S8 JSON/JSONL remains untouched.
+
 ## 1 November 2026 — S8 derived CSV exact-regeneration cleanup
 
 Dedicated S8-owner cleanup for two redundant screener/gainer CSV exports requires verified run completion, age >=24h, protection of latest 24 runs, no hardlink/symlink, and SHA256-byte-identical regeneration from retained JSON using immutable scanner flatten_for_csv. Limit <=12 CSV and 256MiB per pass, without modifying JSON, JSONL, BS ledger, READY, PAPER, Telegram, BE, LIVE or runtime code. PR #1863 deployed as a strict source-owner 15-minute systemd timer; 74 CSV exports (513,232,896 allocated bytes) removed across six systemd/manual execution stages plus canary, with exact JSON reconstructions, zero observed errors and unchanged trading authority. Source and operational acceptance: docs/operations/S8_DERIVED_CSV_EXACT_RETENTION_ACCEPTANCE_20261101.md. This is narrow derived-artifact cleanup, NOT broad historical S8 retention or independent backup.
