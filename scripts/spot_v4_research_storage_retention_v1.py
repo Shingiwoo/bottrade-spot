@@ -13,6 +13,8 @@ from pathlib import Path
 import shutil
 import stat
 import time
+import tarfile
+import re
 from typing import Any
 
 
@@ -26,6 +28,16 @@ DEFAULT_STALE_LOG_BYTES = 64 * 1024 * 1024
 DEFAULT_STALE_LOG_AGE_SECONDS = 7 * 24 * 60 * 60
 LOCK_WAIT_SECONDS = 45
 COMPRESS_LEVEL = 1
+
+
+S8_DISCOVERY_ROOT = Path("/var/lib/bottrade-spot-s8/bs/discovery")
+S8_DISCOVERY_ARCHIVE_REL = Path("s8_discovery_runs")
+S8_RUN_PATTERN = re.compile(r"^run_(\d{8}T\d{6}Z)$")
+S8_HOT_AGE_SECONDS = 24 * 60 * 60
+S8_ARCHIVE_EXPIRE_SECONDS = 60 * 24 * 60 * 60
+S8_MAX_RUNS_PER_CYCLE = 96
+S8_MAX_SOURCE_BYTES_PER_CYCLE = 16 * 1024 * 1024 * 1024
+TARGET_FREE_RATIO = 0.50
 
 FAST_STRENGTH_REL = Path(
     "research/spot_v4_signal_dev_paper_v1/events/fast_strength_first.jsonl"
@@ -320,6 +332,224 @@ def archive_stale_log(
     return result
 
 
+def _run_stamp(name: str) -> datetime:
+    match = S8_RUN_PATTERN.fullmatch(name)
+    if not match:
+        raise ValueError("INVALID_S8_RUN_NAME")
+    return datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+
+
+def _s8_run_open_by_process(run_dir: Path) -> bool:
+    root = str(run_dir.resolve()) + "/"
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return True
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        links = [entry / "cwd", entry / "exe"]
+        fd_root = entry / "fd"
+        try:
+            links.extend(fd_root.iterdir())
+        except (FileNotFoundError, PermissionError):
+            continue
+        for link in links:
+            try:
+                value = os.readlink(link).replace(" (deleted)", "")
+            except (FileNotFoundError, PermissionError, OSError):
+                continue
+            if value == str(run_dir) or value.startswith(root):
+                return True
+    return False
+
+
+def _s8_run_manifest(run_dir: Path) -> tuple[list[dict[str, Any]], int]:
+    root_stat = run_dir.lstat()
+    if run_dir.is_symlink() or not stat.S_ISDIR(root_stat.st_mode):
+        raise ValueError("S8_RUN_NOT_REAL_DIRECTORY")
+    rows: list[dict[str, Any]] = []
+    total = 0
+    for item in sorted(run_dir.iterdir(), key=lambda p: p.name):
+        info = item.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError(f"S8_UNSAFE_MEMBER:{item.name}")
+        if info.st_dev != root_stat.st_dev:
+            raise ValueError(f"S8_CROSS_DEVICE_MEMBER:{item.name}")
+        digest = sha256_file(item)
+        rows.append({"name": item.name, "bytes": info.st_size, "sha256": digest})
+        total += info.st_blocks * 512
+    return rows, total
+
+
+def _verify_s8_archive(archive_path: Path, expected: list[dict[str, Any]]) -> None:
+    actual: list[dict[str, Any]] = []
+    with tarfile.open(archive_path, "r:gz") as archive:
+        for member in archive.getmembers():
+            if not member.isfile() or member.name.startswith("/") or "/" in member.name:
+                raise ValueError("S8_ARCHIVE_UNSAFE_MEMBER")
+            handle = archive.extractfile(member)
+            if handle is None:
+                raise ValueError("S8_ARCHIVE_MEMBER_MISSING")
+            digest = hashlib.sha256()
+            size = 0
+            while True:
+                chunk = handle.read(8 * 1024 * 1024)
+                if not chunk:
+                    break
+                digest.update(chunk)
+                size += len(chunk)
+            actual.append({"name": member.name, "bytes": size, "sha256": digest.hexdigest()})
+    if actual != expected:
+        raise ValueError("S8_ARCHIVE_RESTORE_MISMATCH")
+
+
+def archive_s8_discovery_runs(
+    *,
+    backup_root: Path,
+    source_root: Path = S8_DISCOVERY_ROOT,
+    execute: bool,
+    now: float | None = None,
+    hot_age_seconds: int = S8_HOT_AGE_SECONDS,
+    max_runs: int = S8_MAX_RUNS_PER_CYCLE,
+    max_source_bytes: int = S8_MAX_SOURCE_BYTES_PER_CYCLE,
+) -> dict[str, Any]:
+    current = time.time() if now is None else now
+    root = source_root
+    archive_root = backup_root / S8_DISCOVERY_ARCHIVE_REL
+    result: dict[str, Any] = {
+        "source_root": str(root),
+        "archive_root": str(archive_root),
+        "execute": bool(execute),
+        "hot_age_seconds": int(hot_age_seconds),
+        "max_runs": int(max_runs),
+        "max_source_bytes": int(max_source_bytes),
+        "archived": [],
+        "skipped_open": [],
+        "skipped_recent": 0,
+        "errors": [],
+    }
+    if hot_age_seconds < 24 * 60 * 60:
+        raise ValueError("S8_HOT_AGE_TOO_SHORT")
+    if not root.is_dir() or root.is_symlink():
+        result["status"] = "SOURCE_MISSING"
+        return result
+    runs = sorted(
+        (p for p in root.iterdir() if p.is_dir() and S8_RUN_PATTERN.fullmatch(p.name)),
+        key=lambda p: p.name,
+    )
+    source_total = 0
+    selected = 0
+    for run_dir in runs:
+        if selected >= max_runs or source_total >= max_source_bytes:
+            break
+        age = current - run_dir.stat().st_mtime
+        if age < hot_age_seconds:
+            result["skipped_recent"] += 1
+            continue
+        if _s8_run_open_by_process(run_dir):
+            result["skipped_open"].append(run_dir.name)
+            continue
+        try:
+            manifest_rows, allocated = _s8_run_manifest(run_dir)
+        except (OSError, ValueError) as exc:
+            result["errors"].append({"run": run_dir.name, "error": type(exc).__name__})
+            continue
+        if source_total + allocated > max_source_bytes and selected:
+            break
+        selected += 1
+        source_total += allocated
+        if not execute:
+            result["archived"].append(
+                {"run": run_dir.name, "source_allocated_bytes": allocated, "action": "DRY_RUN_ARCHIVE"}
+            )
+            continue
+
+        archive_root.mkdir(parents=True, exist_ok=True)
+        archive_path = archive_root / f"{run_dir.name}.tar.gz"
+        manifest_path = archive_root / f"{run_dir.name}.manifest.json"
+        temp_path = archive_root / f".{run_dir.name}.{os.getpid()}.tmp"
+        if archive_path.exists() or manifest_path.exists():
+            result["errors"].append({"run": run_dir.name, "error": "ARCHIVE_ALREADY_EXISTS"})
+            continue
+        before_identity = [(row["name"], row["bytes"], row["sha256"]) for row in manifest_rows]
+        with temp_path.open("wb") as raw:
+            with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=COMPRESS_LEVEL, mtime=0) as gz:
+                with tarfile.open(fileobj=gz, mode="w|", format=tarfile.PAX_FORMAT) as tar:
+                    for row in manifest_rows:
+                        item = run_dir / row["name"]
+                        info = item.lstat()
+                        tinfo = tarfile.TarInfo(row["name"])
+                        tinfo.size = info.st_size
+                        tinfo.mode = stat.S_IMODE(info.st_mode)
+                        tinfo.uid = tinfo.gid = 0
+                        tinfo.mtime = 0
+                        with item.open("rb") as handle:
+                            tar.addfile(tinfo, handle)
+            raw.flush()
+            os.fsync(raw.fileno())
+        os.replace(temp_path, archive_path)
+        _verify_s8_archive(archive_path, manifest_rows)
+        manifest_again, _ = _s8_run_manifest(run_dir)
+        after_identity = [(row["name"], row["bytes"], row["sha256"]) for row in manifest_again]
+        if after_identity != before_identity:
+            raise ValueError("S8_SOURCE_CHANGED_DURING_ARCHIVE")
+        if _s8_run_open_by_process(run_dir):
+            raise ValueError("S8_RUN_BECAME_OPEN_DURING_ARCHIVE")
+        receipt = {
+            "model": "S8_DISCOVERY_RUN_ARCHIVE_V1",
+            "run": run_dir.name,
+            "source_root": str(root),
+            "source_allocated_bytes": allocated,
+            "archive_bytes": archive_path.stat().st_size,
+            "source_files": manifest_rows,
+            "archive_sha256": sha256_file(archive_path),
+            "verified_restore": True,
+            "archived_at": utc_iso(),
+        }
+        manifest_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        shutil.rmtree(run_dir)
+        result["archived"].append(
+            {"run": run_dir.name, "source_allocated_bytes": allocated,
+             "archive_bytes": receipt["archive_bytes"], "action": "ARCHIVED_AND_SOURCE_REMOVED"}
+        )
+
+    result["selected_runs"] = selected
+    result["source_allocated_bytes"] = source_total
+    result["status"] = "PASS" if not result["errors"] else "PARTIAL_FAIL_CLOSED"
+    return result
+
+
+def expire_s8_archives(
+    *, backup_root: Path, execute: bool, now: float | None = None,
+    expire_seconds: int = S8_ARCHIVE_EXPIRE_SECONDS,
+) -> dict[str, Any]:
+    current = time.time() if now is None else now
+    root = backup_root / S8_DISCOVERY_ARCHIVE_REL
+    result = {"archive_root": str(root), "execute": bool(execute), "expire_seconds": int(expire_seconds),
+              "expired": [], "errors": []}
+    if expire_seconds < 60 * 24 * 60 * 60:
+        raise ValueError("S8_ARCHIVE_EXPIRY_TOO_SHORT")
+    if not root.is_dir():
+        result["status"] = "NO_ARCHIVE_ROOT"
+        return result
+    for archive in sorted(root.glob("run_*.tar.gz")):
+        manifest = root / (archive.name.removesuffix(".tar.gz") + ".manifest.json")
+        if not manifest.is_file() or current - archive.stat().st_mtime < expire_seconds:
+            continue
+        try:
+            receipt = json.loads(manifest.read_text(encoding="utf-8"))
+            if not receipt.get("verified_restore") or receipt.get("archive_sha256") != sha256_file(archive):
+                raise ValueError("ARCHIVE_MANIFEST_INVALID")
+            if execute:
+                archive.unlink()
+                manifest.unlink()
+            result["expired"].append(archive.name)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            result["errors"].append({"archive": archive.name, "error": type(exc).__name__})
+    result["status"] = "PASS" if not result["errors"] else "PARTIAL_FAIL_CLOSED"
+    return result
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=MODEL)
     parser.add_argument("--runtime-root", type=Path, default=DEFAULT_RUNTIME_ROOT)
@@ -333,6 +563,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=DEFAULT_STALE_LOG_AGE_SECONDS,
     )
+    parser.add_argument("--s8-hot-age-seconds", type=int, default=S8_HOT_AGE_SECONDS)
+    parser.add_argument("--s8-max-runs", type=int, default=S8_MAX_RUNS_PER_CYCLE)
+    parser.add_argument("--s8-max-source-bytes", type=int, default=S8_MAX_SOURCE_BYTES_PER_CYCLE)
+    parser.add_argument("--s8-archive-expire-seconds", type=int, default=S8_ARCHIVE_EXPIRE_SECONDS)
     parser.add_argument("--execute", action="store_true")
     return parser
 
@@ -373,7 +607,28 @@ def main() -> int:
             )
         )
 
-    results["free_bytes_after"] = shutil.disk_usage(runtime_root).free
+    results["s8_discovery_archive"] = archive_s8_discovery_runs(
+        backup_root=backup_root,
+        execute=args.execute,
+        hot_age_seconds=args.s8_hot_age_seconds,
+        max_runs=args.s8_max_runs,
+        max_source_bytes=args.s8_max_source_bytes,
+    )
+    results["s8_archive_expiry"] = expire_s8_archives(
+        backup_root=backup_root,
+        execute=args.execute,
+        expire_seconds=args.s8_archive_expire_seconds,
+    )
+    usage = shutil.disk_usage(runtime_root)
+    results["target_free_ratio"] = TARGET_FREE_RATIO
+    results["target_free_bytes"] = int(usage.total * TARGET_FREE_RATIO)
+    results["target_free_shortfall_bytes_before"] = max(
+        0, results["target_free_bytes"] - results["free_bytes_before"]
+    )
+    results["free_bytes_after"] = usage.free
+    results["target_free_shortfall_bytes_after"] = max(
+        0, results["target_free_bytes"] - results["free_bytes_after"]
+    )
     results["reclaimed_bytes"] = (
         results["free_bytes_after"] - results["free_bytes_before"]
     )
