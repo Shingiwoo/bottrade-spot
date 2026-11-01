@@ -28,6 +28,28 @@ The existing **native M22** `make_paper_signal`/`apply_bar`/`apply_runner_struct
 **Blocking caveat:** A previously observed 4h resistance around 0.320273–0.325322 lies before/around the trade fill. The M20 candidate must pass genuine HTF supply/reclaim/breakout evidence; this 1m+5m lifecycle counterfactual does NOT independently approve those 4h constraints. The SOP v2.1 requirement for actual CHOCH/BOS disqualifies the earlier SOPH and ROBO heuristic examples from strategy performance promotion. Complete exact-generation resistance evidence, forward holdout, execution headroom, no-lookahead full cohort and native M22 regression remain pending. No new LL veto, no M21/M22 modification, no production deployment.
 
 ---
+## 2026-11-01 — Full 47 close cohort causal Fib/HTF replay (research-only)
+
+Scope: 47 filled+closed PAPER positions on 2026-10-31 WIB, including 7 legacy migrated runner closures. Data: historical Binance Spot **300 CLOSED 15M** and **160 CLOSED 1H/4H** candles as-of each immutable READY; SMC native structure_events/confirmed_pivots (3 left, 2 right); existing support_resistance ACTIVE/mature zones; current Binance exchangeInfo tick size; 1M candles and native M22 for all initial eligible Fib variations. Official historical tick-filter revisions were not separately archived.
+
+| Frozen screening disposition | Count |
+|---|---:|
+| Causal active bullish CHoCH→BOS | 32/47 |
+| CHoCH→BOS unavailable/not active | 15/47 |
+| Fib path crosses known mature HTF resistance | 17 of 32 |
+| Earliest unblocked Fib TP1 fails >=1% NET from actual PAPER fill | 6 of 32 |
+| No independently separated Fib TP2 | 3 of 32 |
+| First-pass Fib pair passes numerical check | 6 of 32 |
+
+**Critical screening detail:** 3 of 6 initially numerically viable pairs (KERNEL, EIGEN, RLC) lay **inside mature ACTIVE HTF resistance** at entry/fill, so cannot be promoted without a causal breakout/reclaim. One further case (OGN) belongs to the legacy migration class; only RED and LA were outside mature supply, though nearby non-mature supply still needs confirmation. The criteria here screen a Fib pair against S/R constraints; they **do not represent fully approved mixed structural+Fibonacci plans**, and failing a shadow screen does not veto existing READY.
+
+Native M22 target-change replay (not a fixed-close-price proxy) was conducted on all six first-pass cases, with runner structural evaluation from closed 5M for FAST and 1H for MEDIUM. **Five non-migration baselines match PAPER exactly** (state, actual close, and NET); all five experimental Fib target plans were terminal PRE_TP1_FAILURE with NET unchanged: KERNEL −5.876136364%, EIGEN −1.675316456%, RED −1.509406322%, LA −0.380650995%, RLC −0.434207161%. Thus no improvement was demonstrated on the comparable subset. OGN's archive NET +1.412391119% at 00:18 UTC belongs to the Runner V2 migration; current-M22 baseline is +1.147924851% and an alternative target simulation +2.410538002%, **non-parity, not valid ROI improvement**.
+
+The M20 research preview was hardened after finding two evidence defects: legitimate 5M structural target lines timestamped after a 15M swing candle close were being dropped, even though known by M20 evaluation; ACTIVE mature supply covering the entry reference was ignored because its bottom was below entry. Research preview now uses the exact M20 evaluation time for line availability and returns `ENTRY_INSIDE_MATURE_HTF_RESISTANCE` (shadow-only) for occupied mature supply. Compact zones with only `bottom/base_price` remain compatible by treating missing top as base. No new LL veto; no READY, Paper or production target mutation.
+
+Promotion remains blocked: accepted M10→M20 automatic evidence transport, complete **mixed** S/R+Fib target selection with actual per-generation mature/broken HTF supply/retest, native lifecycle replay on all *changed* hybrid plans, segregated migration exits, and out-of-sample holdout/expectancy. The six-case stress test alone does not justify a production change or a higher TP1 threshold.
+
+---
 # 2026-10-31 P5-B RUNNER V2 CURRENT CORE SUPERSESSION
 
 The existing Target/Exit allocation remains `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60%, TP2 realizes 20%, and the remaining 20% becomes Runner. Runner activates only after TP2; TP3+ remain structural objectives and do not sell Runner.
