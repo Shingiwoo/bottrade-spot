@@ -1,3 +1,9 @@
+## 1 November 2026 — Web S3 canonical transient frontend (source patch)
+
+**M37 UI only:** bounded frontend refresh for `/api/v3/live-root` and observational Market Movers. S3 adds single-flight canonical refresh, 8s per-attempt timeout and 3 bounded retries, 5s outage-recovery polling, explicit `UPDATING` last-completed source age/status with disabled bulk-copy controls, plus fail-closed `UNAVAILABLE` clearing and 10s mover-error backoff. It enforces the existing S1 `UPDATING` 600-second valid-cache read model and no decision/execution authority. Backend, M21 READY, PAPER, Telegram, Binance and LIVE are unaffected. Source-stage test and rollout evidence: `docs/operations/WEB_S3_CANONICAL_TRANSIENT_FRONTEND_20261101.md`. No permanent elimination of genuine 503 when data are invalid is claimed.
+
+---
+
 ## 1 November 2026 — Web S2 bounded lifecycle shutdown
 
 **Web-only systemd runtime:** after three historical `stop-sigterm` 90-second timeouts / `SIGKILL` events on 31 October, the existing M37 Web service now uses Uvicorn `--timeout-graceful-shutdown 45` via a single late-order unit drop-in while retaining `TimeoutStopSec=90s`, persistent socket fd3, systemd strict/read-only sandbox, S1 cache and read-only authority. Active release at acceptance: `web-paper-accounting-alloc-bb52090e-20261101`. Guarded production restart and local/public endpoints passed; 24h load and real stuck-request cancellation were not stress-tested. See `docs/operations/WEB_S2_UVICORN_SHUTDOWN_LIFECYCLE_20261101.md`.
