@@ -14,7 +14,16 @@ MODEL = "SPOT_V4_WEB_PERFORMANCE_ACCOUNTING_COHORT_V1"
 ACCOUNTING_MODEL = "NORMALIZED_ORIGINAL_FILLED_QUANTITY_V1"
 STANDARD = "STANDARD_60_20_20_REFERENCE_V1"
 FULL = "FULL_TP1_V1"
-POLICIES = (STANDARD, FULL)
+# Reporting-only forward-compatible identifiers. Current M22 emits ONLY STANDARD and FULL.
+# Never infer these profiles from TP hits or mutate a producer-owned exit policy.
+TP1_TP2_50_50 = "TP1_TP2_50_50_V1"
+TP1_TP2_60_40 = "TP1_TP2_60_40_V1"
+POLICIES = (STANDARD, FULL, TP1_TP2_50_50, TP1_TP2_60_40)
+REPORT_ONLY_POLICIES = (TP1_TP2_50_50, TP1_TP2_60_40)
+TWO_TARGET_FRACTIONS = {
+    TP1_TP2_50_50: (0.50, 0.50),
+    TP1_TP2_60_40: (0.60, 0.40),
+}
 WIB = ZoneInfo("Asia/Jakarta")
 
 
@@ -74,7 +83,12 @@ def _validate_ledger(row):
         not isclose(realized + remaining, 1.0, abs_tol=1e-8)):
         return None, "FRACTION_OR_TOTAL_INVALID"
 
-    allowed = {"TP1", "TP2", "RESIDUAL_CLOSE"} if policy == STANDARD else {"TP1_FULL_EXIT", "RESIDUAL_CLOSE"}
+    allowed = ({"TP1_FULL_EXIT", "RESIDUAL_CLOSE"} if policy == FULL
+               else {"TP1", "TP2", "RESIDUAL_CLOSE"})
+    expected_tp1, expected_tp2 = (
+        TWO_TARGET_FRACTIONS[policy] if policy in TWO_TARGET_FRACTIONS
+        else (0.60, 0.20) if policy == STANDARD else (1.0, 0.0)
+    )
     seen = set()
     leg_fraction = 0.0
     leg_contribution = 0.0
@@ -96,9 +110,9 @@ def _validate_ledger(row):
         expected = ((price / fill) * (1 - sell) - 1 - buy) * 100
         if not isclose(expected, net, abs_tol=1e-5) or not isclose(fraction * net, contribution, abs_tol=1e-5):
             return None, "LEG_FEE_OR_CONTRIBUTION_MISMATCH"
-        if role == "TP1" and not isclose(fraction, 0.60, abs_tol=1e-8):
+        if role == "TP1" and not isclose(fraction, expected_tp1, abs_tol=1e-8):
             return None, "TP1_ALLOCATION_INVALID"
-        if role == "TP2" and (not isclose(fraction, 0.20, abs_tol=1e-8) or "TP1" not in seen):
+        if role == "TP2" and (not isclose(fraction, expected_tp2, abs_tol=1e-8) or "TP1" not in seen):
             return None, "TP2_ALLOCATION_OR_CAUSAL_ORDER_INVALID"
         if role == "TP1_FULL_EXIT" and not isclose(fraction, 1.0, abs_tol=1e-8):
             return None, "FULL_TP1_ALLOCATION_INVALID"
@@ -116,6 +130,16 @@ def _validate_ledger(row):
         return None, "LEDGER_SUM_MISMATCH"
     if policy == FULL and "TP1_FULL_EXIT" in seen and len(legs) != 1:
         return None, "FULL_TP1_EXTRA_EXIT_INVALID"
+    # For 50/50 and 60/40 both TP legs consume the entire original position.
+    # A residual close is permitted only BEFORE TP2 (early invalidation),
+    # and no synthetic Runner can be inferred from the allocation label.
+    if policy in TWO_TARGET_FRACTIONS:
+        if "TP2" in seen and ("RESIDUAL_CLOSE" in seen or not isclose(realized, 1.0, abs_tol=1e-8)):
+            return None, "TWO_TARGET_POST_TP2_RESIDUAL_INVALID"
+        if "TP1" in seen and "TP2" not in seen and "RESIDUAL_CLOSE" in seen:
+            residual = next(leg for leg in leg_rows if leg["producer_role"] == "RESIDUAL_CLOSE")
+            if not isclose(residual["fraction_of_original"], 1.0 - expected_tp1, abs_tol=1e-8):
+                return None, "TWO_TARGET_RESIDUAL_ALLOCATION_INVALID"
     closed = row.get("economic_terminal") is True or str(row.get("economic_position_state") or "").startswith("CLOSED_")
     if closed and not isclose(realized, 1.0, abs_tol=1e-8):
         return None, "CLOSED_BUT_UNREALIZED"
@@ -250,6 +274,9 @@ def build_accounting_report(source, date_wib, *, period="day", lane="all", page=
             "legs_do_not_have_event_timestamps": True,
             "fee_model": "M22_BUY_SELL_0_10_PERCENT_EACH",
             "normalized_original_quantity": 1.0,
+            "current_m22_supported_policies": [STANDARD, FULL],
+            "reporting_only_future_policies": list(REPORT_ONLY_POLICIES),
+            "reporting_policy_not_trading_authority": True,
             "result_scope": "PAPER_EQUAL_ORIGINAL_NOTIONAL_CLOSED_COVERED_POSITIONS_AS_OF_SNAPSHOT",
             "not_realized_exchange_pnl": True,
             "not_actual_portfolio_return": True,
