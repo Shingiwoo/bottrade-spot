@@ -379,10 +379,27 @@ def build_macro_roadmap(research_root: Path | str,
               "TUE_TO_WED": "Selasa → Rabu", "WED_TO_THU": "Rabu → Kamis",
               "THU_TO_FRI": "Kamis → Jumat", "FRI_TO_WEEKEND": "Jumat → Weekend"}
     daily = []
+    daily_source = baseline.get("daily_paths") or {}
     for key, label in labels.items():
-        for raw in (baseline.get("daily_paths") or {}).get(key, [])[:3]:
+        raw_rows = daily_source.get(key, [])
+        if isinstance(raw_rows, Mapping):
+            # W45+ stores one day as an object, while legacy M1 stored a list.
+            # Weekend may be a mapping of saturday/sunday objects.
+            if any(field in raw_rows for field in ("base", "bull", "bear")):
+                raw_rows = [raw_rows]
+            else:
+                raw_rows = [
+                    value for value in raw_rows.values()
+                    if isinstance(value, (Mapping, str))
+                ]
+        elif isinstance(raw_rows, str):
+            raw_rows = [raw_rows]
+        elif not isinstance(raw_rows, list):
+            raw_rows = []
+        for raw in raw_rows[:3]:
             if isinstance(raw, Mapping):
-                daily.append({"day": label, "base": raw.get("base"),
+                daily.append({"day": raw.get("day") or label,
+                              "base": raw.get("base"),
                               "bull": raw.get("bull"), "bear": raw.get("bear")})
             elif isinstance(raw, str):
                 daily.append({"day": label, "base": raw, "bull": None, "bear": None})
