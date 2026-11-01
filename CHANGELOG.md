@@ -1,6 +1,6 @@
 ## 2026-11-01 — Storage owner consolidation and S8 auto-compression
 - Removed verified unused legacy discovery, retired Futures/Alpha/DEV/v3.3.35 data roots, and P012B restore_test duplicates while preserving P012B source snapshots; current-session df headroom +111,995,056,128 bytes.
-- Extended existing research retention with S8 >24h lossless gzip/tar archive, per-file SHA256 restore verification, >=60d archive expiry, bounded 96-run/16GiB catch-up and 50% free-space target reporting.
+- Extended existing research retention with S8 >24h lossless gzip/tar archive, per-file SHA256 restore verification, normal >=60d archive expiry, verified >=7d pressure expiry while free <50%, bounded 96-run/16GiB catch-up and 50% free-space target reporting.
 - Existing housekeeping owner replaces temporary parallel timers; no strategy, READY, PAPER, Telegram, BE or LIVE behavior change.
 
 ## 2026-10-31 17:04 WIB — VPS root-owned Git checkout sync RESOLVED
