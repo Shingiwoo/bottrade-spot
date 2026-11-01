@@ -665,3 +665,36 @@ def test_fib_m20_shadows_fail_closed_on_identity_and_future_cutoff():
     p["market_data_as_of"]="2026-09-22T10:00:01Z"
     assert "hybrid_target_preview" not in _build(target_exit_evidence_state=e)["contexts"][0]["research_annotations"]
 
+
+
+def test_m20_hybrid_keeps_5m_snr_known_after_closed_15m_before_m20():
+    from datetime import datetime, UTC
+    from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _hybrid_target_preview
+    p=_hybrid_fixture()
+    a=_hybrid_target_preview(entry=.112,invalid=.107,tick_size=.00001,
+      evaluated_at=datetime(2026,10,31,7,3,tzinfo=UTC),
+      structural_lines=[{"price":.1135,"kind":"STRUCTURAL",
+         "zone_id":"FRESH-5M","known_at":"2026-10-31T07:01:00Z"}],
+      packet=p)
+    assert a["status"]=="SHADOW_CANDIDATE"
+    assert a["targets"][0]["kind"]=="STRUCTURAL"
+    assert a["targets"][0]["zone_id"]=="FRESH-5M"
+    assert a["targets"][0]["price"]==pytest.approx(.1135)
+    assert a["targets"][1]["price"]>.114
+
+
+def test_m20_hybrid_rejects_entry_inside_mature_active_resistance_shadow_only():
+    from datetime import datetime, UTC
+    from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _hybrid_target_preview
+    p=_hybrid_fixture()
+    p["resistance_zones"]=[{"direction":"RESISTANCE","state":"ACTIVE",
+      "maturity_pass":True,"zone_id":"SUPPLY-4H","timeframe":"4h",
+      "bottom":.1119,"base_price":.1123,"top":.1135,
+      "available_at":"2026-10-30T00:00:00Z"}]
+    a=_hybrid_target_preview(entry=.112,invalid=.107,tick_size=.00001,
+       evaluated_at=datetime(2026,10,31,7,3,tzinfo=UTC),
+       structural_lines=[],packet=p)
+    assert a["status"]=="UNAVAILABLE"
+    assert a["reason"]=="ENTRY_INSIDE_MATURE_HTF_RESISTANCE"
+    assert a["decision_authority"]=="NONE"
+
