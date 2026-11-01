@@ -11,6 +11,23 @@ Existing M10 now offers a pure offline research helper: `build_m10_fib15m_shadow
 M20 consumes an optional Fib shadow preview only on exact OID/GID/symbol/market-context match, verified evidence identity, and decision-time causal cutoff. It does not modify M20 canonical structural target_plan, M21 READY, M22 PAPER, Runner V2, or impose a new veto. Integration with a promoted generation producer and HTF S/R remains pending; full M22 replay/holdout is still required before promotion.
 
 ---
+## 2026-11-01 — Native M10/Binance as-of spot-check and M22 STX counterfactual (research)
+
+Historical Binance Spot 300×15m CLOSED frames were checked at the immutable M21 READY times for three previously promising Fib-replay examples:
+
+| Coin | M21 READY (UTC) | Native SMC evidence as-of READY | Consequence |
+|---|---|---|---|
+| SOPHUSDT | 2026-10-30 22:15:31 | BEARISH; latest BEARISH CHOCH | NO active bullish CHOCH→BOS; previous hypothesized Fib target invalid as candidate |
+| ROBOUSDT | 2026-10-30 21:45:57 | BULLISH CHOCH only; following BOS not yet confirmed | NO active confirmed sequence; previous hypothesized Fib target invalid as candidate |
+| STXUSDT | 2026-10-31 13:07:29 | Active BULLISH CHOCH→BOS; confirmed LOW 0.3011 → HIGH 0.3180 | Research swing available; entry reference 0.3162 = Fib ratio ~0.89349 |
+
+For STX, the new anchor supersedes the earlier heuristic LOW=0.2680 assumption. Fee-aware Binance Spot prices (tickSize=0.0001): Fib 1.272=0.3225 lies **below** 0.3242 PAPER fill; Fib 1.414=0.3249 yields only ~0.016% net on actual fill, below the 1% TP1 requirement. Fib 1.618=0.3284 yields ~1.094% indicative net on fill, and Fib 2.0=0.3349 yields ~3.097%; both were touched in the subsequent historical 1m bars.
+
+The existing **native M22** `make_paper_signal`/`apply_bar`/`apply_runner_structure` replay was run on a copy of the same frozen STX signal with 160-bar causal 5m S/R runner evaluation. Unchanged baseline: CLOSED_INVALID at 2026-10-31T14:04:00Z, NET **−4.498750617%**, exactly matching PAPER. Research targets TP1=0.3284, TP2=0.3349, TP3 observational=0.3394 produced TP1 at 13:09Z, TP2 at 13:20Z, runner structural close at 13:24:59.999Z and NET **+1.500950031%**. This is a *post-hoc counterfactual*, NOT new READY authority, a forward-validated expected return, or a production-approved structural target.
+
+**Blocking caveat:** A previously observed 4h resistance around 0.320273–0.325322 lies before/around the trade fill. The M20 candidate must pass genuine HTF supply/reclaim/breakout evidence; this 1m+5m lifecycle counterfactual does NOT independently approve those 4h constraints. The SOP v2.1 requirement for actual CHOCH/BOS disqualifies the earlier SOPH and ROBO heuristic examples from strategy performance promotion. Complete exact-generation resistance evidence, forward holdout, execution headroom, no-lookahead full cohort and native M22 regression remain pending. No new LL veto, no M21/M22 modification, no production deployment.
+
+---
 # 2026-10-31 P5-B RUNNER V2 CURRENT CORE SUPERSESSION
 
 The existing Target/Exit allocation remains `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60%, TP2 realizes 20%, and the remaining 20% becomes Runner. Runner activates only after TP2; TP3+ remain structural objectives and do not sell Runner.
