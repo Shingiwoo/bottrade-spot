@@ -46,3 +46,34 @@ def test_no_fake_mode_results_or_client_side_pnl():
     assert "average_closed_net_return_pct" in JS
     assert "Tidak tersedia return portofolio" in JS
     assert "hasilnya ditampilkan sebagai tidak tersedia" in HTML
+
+
+def test_accounting_panel_has_scoped_design_system_and_mobile_layout():
+    css_file = ROOT / "spot_v4_web/static/performance.accounting.css"
+    css = css_file.read_text(encoding="utf-8")
+    assert '/static/performance.accounting.css?v=20261101-ui-r2' in HTML
+    assert '<section class="panel performance-daily performance-accounting" id="paperAccounting"' in HTML
+    assert 'class="accounting-filter-bar"' in HTML
+    assert 'class="accounting-filter-field"' in HTML
+    assert 'class="table-wrap accounting-table-wrap accounting-policy-wrap"' in HTML
+    assert 'class="table-wrap accounting-table-wrap accounting-ledger-wrap"' in HTML
+    assert 'class="performance-table accounting-table accounting-policy-table"' in HTML
+    assert 'class="performance-table accounting-table accounting-ledger-table"' in HTML
+    assert 'aria-live="polite"' in HTML
+    assert '#paperAccounting .accounting-table {' in css
+    assert 'min-width: 0;' in css
+    assert 'overscroll-behavior-x: contain;' in css
+    assert '@media (max-width: 720px)' in css
+    assert '@media (max-width: 380px)' in css
+    assert 'grid-template-columns: repeat(2, minmax(0, 1fr))' in css
+    assert 'clip-path: inset(50%);' in css
+    assert 'content: "Win / Loss selesai";' in css
+    assert 'content: "NET terealisasi";' in css
+    # Styling must not leak into the legacy daily report, global tables, or trading UI.
+    for line in css.splitlines():
+        stripped = line.strip()
+        if stripped.startswith((".performance-page", ".table-wrap", ".performance-table", "table ", "body ")):
+            raise AssertionError(f"Unscoped accounting style: {stripped}")
+    assert HTML.count('id="accountingDate"') == 1
+    assert HTML.count('id="accountingPolicyRows"') == 1
+    assert HTML.count('id="accountingPositionRows"') == 1
