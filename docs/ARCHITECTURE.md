@@ -1,3 +1,64 @@
+## CURRENT OPERATING ARCHITECTURE — 2 November 2026 03:19 WIB (S8 / M37 Web / Storage / Performance)
+
+**Factual source priority:** GitHub main at start of this documentation transaction `5b378c455f99e14636b269aa002a62d90fd3ec41` (106 commits after Oct31 PR #1816) and read-only SentinelX production `2026-11-01T20:17–20:18Z`. Current section supersedes older dated status/SHAs below. Prior P7/S13 completion remains authoritative; this is not a new trading-plan phase. Read `AGENTS.md`, `docs/canonical/CHANGE_CONTROL.md`, `docs/canonical/sectors/TARGET_EXIT.md`, `docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md` and the Web/Performance closeout receipts.
+
+### End-to-end owner map (no extra READY authority)
+
+~~~text
+Existing S8 Spot public-market acquisition / broker / governed Binance request
+  -> M03 broker / M04 Pure / M05 Fresh / M07 FAST discovery
+  -> M08 exact Opportunity / Episode
+  -> M09 BTC + coin + relative-strength required context
+       M27 weekly Macro optional/read-only; missing/stale is not forecast proof
+  -> M10 causal structure / M11 signed Stage / M12 canonical single lane
+  -> M13 thesis / M14 Generation -> M18 Entry
+  -> QIN existing native roles / M19 Qualification and safety
+  -> M20 first real causal structural TP1 NET>=1%, higher structural targets
+  -> M21 one immutable READY authority (only canonical writer)
+  -> M22 existing PAPER-only fee/size/Runner V2 lifecycle
+  -> M23 Telegram broker one public episode/message SEND then EDIT
+  -> M37 Web read-model (verified completed-cache + LIVE/Performance UI)
+  -> M24 BE disconnected; LIVE execution OFF
+
+Cross-cutting ops: M36 timers / existing storage-housekeeping owner /
+  S8 lossless output compression / reviewed backups + rollback /
+  Web read-only resource guard and source-health provenance
+~~~
+
+**Trading contracts unchanged:** FAST 15m bias / 5m confirmation / conditional 1m observer only (P2 promotion blocked); MEDIUM 4H / 1H / 15m; SWING 1W bias/regime / 1D confirmed / fresh 4H trigger. P3 pre-arbitration multiple-lane diagnostics are research only, not independent M19/READY. P4 PAPER economic admission TP1 net at least 1% after 0.1% buy + 0.1% sell baseline, drift <3%, invalidation/risk guards retained. M20 selects first tick-normalized causal structural line that meets net floor without fabricating targets. New plans TP1 60%, TP2 20%, runner 20% of original fill. Runner V2 `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2`: post-TP2 protection floor TP2 and causal structure available after activation only, monotonic LONG; FAST closed5m max4h, MEDIUM closed1h no overnight WIB, SWING closed4h +1D guard max30d. `FULL_TP1_V1` historical immutable; TP3+ observation only, no BE/trailing or LIVE order. M21 remains sole immutable READY writer; P7/S13 closed with its dated 556/556 release acceptance, not a blanket PASS for newer Web/ops changes.
+
+### 31 October–1 November changes now in Git and/or production
+
+| Existing owner/plane | Latest observed change | Accepted boundary / outstanding verification |
+|---|---|---|
+| **S8 discovery** (#1865/#1867/#1868) | Opt-in scanner compact JSON and omission of duplicative CSV for new discovery, default behavior otherwise unchanged. Initial canary only proved `--omit-csv`; corrected native flag forwarding was merged and immutable BS release `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251` selected. | **Corrected full natural native scanner `--compact-json` receipt remains UNVERIFIED** in reviewed #1868, even though release is active and BS process succeeds. Do not claim real compact output from corrected natural run without exact arguments/content receipt. JSONL, canonical signals and historical raw data not deleted as a shortcut. |
+| **Storage M36** (#1872–#1874) | Restored **sole existing storage scheduler** `spot-v4-storage-housekeeping.timer`; compression/archive of complete S8 runs after >=24h hot raw, per-file SHA256+streamed restore verification and no open process, <=96 runs/16GiB/cycle. Archive normal expiry >=60d; below 50% free, oldest verified archive with original age >=7d may expire to recover headroom. Temporary parallel **storage** cleanup timers inactive. Retired verified unused roots/P012B restore-test copies; original P012B snapshots preserved. | PR #1874 exact production receipt final 50.8424% free; current fresh `df -B1 /`: total 415,381,426,176, available **213,887,193,088** (~51.49%), `df -h /` **188G used / 200G available / 49% used**. Existing housekeeping timer active and latest service exit0. Storage availability is not offsite backup proof; archiving on same ext4 root is not independent DR media. |
+| **M37 Web completed read-cache** (#1837–#1841) | Existing Web M37 keeps validated *last completed canonical* read-only disk cache across cold Web restarts; private root-owned 0600, source signature/identity, TTL hard limit 600s, fail-closed on stale/malformed/tampered and no alternate READY. Completed cache persistence retry on cache hits and narrow Web systemd writable path were repaired. | `UPDATING` with verified LAST_COMPLETED_CANONICAL can serve presentation HTTP200; do not treat it as a fresh new BUY signal. Source-coherent unverified request must still fail closed. |
+| **M37 Web UI resiliency** (#1853/#1854) | Bounded recovery refresh, canonical UI source-age and UPDATING messaging, mover backoff, no copy/actionability on unverifiable status; Web-only immutable release `web-s3-ui-recovery-a8af9d16-20261101`. | Actual `fresh-rotation-web.service/.socket` active and HTTP200; sampled `UPDATING` during BS cycle and subsequent `FRESH`. No extra order or canonical authority. |
+| **M37 Performance accounting** (#1844–#1852) | New private read-only M22 PAPER ledger report and `/performance` panel: normalized NET per original-quantity exit leg and BUY/SELL fee, cohort by WIB **fill date**, coverage, per policy, filters/day-week-month, responsive UI. API `GET /api/v2/performance/accounting` stays session protected; observed unauthenticated **HTTP401**. | Two current producer policies **FULL_TP1_V1** and **STANDARD_60_20_20_REFERENCE_V1**; 50/50 and 60/40 are **reader/report-only compatibility**, not M22 trade configurations. Historical missing ledgers excluded; partial cohort returns null. No notional, true realized portfolio USDT profit or exit-date cashflow inferred. Actual authenticated browser/API JSON-200 verification **not evidenced** by the reviewed closeout. |
+| **S4 read-only VPS resource guard** (#1855/#1856) | Web S4 read-only disk/cgroup monitor `spot-v4-web-s4-resource-guard.timer` observed active. | This is **an additional monitoring timer**, separate from sole *storage cleanup* timer. Because owner hard freeze forbids new timers, classify as **governance reconciliation needed**, not silently claim all timers unchanged. Do not disable/alter its owner while docs-only audit runs. |
+| **Canonical safety** | P7/S13 legacy acceptance remains **CLOSED**. Source/strategy M20/M21/PAPER/Telegram BE/LIVE owners unchanged by Web/storage repairs; cannot equate a Web/ops test with a new full canonical release validation. | BE disconnected, LIVE off, no execution effects on Web. Source health/Performance metrics do not promote Strategy/Profile or cause READY. |
+
+### Read-only effective runtime (2026-11-01T20:17–20:18Z)
+
+| Component | Actual process and state |
+|---|---|
+| Git | GitHub main `5b378c455f99e14636b269aa002a62d90fd3ec41`; clean detached source checkout HEAD `afb13fd574b2c2c022e8bd7d3801b0d5b2d6083a`, local origin/main tracking already at `5b378c455f99e14636b269aa002a62d90fd3ec41`; source checkout is **behind** main, **not dirty**. Production uses isolated releases, not checkout HEAD. |
+| BS | Immutable executable release `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251`; active timer; service was activating at initial sample and was later confirmed last run `Result=success / ExecMainStatus=0` (20:15:02–20:18:29Z). This does not alone prove native compact flag content. |
+| PAPER | Immutable release **different** from BS: `e82dba912c4107e4db8b9bac3881c5035c913a5d`; timer active, last run exit0; separate S8-only output optimization should not be interpreted as trading policy mismatch without comparison. |
+| Web | `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-s3-ui-recovery-a8af9d16-20261101`; service and socket active, `NRestarts=0`, public `/health`/live-root HTTP200. Live-root initially `UPDATING` during producer write, second sampled `FRESH`. |
+| Read model | `canonical_ready_count=344` cumulative (not open orders). Primary4 selected/eligible **1 of 4**, **3 empty**, no weak padding. Later FRESH snapshot: active economic open positions **0**, `ready_pending=0`, `lifecycle_error_count=0`, `paper_status=PASS_WITH_BLOCKED_ROWS` with 2 gate-blocked candidates (not lifecycle failure). |
+| Market context | Sonar nested UI FRESH; Capital Rotation `ui.status=STALE` with source evaluated **2026-10-21T23:03:13Z**, even when top-level `status=FRESH`; W44 Weekly Macro source `MW-2026-W44-OPERATOR-PARTIAL-v1` **STALE/incomplete**, Macro roadmap STALE at sample. Required BTC+coin+RS context is distinct from stale optional macro. |
+| Storage | Root ext4 `/dev/sda1` 387G, `df` 188G used/200G avail/49% used; one storage-housekeeping timer active; scratch/S8 derived CSV standalone timers inactive, Web S4 resource monitoring timer active separately. |
+| Security | Web `decision_authority=NONE`, `execution_effect=NONE`, `be_connected=false`; private Performance accounting endpoint 401 without authentication; do not request/print credentials or switch LIVE to test docs. |
+
+**Priorities after this audit:** (1) obtain full natural native scanner flag/compact content proof for corrected `ea9bc7cc` source; (2) preserve storage >50% headroom with existing verified retention/checkpoint and independent backup reality, without broad deletion; (3) reconcile new Web S4 monitoring timer with explicit owner hard-freeze; (4) treat Macro/Capital Rotation staleness as separate existing-owner issues (not new decision services); (5) perform authenticated Web Performance validation only with lawful existing session and without asserting an unobserved result. No strategy rewrite, extra lane/READY owner, unsolicited service or timer for an architecture-only request.
+
+**Completion semantics:** documentation merge + checked source/library paths can be DONE independently; a future market/source natural event `NATURAL_PENDING` does not block a previously fully verified implementation, but cannot be invented. No mutable production code/config/restart or broad cleanup as part of this documentation synchronization.
+
+---
+
+
 ## 1 November 2026 — Storage 50% free floor achieved in production
 
 Unified existing housekeeping is deployed and verified at Git SHA 274bfbf01601141a1d8c32f1578f2882fbe9eb98. Unused retired data reclaimed 111,995,056,128 bytes before S8 catch-up. Sequential verified S8 gzip/tar catch-up plus pressure expiry brought the 387G root filesystem to 196.686 GiB / 50.8424% free. Final observed storage ownership: only spot-v4-storage-housekeeping.timer active/waiting; temporary parallel storage timers inactive. Policy is hot raw >=24h, verified compressed history thereafter, normal expiry >=60d, and verified archive pressure expiry only for source-age >=7d while free <50%. Web/BS remained healthy and trading authority unchanged. Runtime receipt: docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.

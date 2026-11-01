@@ -1,3 +1,24 @@
+## OPS OWNER ROUTING — 2 November 2026 03:19 WIB (after 1-Nov changes)
+
+**Source precedence:** Git main `5b378c455f99e14636b269aa002a62d90fd3ec41`, exact VPS snapshot 2026-11-01T20:17–20:18Z; read new top `docs/ARCHITECTURE.md`. Older notes below are historical. All changes here are documentation only.
+
+| Modules | Effective existing owner / current contract | Verified / pending |
+|---|---|---|
+| M01–M11, S8 acquisition | Governed Binance Spot public-market cache/discovery, M08 exact episodes, BTC+coin+RS M09 causal context | BS release `ea9bc7cc`, scanner compact JSON native flag forwarding corrected, full natural compact proof **UNVERIFIED**; cannot assume pretty vs compact actual current files until observed |
+| M12–M19/QIN | FAST 15m/5m plus 1m observer, MEDIUM 4h/1h/15m, SWING 1w/1d/4h; single global lane, M19 risk veto | P2 1m canonical blocked; P3 multi-lane independent qualification NO-GO; no new READY |
+| M20–M24 | Structural first net>=1% TP1, new 60/20/20 and causal Runner V2, M21 one READY, M22 PAPER and M23 Telegram, M24 BE disconnected | PAPER release `e82dba91`, active timer/last success; NO LIVE, no trade-contract change in 1-Nov Web/storage PRs |
+| M25–M27 | Sonar and Capital Rotation observations, weekly Macro W44 roadmap | Sonar nested FRESH; Capital Rotation nested STALE (source 21 Oct); Macro baseline W44 STALE and incomplete on latest source |
+| M36 storage | **Existing `spot-v4-storage-housekeeping.timer`** sole active storage cleanup owner (not Web resource monitoring), S8 raw>=24h, SHA verified tar.gz, 60d standard expiry, pressure expiry verified archive original age>=7d only below 50% free | 1-Nov PR #1874 final 50.8424% free; current `df` ~51.49% free, service last SUCCESS; temp parallel storage cleanup timers inactive. Still one ext4 filesystem; no offsite backup implied |
+| M37 Web | Verified last-completed canonical read-only disk cache TTL600s, recovery frontend, optional private Performance NET PAPER reader/UI | Web release `web-s3-ui-recovery-a8af9d16-20261101`; HTTP200; UPDATING -> FRESH observed; /api/v2/performance/accounting 401 without session is expected. Authenticated browser success not verified in this audit |
+| M38–M40 ops | Immutable Web release+atomic rollback, access and local tests, standard one-issue acceptance | P7/S13 closed (prior 556 active tests); no new all-release claim on these 1-Nov changes. Web S4 resource guard *separate active timer* from PR #1855 conflicts with strict no-new-timer policy — record for explicit owner review, do not mutate in doc audit |
+
+**Runtime:** GitHub main `5b378c455f99e14636b269aa002a62d90fd3ec41`, source checkout detached clean `afb13fd5...` (behind, not dirty); BS `ea9bc7cc...`, PAPER `e82dba91...`; Web release as above. Web Primary4 only 1 of 4, three empty not weak padding, cumulative canonical READY344 (not current buys), economic open0 at FRESH; no BE/LIVE. Root ext4 188G used/200G avail/49% used, standalone scratch/S8 CSV timers inactive; housekeeping active; S4 read-only monitoring timer also active.
+
+**Safe synchronization:** For code or docs consult GitHub main and effective immutable releases first. If synchronizing detached root-owned clean checkout later, preflight clean HEAD/ancestor/origin SHA and protected service paths; guarded root switch only; don't reset/chmod protected trees or run restart for docs only.
+
+---
+
+
 ## 2026-10-31 17:04 WIB — VPS root-owned Git checkout sync RESOLVED
 
 **Status: verified clean checkout; documentation-only operational repair.** At `2026-10-31T10:03:56Z`, the previously detached `/home/bottrade-spot-sync` checkout was successfully reconciled using the SentinelX approved sudo execution path. The preflight required detached HEAD `f3190eec...`, remote `origin/main=48ec88ec...`, only six expected tracked Markdown differences, no staged/untracked files, and byte equality of all six files with the original pre-sync source `5f2b7c9a...`. A root-private tar backup was created before modifying those exact six files. The operator restored only the six known old worktree documents, then switched detached HEAD to `48ec88ecdc9e33a4fa4f7ab0cd77b067965c70b4`. Root read-back: `HEAD=origin/main=48ec88ec...`, `git status --porcelain` empty, six documentation file blobs match HEAD 6/6; **SYNC_PASS**. Older warnings that the VPS checkout remains dirty or inaccessible are historical and **superseded** by this verification.
