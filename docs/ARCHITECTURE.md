@@ -1,6 +1,6 @@
 ## 1 November 2026 — S8 preventive JSON output reduction
 
-Source adds S8-only opt-in compact scanner JSON and CSV omission while leaving JSONL, READY and trading decisions unchanged. Three real runs indicate 38.6–39.3% compact JSON saving; default scanner behavior is preserved and exact S8 scanner/cycle source SHA pins updated. Production activation requires immutable exact-SHA release and natural-cycle validation. See docs/operations/S8_DISCOVERY_COMPACT_OUTPUT_20261101.md; historical ~83GiB S8 JSON/JSONL remains untouched.
+Source adds S8-only opt-in compact scanner JSON and CSV omission while leaving JSONL, READY and trading decisions unchanged. Three real runs indicate 38.6–39.3% compact JSON saving; default scanner behavior is preserved and exact S8 scanner/cycle source SHA pins updated. Immutable source-verified S8 release a6c0f75b and opt-in S8 service override were activated without restarting BS; natural-cycle content and downstream acceptance remain pending. See docs/operations/S8_DISCOVERY_COMPACT_OUTPUT_20261101.md; historical ~83GiB S8 JSON/JSONL remains untouched.
 
 ## 1 November 2026 — S8 derived CSV exact-regeneration cleanup
 
