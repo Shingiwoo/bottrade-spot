@@ -1,6 +1,6 @@
 ## 1 November 2026 — S8 compact flag forwarding correction
 
-In the first natural S8 native scan after opt-in, the scanner argv contained --omit-csv but did NOT contain --compact-json. The exact-merge source launcher omitted forwarding this flag; the original a6c0f75b deployment therefore only suppressed CSV, not JSON formatting. A scoped correction and exact Git blob pin plus runner-capture regression are in docs/operations/S8_COMPACT_FLAG_FORWARD_FIX_20261101.md. Pending successful immutable corrected release and full natural scan, compact JSON is NOT confirmed active.
+In the first natural S8 native scan after opt-in, the scanner argv contained --omit-csv but did NOT contain --compact-json. The exact-merge source launcher omitted forwarding this flag; the original a6c0f75b deployment therefore only suppressed CSV, not JSON formatting. A scoped correction and exact Git blob pin plus runner-capture regression are in docs/operations/S8_COMPACT_FLAG_FORWARD_FIX_20261101.md. Corrected immutable exact-SHA release ea9bc7cc is now selected by the S8-only systemd unit (source parity PASS, 62 tests PASS), while its full natural native scanner cycle remains UNVERIFIED in the bounded session. Initial a6c0f75b canary was CSV-free but NOT compact JSON. No historical JSON/JSONL removed.
 
 ---
 
