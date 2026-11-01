@@ -356,11 +356,20 @@ def _hybrid_target_preview(*, entry: float, invalid: float, tick_size: float,
             continue
         t = _parse_dt(z.get("available_at"))
         bottom, base = _float(z.get("bottom")), _float(z.get("base_price"))
+        # The research evidence envelope may omit "top" for a compact zone.
+        # Fall back to base, but never silently discard a mature supply level.
+        top = _float(z.get("top"))
+        if top is None:
+            top = base
         if not (z.get("direction") == "RESISTANCE" and z.get("state") == "ACTIVE"
                 and z.get("maturity_pass") is True and str(z.get("zone_id") or "")
-                and t is not None and t <= known_at
-                and bottom is not None and base is not None and entry < bottom <= base):
+                and t is not None and t <= evaluated_at
+                and bottom is not None and base is not None and top is not None
+                and bottom <= base <= top and top > entry):
             continue
+        if bottom <= entry <= top:
+            return {**out, "reason": "ENTRY_INSIDE_MATURE_HTF_RESISTANCE",
+                    "blocking_zone_id": str(z["zone_id"])}
         for value in (bottom, base):
             p = _tick_normalize(value, tick_size, mode="floor")
             if p is not None and p > entry:
@@ -385,7 +394,9 @@ def _hybrid_target_preview(*, entry: float, invalid: float, tick_size: float,
     seen: set[float] = set()
     for c in candidates:
         p, ts = _float(c.get("price")), _parse_dt(c.get("known_at"))
-        if p is None or p <= entry or ts is None or ts > known_at:
+        # 5m causal S/R can arrive after the latest closed 15m swing
+        # but still before the exact M20 plan evaluation.
+        if p is None or p <= entry or ts is None or ts > evaluated_at:
             continue
         price = _tick_normalize(p, tick_size, mode="floor")
         if price is None or price <= entry or price in seen:
