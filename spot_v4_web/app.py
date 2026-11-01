@@ -548,15 +548,59 @@ def _disk_completed_during_update(reason):
     return None
 
 
+_SNAPSHOT_DISK_PERSIST_LOCK = threading.Lock()
+_SNAPSHOT_DISK_PERSIST_STATE = {
+    "saved_token": None,
+    "attempt_token": None,
+    "next_retry_at": 0.0,
+}
+
+
+def _persist_completed_web_snapshot(value, fingerprint):
+    """Retry a missed completed-snapshot disk write on cache hits, at most
+    once per 5 seconds for an identical producer fingerprint.
+
+    No producer/READY/PAPER writes. Never persist an UPDATING or stale
+    snapshot, and never turn a disk failure into an API error.
+    """
+    if not os.environ.get("BS_PRESENTATION_LAST_COMPLETED_SNAPSHOT_FILE"):
+        return
+    ui = value.get("ui") if isinstance(value, dict) else None
+    if not isinstance(ui, dict) or ui.get("status") != "FRESH":
+        return
+    try:
+        primary, _paper_root, _discovery = _canonical_snapshot_paths(RESEARCH, DISCOVERY)
+        token = (fingerprint, str(primary))
+        with _SNAPSHOT_DISK_PERSIST_LOCK:
+            state = _SNAPSHOT_DISK_PERSIST_STATE
+            if state["saved_token"] == token:
+                return
+            now = time.monotonic()
+            if state["attempt_token"] == token and now < state["next_retry_at"]:
+                return
+            state["attempt_token"] = token
+            state["next_retry_at"] = now + 5.0
+            persisted = deepcopy(value)
+            persisted_ui = dict(persisted.get("ui") or {})
+            persisted_ui["presentation_only"] = True
+            persisted["ui"] = persisted_ui
+            if save_completed_snapshot(primary, persisted):
+                state["saved_token"] = token
+    except (Unavailable, OSError, TypeError, ValueError):
+        return
+
+
 def _snapshot_cached():
     fingerprint = _producer_fingerprint()
     cached = _SNAPSHOT_CACHE
     if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+        _persist_completed_web_snapshot(cached["value"], fingerprint)
         return cached["value"]
 
     with _SNAPSHOT_CACHE_LOCK:
         fingerprint = _producer_fingerprint()
         if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+            _persist_completed_web_snapshot(cached["value"], fingerprint)
             return cached["value"]
 
         coherence = _canonical_cycle_coherence_state()
@@ -624,18 +668,7 @@ def _snapshot_cached():
 
         cached["fingerprint"] = completed_fingerprint
         cached["value"] = value
-        try:
-            primary, _paper_root, _discovery = _canonical_snapshot_paths(RESEARCH, DISCOVERY)
-            # Adapter's validated Web read-model may omit the explicit
-            # presentation_only tag. Add it only to the persisted projection,
-            # never to the live snapshot or a producer-owned artifact.
-            persisted = deepcopy(value)
-            persisted_ui = dict(persisted.get("ui") or {})
-            persisted_ui["presentation_only"] = True
-            persisted["ui"] = persisted_ui
-            save_completed_snapshot(primary, persisted)
-        except (Unavailable, OSError, TypeError, ValueError):
-            pass  # Persistence must never change validated live responses.
+        _persist_completed_web_snapshot(value, completed_fingerprint)
         return value
 
 
