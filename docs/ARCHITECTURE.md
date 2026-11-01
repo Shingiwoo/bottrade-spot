@@ -1,3 +1,9 @@
+## 1 November 2026 — Emergency disk reclaim of redundant code copies
+
+Safe owner-checked one-off reclaim removed 77 **clean merged** old Git worktrees (2,995,404,800 available bytes) plus 10 orphaned unreferenced immutable app releases (2,110,308,352 bytes), combined 5,105,713,152 bytes of verified additional df headroom. Initial root occupancy ~360G/387G; post-reclaim ~355G (~92% used). No canonical S8/raw JSONL, primary discovery, P012B backup, PAPER, Telegram or active release touched. The 47G legacy discovery now has an independently protected exact CSV-only reclaim policy PR #1869, resource headroom PR #1870 and an active ~15-minute timer; 98 derived CSV exports (1,239,388,160 allocated bytes) were positively verified and removed in bounded manual + systemd + first automatic timer acceptance. No blanket run deletion. Full owner/audit/recovery and remaining risks: docs/operations/STORAGE_EMERGENCY_RECLAIM_20261101.md.
+
+---
+
 ## 1 November 2026 — legacy discovery derived CSV reclaim
 
 New fixed-root legacy cleanup safely reclaims only byte-for-byte reconstructible screener/gainer CSV exports from >72h completed runs, protecting latest 24 runs and retaining primary JSON, JSONL and source ledger. Requires exact SHA256 reconstruction, no symlink/hardlink, root owner in a strictly scoped systemd sandbox and max 48 files/1GiB per pass; inactive blanket legacy housekeeping remains disabled. This is not broad run retention, nor an offsite backup. See docs/operations/LEGACY_DERIVED_CSV_STORAGE_RECLAIM_20261101.md.
