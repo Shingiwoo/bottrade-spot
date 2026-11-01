@@ -625,10 +625,23 @@ def _classify(
     # target authority regardless of whether this research packet exists.
     shadow = (causal_evidence.get("fib15m_shadow")
               if isinstance(causal_evidence, Mapping) else None)
-    if isinstance(shadow, Mapping):
+    evidence_at = _parse_dt(causal_evidence.get("evidence_as_of")) if isinstance(causal_evidence, Mapping) else None
+    shadow_at = _parse_dt(shadow.get("market_data_as_of")) if isinstance(shadow, Mapping) else None
+    if (
+        isinstance(shadow, Mapping)
+        and shadow.get("model") == "SPOT_V4_M10_FIB15M_SHADOW_EVIDENCE_V1"
+        and shadow.get("status") == "AVAILABLE"
+        and shadow.get("opportunity_id") == oid
+        and shadow.get("generation_id") == gid
+        and shadow.get("symbol") == row.get("symbol")
+        and shadow.get("market_context_id") == row.get("market_context_id")
+        and causal_evidence.get("causal_identity_verified") is True
+        and shadow_at is not None and evidence_at is not None
+        and shadow_at <= evidence_at <= now and shadow_at <= evaluated
+    ):
         base["research_annotations"]["hybrid_target_preview"] = _hybrid_target_preview(
             entry=entry, invalid=invalid, tick_size=tick_size,
-            evaluated_at=now, structural_lines=structural_lines, packet=shadow,
+            evaluated_at=evaluated, structural_lines=structural_lines, packet=shadow,
         )
     base["target_economics"] = {
         "policy_id": "FIRST_CAUSAL_STRUCTURAL_LINE_NET_1PCT_AFTER_TWO_MARKET_FEES_V1",
