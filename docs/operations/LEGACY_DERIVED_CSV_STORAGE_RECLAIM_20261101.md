@@ -21,3 +21,10 @@ Disable only spot-v4-legacy-derived-csv-cleanup.timer and unit. Already removed 
 
 ## Live evidence
 Exact source deploy/canary and measured reclaimed disk bytes are added as separate acceptance once verified. No broad discovery retention is enabled.
+
+
+## Production canary and runtime resource correction
+- PR #1869 merged main SHA ec05a38fbbaf3f19aa5b27cd7f71390e704d6a1e. Source and installed script/unit/timer match Git; no existing producer or frozen release source was changed.
+- Manual root-owned legacy canary: 2 exact-reconstructed CSV from completed run_20261015T164010Z removed, 22,249,472 allocated bytes; df available increased 22,216,704. SHA256 of BOTH preserved JSON and legacy discovery_runs.jsonl receipt unchanged, no Web restart.
+- One real strict systemd execution finished with Result=success, ExecMainStatus=0 and journal receipt: **48 derived CSV, 866,627,584 allocated bytes, 0 errors**, 2026-11-01 12:20:50 CET. It consumed 2min12s wall time and reported a rounded **1GiB peak memory**. A SentinelX caller timed out at 130s before the systemd unit finished but the actual unit completed successfully; these are different statuses.
+- To preserve memory headroom for future variable-size JSON conversions, the source unit's resource guard is raised modestly from MemoryMax=1GiB to **1536MiB**, and timeout from 240s to 300s, retaining CPUQuota=50%, idle I/O and exact filesystem sandbox. This does not change deletion policy.
