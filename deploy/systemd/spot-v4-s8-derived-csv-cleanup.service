@@ -1,0 +1,32 @@
+[Unit]
+Description=S8 derived CSV exact-reconstruction cleanup (JSON/JSONL preserved)
+After=local-fs.target
+ConditionPathIsDirectory=/var/lib/bottrade-spot-s8/bs/discovery
+
+[Service]
+Type=oneshot
+User=spotv4bs
+Group=spotv4bs
+Environment=PYTHONPATH=/opt/bottrade-spot/releases/e82dba912c4107e4db8b9bac3881c5035c913a5d/app
+ExecStart=/opt/bottrade-spot/releases/e82dba912c4107e4db8b9bac3881c5035c913a5d/venv/bin/python /usr/local/libexec/spot-v4-s8-derived-csv-cleanup-v1.py --execute
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/bottrade-spot-s8/bs/discovery
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+CPUQuota=50%
+IOSchedulingClass=idle
+MemoryMax=768M
+TasksMax=24
+TimeoutStartSec=120s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=spot-v4-s8-derived-csv-cleanup
