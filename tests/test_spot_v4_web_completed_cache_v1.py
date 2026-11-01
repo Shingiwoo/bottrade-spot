@@ -249,3 +249,55 @@ def test_real_adapter_ui_without_presentation_tag_still_persists(monkeypatch, tm
     disk = lkg.load_completed_snapshot(canonical)
     assert disk is not None
     assert disk["ui"]["presentation_only"] is True
+
+
+def test_cache_hit_retries_failed_disk_persist_at_bounded_interval(monkeypatch, tmp_path):
+    import spot_v4_web.app as web
+    private = tmp_path / "private"
+    private.mkdir(mode=0o700)
+    private.chmod(0o700)
+    monkeypatch.setenv(lkg.ENV_NAME, str(private / "latest.json"))
+    root = tmp_path / "canonical"
+    monkeypatch.setattr(web, "_canonical_snapshot_paths",
+                        lambda research,discovery: (root,root/'paper',root/'fresh'))
+    monkeypatch.setattr(web, "_SNAPSHOT_DISK_PERSIST_STATE",
+                        {"saved_token":None,"attempt_token":None,"next_retry_at":0.0})
+    now=[100.0]
+    monkeypatch.setattr(web.time, "monotonic", lambda:now[0])
+    packet={"ui":{
+        "status":"FRESH",
+        "source_evaluated_at":datetime.now(timezone.utc).isoformat(),
+        "decision_authority":"NONE",
+        "execution_effect":"NONE",
+    }}
+    monkeypatch.setattr(web,"_SNAPSHOT_CACHE",{"fingerprint":("committed",),"value":packet})
+    monkeypatch.setattr(web,"_producer_fingerprint",lambda:("committed",))
+    calls=[]
+    def unreliable(root, value):
+        calls.append(value)
+        return len(calls)>=2
+    monkeypatch.setattr(web, "save_completed_snapshot", unreliable)
+    assert web._snapshot_cached() is packet
+    assert len(calls)==1
+    now[0]=103.0
+    assert web._snapshot_cached() is packet
+    assert len(calls)==1  # no write amplification during cooldown
+    now[0]=106.0
+    assert web._snapshot_cached() is packet
+    assert len(calls)==2
+    assert calls[-1]["ui"]["presentation_only"] is True
+    assert "presentation_only" not in packet["ui"]
+    now[0]=112.0
+    assert web._snapshot_cached() is packet
+    assert len(calls)==2  # successful save is idempotent for fingerprint
+
+
+def test_cached_updating_snapshot_never_persisted(monkeypatch, tmp_path):
+    import spot_v4_web.app as web
+    monkeypatch.setenv(lkg.ENV_NAME,str(tmp_path/'private'/'latest.json'))
+    value={"ui":{"status":"UPDATING"}}
+    monkeypatch.setattr(web,"_SNAPSHOT_CACHE",{"fingerprint":("x",),"value":value})
+    monkeypatch.setattr(web,"_producer_fingerprint",lambda:("x",))
+    monkeypatch.setattr(web,"save_completed_snapshot",
+                        lambda *_: (_ for _ in ()).throw(AssertionError("must not persist")))
+    assert web._snapshot_cached() is value
