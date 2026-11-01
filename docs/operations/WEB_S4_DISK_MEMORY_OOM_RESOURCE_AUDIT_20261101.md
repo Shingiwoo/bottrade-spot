@@ -32,3 +32,23 @@ Rollback S4 only: disable/stop spot-v4-web-s4-resource-guard.timer, remove its t
 2. Daily CoinGecko transport OOM should be profiled for memory growth and authenticated socket boundaries; change the 128 MiB limit only in a separately reviewed, reversible, transport-scoped fix. No limit increased in S4.
 3. A journald monitor does not send external notifications. Any alert delivery integration requires an explicit sanitized bridge and permission review.
 4. Swap remains disabled; do not create a swapfile while disk is already 93% full.
+
+## S4 production acceptance: monitored, risks still OPEN
+- Source PR #1855 merged main at b03ee28b59cd26205f5e4804a0debffbb81bea5f. Exact-merge bytes compared for Python probe and both systemd units; targeted regression 5/5 PASS.
+- Installed Python probe from main at /usr/local/libexec/spot-v4-web-resource-guard-s4.py (root-owned, mode 0644), and installed the two S4-only systemd units in /etc/systemd/system. systemd-analyze verify PASS.
+- Verified execution as nobody (UID65534), read-only probe output with correct schema and WARN classification. First systemd oneshot invocation at 2026-11-01 08:45:42 CET completed with Result=success / ExecMainStatus=0, and its stdout JSON was read back from journald. The actual journal alert: DISK_HIGH, USDTD_TRANSPORT_CGROUP_MEMORY_HIGH; disk 92.77% used with 30,018,736,128 bytes statvfs available; transport 103,718,912 bytes / 134,217,728 bytes (77.28%); Web memory 433,807,360 bytes, cgroup oom_kill=0.
+- Enabled timer is active/waiting; first automatic trigger succeeded at 08:45:42 CET; next scheduled at 09:00:56 CET, with 15-minute monotonic interval. Subsequent 24h recurrence was not exhaustively observed during the bounded S4 session.
+- Web PID 2653398 and USDT.D transport PID 2216552 remained identical before and after installation. Both services remained active; no BS/PAPER/Telegram/BE/LIVE mutation, no producer restart, no new Web release or socket change.
+- WARNING: S4 monitor is JOURNAL-ONLY, not a customer-facing alert, Telegram notification, email, or storage autoremediation. The monitored disk is still >90%, and CoinGecko transport still has historical OOM risk. S4 monitoring deployment PASS; overall VPS resource risk NOT RESOLVED.
+
+## More precise disk inventory for retention handoff
+The S8 tree is not mostly logs: /var/lib/bottrade-spot-s8/bs/discovery alone is ~83 GiB; S8 BS research ~648 MiB, state ~60 MiB, logs ~39 MiB. The older /home/coin_screener_v4_0_0_rc1_1/discovery contains many timestamped run_202610... directories; each sampled historical run was roughly 196–224 MiB, with cumulative ~47 GiB. The research tree totals ~29 GiB (including research/sentinelx ~7.9 GiB, capital_rotation ~3.5 GiB, sonar data ~6.6 GiB combined). The root backup archive /root/.spot-s8-p012b is ~21 GiB in three dated groups (Oct11 ~3.0 GiB + ~3.6 GiB, Oct21 ~14 GiB). These numbers are inventory only; they are not evidence of safe deletion. Owner, reference, retention, immutable generation and restore gates need their own audit before removing bytes.
+
+## Exact runtime rollback
+Run via sudo if required:
+  systemctl disable --now spot-v4-web-s4-resource-guard.timer
+  rm -f /etc/systemd/system/spot-v4-web-s4-resource-guard.timer
+  rm -f /etc/systemd/system/spot-v4-web-s4-resource-guard.service
+  rm -f /usr/local/libexec/spot-v4-web-resource-guard-s4.py
+  systemctl daemon-reload
+Verify that the S4 timer is gone and Web/transport PIDs and endpoints remain unchanged. Do not remove any existing Web S1/S2 drop-in, S8 data or producer-owned artifacts.
