@@ -1,6 +1,22 @@
+## 1 November 2026 — Production Web-only deployment VERIFIED
+
+**Status terkini: `PASS_PAPER_ACCOUNTING_S1_DEPLOYED_VERIFIED`.** S1 backend private read-only sudah aktif. Catatan *DEPLOY VERIFICATION REQUIRED* yang disimpan lebih bawah adalah kontrak gate historis sebelum cutover, **bukan status runtime saat ini**.
+
+- Implementasi merged [PR #1844](https://github.com/Shingiwoo/bottrade-spot/pull/1844), source SHA **`962ee03ec2823fb2f01574f290ad651820844fcd`**. Exact changed runtime: **`spot_v4_web/app.py`** blob `6f3be5a229947a9bca2fefcdb33c38530f36e57d` dan modul baru **`spot_v4_web/performance_accounting.py`** blob `d9df180ddf1c69e334a3cdd595f6d959b176fa43`. Tidak ada runtime file lain yang berubah.
+- Basis Web immutable semula `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-completed-retry-4fe9642b-20261101`. Diff `app.py` source branch terhadap Web lama terverifikasi hanya patch S1; `web_access.py`, R2 daily, HTML, JS, CSS, root UI dan producer M22 tetap byte-identical dengan parent.
+- Preflight `GET /health` **dua `FRESH` berurutan** (#1 dan #2). Staging dari parent immutable hanya dua file, Python syntax dan source Git blobs diverifikasi. Atomic `presentation/current` symlink dipindahkan lalu restart **hanya `fresh-rotation-web.service`**. Post restart langsung `FRESH`.
+- HTTP tanpa cookie `/performance` tetap login privat; `/api/v2/performance/accounting`, R2 daily, Performance lama, dan private JS tetap **401**; public `app.css` identik byte dengan release. Root Web tetap tersedia. M37 `omitted_without_reason_count=0`, `primary4_active=true`; `selected_count=2` pada snapshot verifikasi (angka tersebut **bukan jumlah target tetap 4** dan tidak diubah oleh S1).
+- **Release aktif:** `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-paper-accounting-s1-962ee03e-20261101`.
+- **Rollback:** `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-completed-retry-4fe9642b-20261101`.
+- **Receipt:** `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-paper-accounting-s1-962ee03e-20261101.json` memuat `PASS_PAPER_ACCOUNTING_S1_DEPLOYED_VERIFIED`, `health_pre=TWO_FRESH`, `health_post=FRESH`, `M37_omission_guard=0`, `source_tests=9_PASS`, `trading_mutation=NO`, `frontend_UI_change=NO`.
+- Pengujian internal isolated handler: valid -> struktur JSON sukses, invalid date/period -> 422, canonical unavailable -> 503; **belum** ada pengujian HTTP200 JSON dengan cookie login nyata. Dua FRESH adalah keadaan saat cutover, bukan jaminan sumber akan selalu FRESH.
+- **S1 selesai dan deployed**; UI KPI NET, real return portofolio USDT, exit-leg-date cashflow dan rekonstruksi historis 219 legacy missing ledger **belum dilakukan**, tetap tahap terpisah.
+
+---
+
 # Performance Accounting S1 — Ledger M22 NET PAPER by fill cohort
 
-**Tanggal:** 1 November 2026 (WIB). **Status: SOURCE QA PASS / DEPLOY VERIFICATION REQUIRED.** Perbaikan pertama dari tahapan laporan NET lengkap, read-only, tanpa perubahan M20/M21/M22/Telegram/BE/LIVE/Binance. Jangan menafsirkan tanggal cohort sebagai tanggal profit direalisasikan.
+**Tanggal:** 1 November 2026 (WIB). **Status: DEPLOYED VERIFIED (lihat closeout teratas).** Perbaikan pertama dari tahapan laporan NET lengkap, read-only, tanpa perubahan M20/M21/M22/Telegram/BE/LIVE/Binance. Jangan menafsirkan tanggal cohort sebagai tanggal profit direalisasikan.
 
 ## Tujuan dan otoritas
 
