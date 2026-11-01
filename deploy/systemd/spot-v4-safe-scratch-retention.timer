@@ -1,0 +1,12 @@
+[Unit]
+Description=Spot V4 safe disposable scratch cleanup daily
+
+[Timer]
+OnCalendar=*-*-* 03:35:00
+Persistent=true
+RandomizedDelaySec=10min
+AccuracySec=1min
+Unit=spot-v4-safe-scratch-retention.service
+
+[Install]
+WantedBy=timers.target
