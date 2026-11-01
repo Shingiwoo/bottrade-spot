@@ -1,3 +1,15 @@
+## 2026-11-02 — Current architecture reconciliation after 106 commits (storage, S8, Web, Performance)
+
+- Docs-only source baseline Git `5b378c455f99e14636b269aa002a62d90fd3ec41`, SentinelX 2026-11-01T20:17–20:18Z; no Python trading, timers, service/restart, ownership, permission, Telegram, database, BE or LIVE change.
+- S8 new scanner compact JSON/omit CSV opt-in with corrected native flag forwarding `ea9bc7cc` BS release; full natural native compact proof still UNVERIFIED (earlier opt-in canary only proved omit-CSV). PAPER uses separate existing `e82dba91` release, don't conflate with S8-only BS.
+- Unified existing `spot-v4-storage-housekeeping.timer` compresses S8 post 24h with SHA256+restore verification, normal archive expiry 60d, verified 7d pressure expiry only below 50% free. PR #1874 accepted 50.8424% free; fresh df 188G used, 200G avail (~51.49% free). Temporary parallel **storage** timers inactive; Web S4 read-only resource-monitor timer exists separately (governance hard-freeze reconciliation needed).
+- M37 completed canonical read-only cache TTL 600s and UI S3 recovery Web `web-s3-ui-recovery-a8af9d16-20261101`; observed HTTP200 during UPDATING and FRESH. No READY authority.
+- Private M22 normalized NET PAPER fill-date-cohort reader/UI on Performance; current producer only FULL_TP1 and STANDARD_60_20_20. Reader-only future 50/50 and 60/40 identifiers; do not claim real-money PnL, notional/exit-date cashflow or authenticated browser test. Unauthenticated accounting API intentionally 401.
+- P7/S13 remains CLOSED historical 556 release-gate PASS; FAST1m observer only, SWING canonical 1W/1D/4H, Runner V2 retained; ready cumulative344 not open orders; Capital Rotation STALE, Macro W44 STALE, BE/LIVE off.
+- Git source checkout detached clean behind latest main; production immutable S8/PAPER/Web releases independent. New six-part Library snapshot: `/BOTTRADE-SPOT/Arsitektur-2026-11-02`.
+
+---
+
 ## 2026-11-01 — Production storage free-floor closeout
 - Existing unified housekeeping deployed at 274bfbf; exact runtime source parity PASS.
 - Removed verified unused legacy/project/restore-test data and executed sequential verified S8 archive catch-up; final root 196.686 GiB / 50.8424% free.
