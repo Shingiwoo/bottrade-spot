@@ -1,6 +1,8 @@
 const state = { payload: null, macroWebEvidence: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionLane: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, focusedDetailTarget: null, focusedDetailPayload: null, focusedEditTarget: null, focusedEditInitial: null, focusedStopTarget: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
+const MARKET_MOVER_ERROR_REFRESH_MS = 10000;
+const LIVE_ROOT_RECOVERY_REFRESH_MS = 5000;
 const CUSTOM_SIGNAL_REFRESH_MS = 10000;
 const FOCUSED_POSITION_REFRESH_MS = 30000;
 const DEEP_DETAIL_ACTIONS = new Set(["detection", "structure", "targets"]);
@@ -1810,17 +1812,19 @@ function updateAutoRefreshStatus() {
   const el = $("autoRefreshStatus");
   if (!el) return;
   const remaining = Math.max(0, Math.ceil((nextRefreshAt - Date.now()) / 1000));
-  el.textContent = `Auto 30s · next ${remaining}s · Unified BS`;
+  el.textContent = `Auto ${state.payload ? "30s" : "5s recovery"} · next ${remaining}s · Unified BS`;
 }
 
 function scheduleAutoRefresh() {
   clearTimeout(autoRefreshTimer);
-  nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
+  // Fail-closed API outages are checked sooner, never busy-looped.
+  const interval = state.payload ? AUTO_REFRESH_MS : LIVE_ROOT_RECOVERY_REFRESH_MS;
+  nextRefreshAt = Date.now() + interval;
   updateAutoRefreshStatus();
   autoRefreshTimer = setTimeout(async () => {
     await loadData(false);
     scheduleAutoRefresh();
-  }, AUTO_REFRESH_MS);
+  }, interval);
 }
 
 function detailText(c, rank=null) {
@@ -2126,15 +2130,28 @@ async function loadLiveRecentStrong() {
 
 let liveMarketMoverRefreshInFlight = false;
 let liveMarketMoverTimer = null;
+let liveMarketMoverLastFailure = false;
 
 async function loadLiveMarketMovers() {
   if (liveMarketMoverRefreshInFlight) return;
+  if (!state.payload) {
+    // Never present an independent live mover as a canonical replacement.
+    state.liveMarketMoverPayload = null;
+    return;
+  }
   liveMarketMoverRefreshInFlight = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
   try {
-    const response = await fetch("/api/v2/market-movers/live?top_n=10", { cache: "no-store" });
+    const response = await fetch("/api/v2/market-movers/live?top_n=10", {
+      cache: "no-store", signal: controller.signal
+    });
     if (!response.ok) throw new Error("live market movers unavailable");
-    state.liveMarketMoverPayload = await response.json();
-    renderMarketMovers(state.payload || {});
+    const live = await response.json();
+    if (!state.payload) return; // canonical failed while request was pending
+    state.liveMarketMoverPayload = live;
+    liveMarketMoverLastFailure = false;
+    renderMarketMovers(state.payload);
     if (
       state.selected?.external
       && (state.selected.source === "MARKET_GAINER" || state.selected.source === "MARKET_LOSER")
@@ -2142,19 +2159,23 @@ async function loadLiveMarketMovers() {
       renderSelectedDetail();
     }
   } catch (_) {
+    liveMarketMoverLastFailure = true;
     state.liveMarketMoverPayload = null;
     renderMarketMovers(state.payload || {});
   } finally {
+    clearTimeout(timeout);
     liveMarketMoverRefreshInFlight = false;
   }
 }
 
-function scheduleLiveMarketMoverRefresh(delay=MARKET_MOVER_REFRESH_MS) {
+function scheduleLiveMarketMoverRefresh(delay) {
   clearTimeout(liveMarketMoverTimer);
+  const interval = delay ?? (liveMarketMoverLastFailure
+    ? MARKET_MOVER_ERROR_REFRESH_MS : MARKET_MOVER_REFRESH_MS);
   liveMarketMoverTimer = setTimeout(async () => {
     if (!document.hidden) await loadLiveMarketMovers();
     scheduleLiveMarketMoverRefresh();
-  }, delay);
+  }, interval);
 }
 
 
@@ -2179,14 +2200,22 @@ function renderMeta(payload) {
   setText("topn", m.top_n ?? (payload.candidates || []).length);
   setText("activeCount", payload.ui?.open_position_count ?? (payload.open_positions || []).length);
   setText("observationCount", payload.ui?.observation_active_count ?? (payload.observation_active_signals || payload.active_signals || []).length);
-  setText("subtitle", `Unified BS · ${payload.ui?.status || "UNKNOWN"} · Signal Dev / PAPER`);
-  setText("bsFreshnessCompact", payload.ui?.status || "UNKNOWN");
-  setText(
-    "sourceStatus",
-    payload.ui?.source_evaluated_at
-      ? `source ${localTime(payload.ui.source_evaluated_at)}`
-      : (payload.ui?.message || "source —")
-  );
+  const ui = payload.ui || {};
+  const updating = ui.status === "UPDATING";
+  const sourceAge = Number(ui.last_completed_snapshot_age_seconds);
+  setText("subtitle", updating
+    ? "Unified BS · UPDATING · last completed snapshot · read-only"
+    : `Unified BS · ${ui.status || "UNKNOWN"} · Signal Dev / PAPER`);
+  setText("bsFreshnessCompact", ui.status || "UNKNOWN");
+  setText("sourceStatus", updating
+    ? `UPDATING · completed source ${localTime(ui.source_evaluated_at)} · age ${Math.round(sourceAge)}s / 600s · bukan sinyal baru`
+    : (ui.source_evaluated_at
+      ? `source ${localTime(ui.source_evaluated_at)}`
+      : (ui.message || "source —")));
+  for (const id of ["copyTopBtn", "copyActiveBtn"]) {
+    const button = $(id);
+    if (button) button.disabled = updating;
+  }
   setText("servedAt", `UI served: ${localTime(payload.ui?.served_at_utc)}`);
   renderMarketReference(payload);
 }
@@ -2341,7 +2370,9 @@ function renderMarketMovers(payload) {
   const compact = $("marketFreshnessCompact");
   const compactDetail = $("marketFreshnessDetail");
   if (!movers.model) {
-    if (status) status.textContent = "Market Mover telemetry belum tersedia; tidak memengaruhi pipeline trading.";
+    if (status) status.textContent = !state.payload
+      ? "Market Movers ditahan: canonical unavailable · tidak memakai data lama."
+      : "Market Mover telemetry belum tersedia; tidak memengaruhi pipeline trading.";
     if (compact) compact.textContent = "UNAVAILABLE";
     if (compactDetail) compactDetail.textContent = "stream —";
     return;
@@ -2356,9 +2387,11 @@ function renderMarketMovers(payload) {
   const ageText = freshness.max_event_age_ms == null ? "age —" : `age ${Math.round(Number(freshness.max_event_age_ms))}ms`;
   const transport = liveActive
     ? `LIVE WS · ${freshness.connected ? "CONNECTED" : "RECOVERING"} · ${ageText}`
-    : state.liveMarketMoverPayload
-      ? "PRODUCER FALLBACK · LIVE WS STALE/BOOTSTRAP"
-      : "PRODUCER SNAPSHOT";
+    : liveMarketMoverLastFailure
+      ? "PRODUCER FALLBACK · LIVE API UNAVAILABLE"
+      : state.liveMarketMoverPayload
+        ? "PRODUCER FALLBACK · LIVE WS STALE/BOOTSTRAP"
+        : "PRODUCER SNAPSHOT";
   if (status) {
     status.textContent =
       `${transport} · ${shortCoverage} · 24H ${movers.eligible_count ?? "—"} · selected ${windowName.toUpperCase()}${selectedError} · observational only`;
@@ -6036,6 +6069,25 @@ async function submitFocusedPosition(event) {
 const LIVE_ROOT_MAX_ATTEMPTS = 3;
 const LIVE_ROOT_RETRYABLE_HTTP = new Set([502, 503, 504]);
 const LIVE_ROOT_RETRY_DELAY_MS = [0, 250, 750];
+const LIVE_ROOT_FETCH_TIMEOUT_MS = 8000;
+let liveRootRefreshInFlight = false;
+
+function verifyLiveRootPresentation(payload) {
+  const ui = payload?.ui;
+  if (!ui || !["FRESH", "UPDATING"].includes(ui.status)
+      || ui.decision_authority !== "NONE" || ui.execution_effect !== "NONE") {
+    throw Object.assign(new Error("LIVE_ROOT_PRESENTATION_CONTRACT_INVALID"), {retryable: false});
+  }
+  if (ui.status === "UPDATING") {
+    const age = ui.last_completed_snapshot_age_seconds;
+    if (ui.presentation_snapshot_mode !== "LAST_COMPLETED_CANONICAL"
+        || typeof age !== "number" || !Number.isFinite(age)
+        || age < 0 || age > 600 || !ui.source_evaluated_at) {
+      throw Object.assign(new Error("LIVE_ROOT_COMPLETED_SNAPSHOT_INVALID"), {retryable: false});
+    }
+  }
+  return payload;
+}
 
 async function fetchLiveRootWithRetry() {
   let lastError = null;
@@ -6043,8 +6095,12 @@ async function fetchLiveRootWithRetry() {
     if (attempt > 0) {
       await new Promise((resolve) => setTimeout(resolve, LIVE_ROOT_RETRY_DELAY_MS[attempt]));
     }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), LIVE_ROOT_FETCH_TIMEOUT_MS);
     try {
-      const response = await fetch("/api/v3/live-root", { cache: "no-store" });
+      const response = await fetch("/api/v3/live-root", {
+        cache: "no-store", signal: controller.signal
+      });
       if (!response.ok) {
         const detail = await response.text();
         const error = new Error("LIVE_ROOT_HTTP_" + response.status + ": " + detail.slice(0, 200));
@@ -6052,19 +6108,25 @@ async function fetchLiveRootWithRetry() {
         lastError = error;
         if (!LIVE_ROOT_RETRYABLE_HTTP.has(response.status)) throw error;
       } else {
-        return await response.json();
+        return verifyLiveRootPresentation(await response.json());
       }
     } catch (err) {
       lastError = err;
       const status = Number(err?.status);
-      const retryable = !Number.isFinite(status) || status === 0 || LIVE_ROOT_RETRYABLE_HTTP.has(status);
+      const retryable = err?.retryable !== false
+        && (!Number.isFinite(status) || status === 0 || LIVE_ROOT_RETRYABLE_HTTP.has(status));
       if (!retryable || attempt === LIVE_ROOT_MAX_ATTEMPTS - 1) throw err;
+    } finally {
+      clearTimeout(timeout);
     }
   }
   throw lastError || new Error("LIVE_ROOT_UNAVAILABLE");
 }
 
 async function loadData(show=false) {
+  if (liveRootRefreshInFlight) return;
+  liveRootRefreshInFlight = true;
+  try {
   void loadLiveSonarWatch();
   void loadLiveRecentStrong();
   void loadCustomSignalFeed();
@@ -6075,6 +6137,7 @@ async function loadData(show=false) {
   } catch (err) {
     console.warn("SPOT_V4_LIVE_ROOT_UNAVAILABLE", err);
     state.payload = null;
+    state.liveMarketMoverPayload = null;
     invalidateSelection();
     renderMeta({});
     renderLiveFunnel({});
@@ -6085,8 +6148,12 @@ async function loadData(show=false) {
     renderDecisionBoard({});
     renderActiveRows({});
     renderObservationRows({});
-    $("sourceStatus").textContent = "Data canonical tidak tersedia setelah retry terbatas. Tidak memakai data lama.";
-    $("subtitle").textContent = "API unavailable";
+    for (const id of ["copyTopBtn", "copyActiveBtn"]) {
+      const button = $(id);
+      if (button) button.disabled = true;
+    }
+    $("sourceStatus").textContent = "UNAVAILABLE · canonical gagal setelah retry terbatas · tidak memakai data lama · recovery 5s.";
+    $("subtitle").textContent = "Unified BS · API UNAVAILABLE · no trading authority";
     return;
   }
 
@@ -6105,11 +6172,19 @@ async function loadData(show=false) {
     renderActiveRows(state.payload);
     renderObservationRows(state.payload);
     if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
-    if (show) showToast("Data refreshed");
+    if (show) showToast(payload.ui?.status === "UPDATING"
+      ? "Canonical UPDATING · menunggu generation selesai" : "Data refreshed");
   } catch (err) {
     console.error("SPOT_V4_WEB_RENDER_ERROR", err);
     $("sourceStatus").textContent = "Data canonical tersedia, tetapi presentasi UI gagal dirender lengkap. Jangan gunakan panel yang belum lengkap.";
     $("subtitle").textContent = "UI render error";
+    for (const id of ["copyTopBtn", "copyActiveBtn"]) {
+      const button = $(id);
+      if (button) button.disabled = true;
+    }
+  }
+  } finally {
+    liveRootRefreshInFlight = false;
   }
 }
 

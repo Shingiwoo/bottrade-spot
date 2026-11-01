@@ -189,14 +189,19 @@ def test_fui7_live_root_transient_retry_and_render_error_are_separated():
     assert "const LIVE_ROOT_RETRYABLE_HTTP = new Set([502, 503, 504]);" in js
     assert "LIVE_ROOT_RETRY_DELAY_MS = [0, 250, 750]" in retry
     assert "attempt < LIVE_ROOT_MAX_ATTEMPTS" in retry
-    assert 'fetch("/api/v3/live-root", { cache: "no-store" })' in retry
-    assert "return await response.json();" in retry
+    assert 'fetch("/api/v3/live-root", {' in retry
+    assert 'cache: "no-store", signal: controller.signal' in retry
+    assert "LIVE_ROOT_FETCH_TIMEOUT_MS = 8000" in retry
+    assert "return verifyLiveRootPresentation(await response.json());" in retry
+    assert "LIVE_ROOT_COMPLETED_SNAPSHOT_INVALID" in retry
 
     # A real exhausted API failure still fails closed: no stale canonical data.
     assert "payload = await fetchLiveRootWithRetry();" in load
     assert "state.payload = null;" in load
-    assert "Tidak memakai data lama." in load
-    assert '$("subtitle").textContent = "API unavailable";' in load
+    assert "tidak memakai data lama" in load
+    assert 'state.liveMarketMoverPayload = null;' in load
+    assert "API UNAVAILABLE · no trading authority" in load
+    assert 'liveRootRefreshInFlight = false;' in load
 
     # Rendering failures must no longer be mislabeled as an API outage.
     render_error = load.split('console.error("SPOT_V4_WEB_RENDER_ERROR"', 1)[1]
