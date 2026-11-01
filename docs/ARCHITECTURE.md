@@ -1,3 +1,9 @@
+## 1 November 2026 — S8 compact flag forwarding correction
+
+In the first natural S8 native scan after opt-in, the scanner argv contained --omit-csv but did NOT contain --compact-json. The exact-merge source launcher omitted forwarding this flag; the original a6c0f75b deployment therefore only suppressed CSV, not JSON formatting. A scoped correction and exact Git blob pin plus runner-capture regression are in docs/operations/S8_COMPACT_FLAG_FORWARD_FIX_20261101.md. Pending successful immutable corrected release and full natural scan, compact JSON is NOT confirmed active.
+
+---
+
 ## 1 November 2026 — S8 preventive JSON output reduction
 
 Source adds S8-only opt-in compact scanner JSON and CSV omission while leaving JSONL, READY and trading decisions unchanged. Three real runs indicate 38.6–39.3% compact JSON saving; default scanner behavior is preserved and exact S8 scanner/cycle source SHA pins updated. Immutable source-verified S8 release a6c0f75b and opt-in S8 service override were activated without restarting BS; natural-cycle content and downstream acceptance remain pending. See docs/operations/S8_DISCOVERY_COMPACT_OUTPUT_20261101.md; historical ~83GiB S8 JSON/JSONL remains untouched.
