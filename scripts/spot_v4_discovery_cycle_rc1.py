@@ -169,6 +169,8 @@ def run_cycle(
     # enables it after scanner SHA pin and consumer contract verification.
     if os.environ.get("SPOT_V4_S8_DISCOVERY_OMIT_CSV") == "1":
         command.append("--omit-csv")
+    if os.environ.get("SPOT_V4_S8_DISCOVERY_COMPACT_JSON") == "1":
+        command.append("--compact-json")
 
     started_at = datetime.now(UTC)
     with log_path.open("w", encoding="utf-8") as log_handle:
