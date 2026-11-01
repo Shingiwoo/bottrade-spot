@@ -1,3 +1,9 @@
+# 2026-11-01 — HYBRID STRUCTURAL/FIBONACCI M20 SHADOW-ONLY SOURCE CANDIDATE
+
+**STATUS: SOURCE-ONLY / NOT_DEPLOYED / NOT_PROMOTED.** Existing M20 now accepts an optional, exact-generation `fib15m_shadow` evidence annotation for causal 300 closed 15M-candle low→high BOS swings. It checks source/timestamp chronology, tick-floor, BUY/SELL 0.1% fee NET≥1% at decision-time reference, and combines mature, time-bounded S/R with Fib levels 0.382–2.618. It will not jump a known mature resistance barrier with an unconfirmed extension, nor regard two lines in the same resistance zone as independent TP1/TP2; research TP2 spacing is at least 1% or 3 ticks. The preview reports required M22 recheck and maximum economic fill price. **It does not change target_plan, M21 READY, M22 PAPER, exit 60/20/20, runner V2, or add a new veto.** `FIB_PROJECTION` retains its separate type and must not be mislabelled `STRUCTURAL`. No M10 producer evidence schema for the new optional packet has been promoted, so deployment has no automatic Fibonacci target authority. Native CHoCH/BOS provenance validation, M22 full-cohort counterfactual and forward holdout remain acceptance gates. Current structural P5-A targets remain sole production owners.
+
+---
+
 # 2026-10-31 P5-B RUNNER V2 CURRENT CORE SUPERSESSION
 
 The existing Target/Exit allocation remains `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60%, TP2 realizes 20%, and the remaining 20% becomes Runner. Runner activates only after TP2; TP3+ remain structural objectives and do not sell Runner.
