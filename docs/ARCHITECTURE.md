@@ -1,3 +1,9 @@
+## 1 November 2026 — Web S4 VPS disk/memory/OOM audit and read-only monitor
+
+Audit baseline: root disk 93% used (359 GiB/387 GiB, 29 GiB free), inode utilization 11%, host memory 8.8 GiB available, Web ~457 MiB current/~489 MiB peak with no Web OOM. Four historical cgroup OOM kills on 28–31 Oct were in the restricted 128 MiB CoinGecko/USDT.D egress service, NOT Web. Important owner-scoped data: canonical BS 84 GiB, discovery 47 GiB, research 29 GiB, root P012B archive 21 GiB; no deletion or cgroup-limit changes. Source-controlled S4 read-only root-statvfs/cgroup journal-only probe and 15m systemd timer, with conservative operational rollout and limitations: docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md.
+
+---
+
 ## 1 November 2026 — Web S3 canonical transient frontend (deployed)
 
 **M37 UI only:** bounded frontend refresh for `/api/v3/live-root` and observational Market Movers. S3 adds single-flight canonical refresh, 8s per-attempt timeout and 3 bounded retries, 5s outage-recovery polling, explicit `UPDATING` last-completed source age/status with disabled bulk-copy controls, plus fail-closed `UNAVAILABLE` clearing and 10s mover-error backoff. It enforces the existing S1 `UPDATING` 600-second valid-cache read model and no decision/execution authority. Backend, M21 READY, PAPER, Telegram, Binance and LIVE are unaffected. PR #1853 merged and exact-source immutable Web release `web-s3-ui-recovery-a8af9d16-20261101` deployed; scoped tests 100 PASS / 4 historical-only exclusions, local/public API and Web asset-parity canary PASS; 24/24 read-only natural-cycle samples for both endpoints observed `UPDATING` -> `FRESH` with authority NONE and no API errors. Deployment and rollback evidence: `docs/operations/WEB_S3_CANONICAL_TRANSIENT_FRONTEND_20261101.md`. No permanent elimination of genuine 503 when data are invalid is claimed.
