@@ -1,3 +1,9 @@
+## 1 November 2026 — S8 lossless discovery archive staging
+
+Opt-in S8 archival script implements gzip/tar, SHA256 manifest and complete byte-level restore verification, protects latest 24 runs and minimum 7-day age, and never modifies/deletes raw source. Only runs as source-owner and only archives to a different mounted device. The VPS has no independent data mount: /mnt/spot/backup is the same /dev/sda1 as canonical S8, so production returns NO_GO_DESTINATION_NOT_INDEPENDENT. No retainer, archive-aware reader or automatic deletion deployed. Status and restore prerequisites: docs/operations/S8_DISCOVERY_LOSSLESS_ARCHIVE_GATE_20261101.md.
+
+---
+
 ## 1 November 2026 — Discovery daily growth diagnosis
 
 S8 discovery produces roughly 73–82 uncompressed result directories/day (observed 8.3–9.9 GiB/day); biggest file families are incremental JSONL and scanner/gainer JSON+CSV. Sampled gzip level 1 yields only 11–14% of raw size on the six largest files, but **no compression or removal is approved yet** because legacy housekeeping is disabled and targets only old discovery, research retention compresses other logs, and historical readers consume raw files by path. See docs/operations/S5_DISCOVERY_GROWTH_ROOT_CAUSE_20261101.md; verified independent archive and restore plus consumer migration are required before S8 retention can reclaim disk. No BS/PAPER/READY/Telegram/trading changes were made.
