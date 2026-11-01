@@ -104,7 +104,7 @@ def test_wrong_fraction_policy_fee_or_unknown_mode_fail_closed():
     import copy
     invalid = []
     a=copy.deepcopy(good);a["paper_position_accounting"]["legs"][0]["fraction_of_original"] = .6;invalid.append(a)
-    a=copy.deepcopy(good);a["paper_position_accounting"]["legs"][1]["role"] = "RESIDUAL_CLOSE";invalid.append(a)
+    a=copy.deepcopy(good);a["paper_position_accounting"]["legs"][1]["role"] = "RUNNER";invalid.append(a)
     a=copy.deepcopy(good);a["paper_position_accounting"]["exit_policy_id"]="STANDARD_60_20_20_REFERENCE_V1";invalid.append(a)
     a=copy.deepcopy(good);a["paper_position_accounting"]["exit_policy_id"]="ARBITRARY_50_50";a["exit_profile"]="ARBITRARY_50_50";invalid.append(a)
     a=copy.deepcopy(good);a["paper_position_accounting"]["market_buy_fee_rate"]=0;invalid.append(a)
