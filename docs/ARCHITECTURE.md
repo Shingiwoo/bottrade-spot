@@ -1,6 +1,6 @@
 ## 1 November 2026 — Disposable scratch automatic cleanup
 
-A daily restricted housekeeping unit can delete only /mnt/spot/ext/tmp entries inactive for 14 days. Strict checks protect Git worktrees, open process files, mounts, symlinks, hardlinks and recently changed contents; 1GiB/500-item per-run cap. This does not delete trading evidence, canonical BS discovery, retained backups or immutable releases. There are no discovery runs older than the requested two-month cutoff of 1 September 2026. Disk pressure from 8–10GiB/day S8 output remains unsolved. Operator evidence and rollback: docs/operations/SAFE_SCRATCH_RETENTION_AUTOMATION_20261101.md.
+A daily restricted housekeeping unit now deletes only /mnt/spot/ext/tmp entries inactive for 14 days. Strict checks protect Git worktrees, open process files, mounts, symlinks, hardlinks and recently changed contents; 1GiB/500-item per-run cap. Production two-pass acceptance reclaimed ~522MB across 547 scratch entries; zero failures, zero eligible on subsequent dry-run, next scheduled trigger 2026-11-02 03:43:57 CET. This does not delete trading evidence, canonical BS discovery, retained backups or immutable releases. There are no discovery runs older than the requested two-month cutoff of 1 September 2026. Disk pressure from 8–10GiB/day S8 output remains unsolved. Operator evidence and rollback: docs/operations/SAFE_SCRATCH_RETENTION_AUTOMATION_20261101.md.
 
 ---
 
