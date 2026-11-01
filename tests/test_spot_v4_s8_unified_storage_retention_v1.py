@@ -107,3 +107,70 @@ def test_archive_expiry_never_below_60_days(tmp_path):
     result = mod.expire_s8_archives(backup_root=backup, execute=True, now=NOW, expire_seconds=60*24*3600)
     assert result["status"] == "PASS" and result["expired"]
     assert not archive.exists() and not manifest.exists()
+
+def _make_archive_for_pressure(tmp_path, run_name, *, source_age_days, monkeypatch):
+    backup = tmp_path / "backup"
+    arc = backup / mod.S8_DISCOVERY_ARCHIVE_REL
+    arc.mkdir(parents=True)
+    archive = arc / f"{run_name}.tar.gz"
+    member = tmp_path / "payload"
+    member.write_text("payload-" * 1000)
+    with tarfile.open(archive, "w:gz") as tf:
+        tf.add(member, arcname="payload")
+    manifest = arc / f"{run_name}.manifest.json"
+    manifest.write_text(json.dumps({
+        "verified_restore": True,
+        "archive_sha256": mod.sha256_file(archive),
+    }))
+    monkeypatch.setattr(
+        mod.shutil, "disk_usage",
+        lambda _path: type("Usage", (), {"total":1000, "used":600, "free":400})()
+    )
+    return backup, archive, manifest
+
+
+def test_pressure_mode_expires_verified_archive_older_than_7d(tmp_path, monkeypatch):
+    backup, archive, manifest = _make_archive_for_pressure(
+        tmp_path, "run_20270106T000000Z", source_age_days=8, monkeypatch=monkeypatch
+    )
+    now = mod._run_stamp("run_20270114T000000Z").timestamp()
+    os.utime(archive, (now-3600, now-3600)); os.utime(manifest, (now-3600, now-3600))
+    result = mod.expire_s8_archives(
+        backup_root=backup, execute=True, now=now,
+        expire_seconds=60*24*3600, pressure_min_age_seconds=7*24*3600,
+        target_free_ratio=0.50,
+    )
+    assert result["status"] == "PASS"
+    assert len(result["pressure_expired"]) == 1
+    assert result["pressure_expired"][0]["action"] == "PRESSURE_EXPIRY"
+    assert not archive.exists() and not manifest.exists()
+
+
+def test_pressure_mode_preserves_archive_younger_than_7d(tmp_path, monkeypatch):
+    backup, archive, manifest = _make_archive_for_pressure(
+        tmp_path, "run_20270109T000000Z", source_age_days=5, monkeypatch=monkeypatch
+    )
+    now = mod._run_stamp("run_20270114T000000Z").timestamp()
+    os.utime(archive, (now-3600, now-3600)); os.utime(manifest, (now-3600, now-3600))
+    result = mod.expire_s8_archives(
+        backup_root=backup, execute=True, now=now,
+        expire_seconds=60*24*3600, pressure_min_age_seconds=7*24*3600,
+        target_free_ratio=0.50,
+    )
+    assert result["status"] == "PASS"
+    assert result["pressure_expired"] == []
+    assert archive.exists() and manifest.exists()
+
+
+def test_pressure_minimum_cannot_be_shorter_than_7d(tmp_path):
+    backup = tmp_path / "backup"
+    (backup / mod.S8_DISCOVERY_ARCHIVE_REL).mkdir(parents=True)
+    try:
+        mod.expire_s8_archives(
+            backup_root=backup, execute=False,
+            pressure_min_age_seconds=6*24*3600,
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("pressure archive retention below 7 days accepted")

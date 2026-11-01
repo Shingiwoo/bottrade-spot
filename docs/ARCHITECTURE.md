@@ -1,6 +1,6 @@
 ## 1 November 2026 — Unified existing storage housekeeping / 50% free target
 
-Retired unused legacy/projects and P012B restore-test duplicates reclaimed 111,995,056,128 bytes (~104.3GiB) in this session, moving root to about 65% used / 138G free. Existing spot-v4-storage-housekeeping.timer is restored as the sole scheduler: S8 raw runs stay hot >=24h, then deterministic gzip/tar + per-file SHA256 round-trip archive under existing evidence storage; max 96 runs/16GiB source per cycle, verified archive expiry >=60d, 50% free target receipt. No new storage service/timer and no trading authority change. Details: docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
+Retired unused legacy/projects and P012B restore-test duplicates reclaimed 111,995,056,128 bytes (~104.3GiB) in this session, moving root to about 65% used / 138G free. Existing spot-v4-storage-housekeeping.timer is restored as the sole scheduler: S8 raw runs stay hot >=24h, then deterministic gzip/tar + per-file SHA256 round-trip archive under existing evidence storage; max 96 runs/16GiB source per cycle, normal verified archive expiry >=60d plus >=7d verified pressure expiry while free space is below 50%, with 50% free target receipt. No new storage service/timer and no trading authority change. Details: docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
 
 ---
 

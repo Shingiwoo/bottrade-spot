@@ -1,6 +1,6 @@
 ## Storage housekeeping status — 1 November 2026
 
-Storage ownership is consolidated back to the existing spot-v4-storage-housekeeping.timer; no new scheduler is introduced. Unused legacy/project data retirement reclaimed about 104.3GiB in the current session. Canonical S8 historical runs older than 24h are losslessly gzip/tar archived with per-file SHA256 round-trip verification, max 96 runs/16GiB source per cycle, archive expiry >=60d, and an explicit 50% root free-space target. Trading/READY/PAPER/Telegram/BE/LIVE authority is unchanged. See docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
+Storage ownership is consolidated back to the existing spot-v4-storage-housekeeping.timer; no new scheduler is introduced. Unused legacy/project data retirement reclaimed about 104.3GiB in the current session. Canonical S8 historical runs older than 24h are losslessly gzip/tar archived with per-file SHA256 round-trip verification, max 96 runs/16GiB source per cycle, normal archive expiry >=60d plus a verified >=7d pressure-expiry guard whenever root free space is below 50%, with an explicit 50% target. Trading/READY/PAPER/Telegram/BE/LIVE authority is unchanged. See docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
 
 ---
 

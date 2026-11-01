@@ -37,8 +37,9 @@ Policy:
 - compute SHA256 for every source member, create deterministic tar.gz, stream-read archive, verify every restored member byte count + SHA256, re-hash unchanged source, then and only then remove raw run directory;
 - archive manifest records per-file SHA256, source allocated bytes, archive SHA256 and verified_restore=true;
 - existing archive/source collision fails closed; no overwrite;
-- compressed archive expiry minimum 60 days and only when manifest says verified restore and current archive SHA256 still matches;
-- 50% free-space target is reported in every retention JSON receipt. The target does not bypass validation or delete primary data directly.
+- normal compressed archive expiry minimum 60 days and only when manifest says verified restore and current archive SHA256 still matches;
+- pressure guard: while filesystem free ratio is below 50%, verified archives whose original run timestamp is >=7 days old are eligible for oldest-first pressure expiry after the same SHA/manifest validation; archives younger than 7 days are never pressure-deleted;
+- 50% free-space target and before/after ratio are reported in every retention JSON receipt. Pressure expiry stops being eligible once the target is reached; it never deletes raw/hot runs or unverified archives.
 
 Production dry-run before merge: initial 24-run safety cap selected 3.085GiB source with no mutation; final catch-up cap selected 96 runs / 9.702GiB source, PASS and still dry-run only. Current 50% target is about 193.4GiB free; after large unused-data cleanup about 138GiB remained, with measured shortfall about 56.0GiB before compression.
 
@@ -61,3 +62,7 @@ Before rollout retain exact old root wrapper and retention script copies. To rol
 - temporary parallel storage timers disabled; existing housekeeping timer active/waiting;
 - one controlled full housekeeping execution succeeds; Web/BS remain healthy;
 - Git documentation updated.
+
+
+## 50% free-space pressure guard addendum
+Normal retention remains 60 days when capacity permits. A hard operational target of >=50% free space requires a bounded pressure path because 60 days of compressed 8–10GiB/day S8 history would eventually fill the filesystem again. Under pressure only, already verified S8 archives whose source run is at least 7 days old may be removed. The source run has already survived the raw >=24h window, full tar/gzip round-trip verification and manifest SHA check. This preserves at least the most recent 24h raw plus 1–7d compressed history while capacity is constrained, which is substantially more history than the old keep-24-run policy. Thirteen focused tests cover normal expiry, pressure expiry, <7d preservation and invalid pressure ages.

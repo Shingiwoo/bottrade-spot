@@ -35,6 +35,7 @@ S8_DISCOVERY_ARCHIVE_REL = Path("s8_discovery_runs")
 S8_RUN_PATTERN = re.compile(r"^run_(\d{8}T\d{6}Z)$")
 S8_HOT_AGE_SECONDS = 24 * 60 * 60
 S8_ARCHIVE_EXPIRE_SECONDS = 60 * 24 * 60 * 60
+S8_PRESSURE_ARCHIVE_MIN_AGE_SECONDS = 7 * 24 * 60 * 60
 S8_MAX_RUNS_PER_CYCLE = 96
 S8_MAX_SOURCE_BYTES_PER_CYCLE = 16 * 1024 * 1024 * 1024
 TARGET_FREE_RATIO = 0.50
@@ -522,30 +523,68 @@ def archive_s8_discovery_runs(
 def expire_s8_archives(
     *, backup_root: Path, execute: bool, now: float | None = None,
     expire_seconds: int = S8_ARCHIVE_EXPIRE_SECONDS,
+    target_free_ratio: float = TARGET_FREE_RATIO,
+    pressure_min_age_seconds: int = S8_PRESSURE_ARCHIVE_MIN_AGE_SECONDS,
 ) -> dict[str, Any]:
     current = time.time() if now is None else now
     root = backup_root / S8_DISCOVERY_ARCHIVE_REL
-    result = {"archive_root": str(root), "execute": bool(execute), "expire_seconds": int(expire_seconds),
-              "expired": [], "errors": []}
+    result = {
+        "archive_root": str(root), "execute": bool(execute),
+        "expire_seconds": int(expire_seconds),
+        "target_free_ratio": float(target_free_ratio),
+        "pressure_min_age_seconds": int(pressure_min_age_seconds),
+        "expired": [], "pressure_expired": [], "errors": [],
+    }
     if expire_seconds < 60 * 24 * 60 * 60:
         raise ValueError("S8_ARCHIVE_EXPIRY_TOO_SHORT")
+    if pressure_min_age_seconds < 7 * 24 * 60 * 60:
+        raise ValueError("S8_PRESSURE_ARCHIVE_AGE_TOO_SHORT")
+    if not 0.10 <= target_free_ratio <= 0.90:
+        raise ValueError("TARGET_FREE_RATIO_INVALID")
     if not root.is_dir():
         result["status"] = "NO_ARCHIVE_ROOT"
         return result
+
+    usage = shutil.disk_usage(root)
+    free_ratio = usage.free / usage.total if usage.total else 0.0
+    result["free_ratio_before"] = free_ratio
+    result["pressure_mode_initial"] = free_ratio < target_free_ratio
+
     for archive in sorted(root.glob("run_*.tar.gz")):
         manifest = root / (archive.name.removesuffix(".tar.gz") + ".manifest.json")
-        if not manifest.is_file() or current - archive.stat().st_mtime < expire_seconds:
+        if not manifest.is_file():
+            continue
+        run_name = archive.name.removesuffix(".tar.gz")
+        try:
+            source_age = current - _run_stamp(run_name).timestamp()
+        except ValueError as exc:
+            result["errors"].append({"archive": archive.name, "error": type(exc).__name__})
+            continue
+        normal_expired = current - archive.stat().st_mtime >= expire_seconds
+        pressure_expired = free_ratio < target_free_ratio and source_age >= pressure_min_age_seconds
+        if not normal_expired and not pressure_expired:
             continue
         try:
             receipt = json.loads(manifest.read_text(encoding="utf-8"))
             if not receipt.get("verified_restore") or receipt.get("archive_sha256") != sha256_file(archive):
                 raise ValueError("ARCHIVE_MANIFEST_INVALID")
+            action = "NORMAL_EXPIRY" if normal_expired else "PRESSURE_EXPIRY"
+            archive_bytes = archive.stat().st_size
             if execute:
                 archive.unlink()
                 manifest.unlink()
-            result["expired"].append(archive.name)
+                usage = shutil.disk_usage(root)
+                free_ratio = usage.free / usage.total if usage.total else 0.0
+            row = {"archive": archive.name, "archive_bytes": archive_bytes, "action": action,
+                   "source_age_seconds": int(source_age)}
+            result["expired"].append(row)
+            if pressure_expired and not normal_expired:
+                result["pressure_expired"].append(row)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             result["errors"].append({"archive": archive.name, "error": type(exc).__name__})
+
+    result["free_ratio_after"] = free_ratio
+    result["target_reached"] = free_ratio >= target_free_ratio
     result["status"] = "PASS" if not result["errors"] else "PARTIAL_FAIL_CLOSED"
     return result
 
