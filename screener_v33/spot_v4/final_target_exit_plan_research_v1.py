@@ -422,9 +422,22 @@ def _hybrid_target_preview(*, entry: float, invalid: float, tick_size: float,
     max_fill = first["price"] * (1 - MARKET_SELL_TAKER_FEE_RATE) / (
         1 + MARKET_BUY_TAKER_FEE_RATE + MIN_NET_TP1_RETURN_PCT / 100
     )
+    # Existing structural paths remain the primary research baseline.
+    # A structural/structural re-ranking is NOT a Fibonacci enhancement and
+    # can cut off strong winners by activating Runner after an early TP2.
+    # This is a non-authoritative research discriminator, never an LL veto.
+    fib_additive = (
+        first.get("kind") == "FIB_PROJECTION"
+        or second.get("kind") == "FIB_PROJECTION"
+    )
     return {**out, "status": "SHADOW_CANDIDATE",
             "reason": "NATIVE_BOS_AND_M22_EXECUTION_REPLAY_PENDING",
             "targets": [{**first, "level": 1}, {**second, "level": 2}],
+            "research_comparison_policy": (
+                "COMPARE_FIB_ADDITIVE_WITH_STRUCTURAL_BASELINE"
+                if fib_additive else "PRESERVE_CANONICAL_STRUCTURAL_PATH"
+            ),
+            "shadow_switch_research_candidate": fib_additive,
             "fib_position_ratio": round((entry - low) / (high - low), 6),
             "max_tp1_economic_fill_price": round(max_fill, 12),
             "tp1_fill_headroom_pct": round((max_fill / entry - 1) * 100, 6)}
