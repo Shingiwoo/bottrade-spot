@@ -4,6 +4,13 @@
 
 ---
 
+## 2026-11-01 — M10 causal 300×15M shadow evidence adapter (not deployed)
+
+Existing M10 now offers a pure offline research helper: `build_m10_fib15m_shadow_evidence`. A research caller must provide 300 contiguous, closed 15M candles as-of. The helper reuses actual SMC confirmed pivots and bullish CHoCH→BOS events, with prior LOW/HIGH confirmations and no later bearish retirement. M10 production still requests 120 15M candles; no extra Binance fetch or service is introduced.
+
+M20 consumes an optional Fib shadow preview only on exact OID/GID/symbol/market-context match, verified evidence identity, and decision-time causal cutoff. It does not modify M20 canonical structural target_plan, M21 READY, M22 PAPER, Runner V2, or impose a new veto. Integration with a promoted generation producer and HTF S/R remains pending; full M22 replay/holdout is still required before promotion.
+
+---
 # 2026-10-31 P5-B RUNNER V2 CURRENT CORE SUPERSESSION
 
 The existing Target/Exit allocation remains `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60%, TP2 realizes 20%, and the remaining 20% becomes Runner. Runner activates only after TP2; TP3+ remain structural objectives and do not sell Runner.
