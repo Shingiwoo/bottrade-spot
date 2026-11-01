@@ -629,6 +629,9 @@ def test_hybrid_research_annotation_does_not_change_m20_plan():
        high_at="2026-09-20T00:00:00Z",
        bos_at="2026-09-21T00:00:00Z",
        market_data_as_of=QUALIFIED_AT)
+    p.update(model="SPOT_V4_M10_FIB15M_SHADOW_EVIDENCE_V1",
+       status="AVAILABLE", opportunity_id="UO-1", generation_id="UG-1",
+       symbol="TESTUSDT", market_context_id=None,market_data_as_of=QUALIFIED_AT)
     evidence={"model":EVIDENCE_MODEL,"contexts":[{
        "opportunity_id":"UO-1","generation_id":"UG-1",
        "causal_identity_verified":True,"evidence_as_of":QUALIFIED_AT,
@@ -639,4 +642,26 @@ def test_hybrid_research_annotation_does_not_change_m20_plan():
     assert test["target_exit_status"]==ref["target_exit_status"]
     assert test["research_annotations"]["hybrid_target_preview"]["decision_authority"]=="NONE"
     assert test["ready_mutation"] is False
+
+
+
+def test_fib_m20_shadows_fail_closed_on_identity_and_future_cutoff():
+    baseline=_build()["contexts"][0]
+    p=_hybrid_fixture()
+    p["swing"].update(low_at="2026-09-19T00:00:00Z",
+       high_at="2026-09-20T00:00:00Z",bos_at="2026-09-21T00:00:00Z",
+       market_data_as_of=QUALIFIED_AT)
+    p.update(model="SPOT_V4_M10_FIB15M_SHADOW_EVIDENCE_V1",
+       status="AVAILABLE",opportunity_id="UO-1",generation_id="UG-WRONG",
+       symbol="TESTUSDT",market_context_id=None,market_data_as_of=QUALIFIED_AT)
+    e={"model":EVIDENCE_MODEL,"contexts":[{
+       "opportunity_id":"UO-1","generation_id":"UG-1",
+       "causal_identity_verified":True,"evidence_as_of":QUALIFIED_AT,
+       "fib15m_shadow":p}]}
+    fail=_build(target_exit_evidence_state=e)["contexts"][0]
+    assert fail["target_plan"] == baseline["target_plan"]
+    assert "hybrid_target_preview" not in fail["research_annotations"]
+    p["generation_id"]="UG-1"
+    p["market_data_as_of"]="2026-09-22T10:00:01Z"
+    assert "hybrid_target_preview" not in _build(target_exit_evidence_state=e)["contexts"][0]["research_annotations"]
 
