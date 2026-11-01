@@ -1,3 +1,9 @@
+## 1 November 2026 — S8 derived CSV exact-regeneration cleanup
+
+Dedicated S8-owner cleanup for two redundant screener/gainer CSV exports requires verified run completion, age >=24h, protection of latest 24 runs, no hardlink/symlink, and SHA256-byte-identical regeneration from retained JSON using immutable scanner flatten_for_csv. Limit <=12 CSV and 256MiB per pass, without modifying JSON, JSONL, BS ledger, READY, PAPER, Telegram, BE, LIVE or runtime code. Source and operational acceptance: docs/operations/S8_DERIVED_CSV_EXACT_RETENTION_ACCEPTANCE_20261101.md. This is narrow derived-artifact cleanup, NOT broad historical S8 retention or independent backup.
+
+---
+
 ## 1 November 2026 — Disposable scratch automatic cleanup
 
 A daily restricted housekeeping unit now deletes only /mnt/spot/ext/tmp entries inactive for 14 days. Strict checks protect Git worktrees, open process files, mounts, symlinks, hardlinks and recently changed contents; 1GiB/500-item per-run cap. Production two-pass acceptance reclaimed ~522MB across 547 scratch entries; zero failures, zero eligible on subsequent dry-run, next scheduled trigger 2026-11-02 03:43:57 CET. This does not delete trading evidence, canonical BS discovery, retained backups or immutable releases. There are no discovery runs older than the requested two-month cutoff of 1 September 2026. Disk pressure from 8–10GiB/day S8 output remains unsolved. Operator evidence and rollback: docs/operations/SAFE_SCRATCH_RETENTION_AUTOMATION_20261101.md.

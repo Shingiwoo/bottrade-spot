@@ -1,0 +1,12 @@
+[Unit]
+Description=S8 exact reconstruction cleanup of redundant CSV every 15 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60s
+AccuracySec=1min
+Unit=spot-v4-s8-derived-csv-cleanup.service
+
+[Install]
+WantedBy=timers.target
