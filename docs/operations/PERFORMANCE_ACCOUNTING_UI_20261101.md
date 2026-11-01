@@ -1,6 +1,21 @@
+## Production closeout — 1 November 2026
+
+**Status: `DEPLOYED_CONTROLLED_CANARY_PASS_AUTHENTICATED_UI_UNTESTED`.**
+PR #1849 sudah merged pada exact main `4e9a3a307a701360de239f6f4ba7b0c8900e2b82`. Release immutable Web yang aktif kini `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-performance-accounting-ui-4e9a3a30-20261101`. Ini memperbaiki masalah awal: frontend `/performance` sebelumnya tidak menghubungkan API accounting sama sekali.
+
+- **Change set aplikasi:** `spot_v4_web/static/performance.html` dan file baru `spot_v4_web/static/performance.accounting.js`; sumber backend serta seluruh existing source lain byte-identical dengan release sebelumnya. `app.py`, `web_access.py`, `performance_accounting.py`, M22 producer, M21, Telegram, BE, dan LIVE tidak diubah.
+- **Source sha256 UI:** HTML `ba8053957b88f3635526df896dc25637e1a5913d1de763203df357ed4eced7d1`; JS `551c7dc8ae6179dd6b4129c93c8449891fec3d7d245b4fb71765512e7a7886e5`. Release juga memuat `FILES.sha256` yang dibangun ulang dan `WEB_UI_PATCH_PROVENANCE.json`. Source files lama lainnya sudah diperiksa parity.
+- **Regression:** S1A allocator 4/4, UI kontrak 3/3; JS `node --check` PASS; total 7/7 tests target PASS. Ini tidak merepresentasikan full browser acceptance.
+- **Pre-cutover:** `/health=FRESH` dua kali berturut-turut. Web saja direstart melalui `fresh-rotation-web.service` dengan S2 graceful bound 45 detik tetap ada; PID lama `2605111` → baru `2638188`. Post `/health=FRESH`; `/performance` HTTP200 (login interstitial bagi unauthenticated); private accounting API, new JS, old JS tanpa login sama-sama HTTP401. Session auth boundary tidak dilonggarkan.
+- **Receipt:** `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-performance-accounting-ui-4e9a3a30-20261101.json`.
+- **Rollback:** ubah hanya symlink `presentation/current` kembali ke `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-paper-accounting-alloc-bb52090e-20261101` secara atomik, restart Web saja, dan verifikasi `/health` serta proteksi 401. Jangan ubah M22/READY/Telegram/BE/LIVE.
+- **Belum diverifikasi:** browser desktop/mobile dengan login valid dan HTTP200 dari endpoint `/api/v2/performance/accounting` menggunakan cookie sesi pengguna; M37 omission pasca-deploy belum diukur ulang. Karena itu statusnya **deployed + canary pass**, bukan full authenticated UI acceptance PASS. Tidak ada profit aktual untuk 50/50 atau 60/40 hingga producer M22 benar-benar mengeluarkan policy tersebut.
+
+---
+
 # Web Performance · M22 PAPER Accounting UI — 1 November 2026
 
-**Status:** patch UI pada branch `fix/performance-accounting-ui-20261101` (belum diklaim aktif di VPS sampai cutover dan acceptance terverifikasi).
+**Status implementasi:** patch sudah di-merge dan Web production sudah diperbarui. Rincian dan batas acceptance ada pada closeout di atas.
 
 ## Diagnosis
 PR #1846 menambahkan reader `spot_v4_web/performance_accounting.py` dan regression. PR #1847 memverifikasi deploy reader saja. Receipt VPS `presentation/deployments/web-paper-accounting-alloc-bb52090e-20261101.json` menyatakan `frontend_ui_changes=NO` dan `authenticated_data_json=NOT_TESTED`. Karena `/performance` sebelumnya tidak pernah memanggil `/api/v2/performance/accounting`, pengguna tetap melihat UI R3 lama. Bukan masalah browser cache yang dibuktikan.
@@ -26,4 +41,4 @@ PR #1846 menambahkan reader `spot_v4_web/performance_accounting.py` dan regressi
 5. Uji HTTP200 API dengan *sesi valid* untuk day/week/month dan lane, termasuk zero-ledger, partial, invalid-ledger, 50/50/60/40 kosong serta browser desktop/mobile. Pastikan source freshness dan M37 omission guard 0.
 6. Simpan receipt; update Git docs dengan exact release, SHA, hashes, rollback dan result. Jika gagal, rollback dan nyatakan belum deployed.
 
-**Sampai seluruh gate PASS, patch Git ini belum mengubah halaman produksi.**
+**Catatan:** gate authenticated UI/browser pada checklist ini belum terverifikasi; deployment telah dilakukan dengan canary server, bukan klaim e2e UI penuh.
