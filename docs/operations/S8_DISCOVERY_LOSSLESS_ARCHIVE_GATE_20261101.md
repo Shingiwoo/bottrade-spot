@@ -39,3 +39,13 @@ No actual archive run was authorized on production at document creation; above i
 
 ## Failure handling and rollback
 Standalone opt-in module; do not run --execute without external mount. An error never removes or overwrites raw source. Partial staging files only within target can be cleaned; completed archive/manifest artifacts are never auto-deleted. Rollback simply stops invocation and removes standalone archiver from /usr/local/libexec after confirming it is unused. No service restart or systemd alteration required.
+
+## Production standalone installation and NO-GO confirmation
+- PR #1859 merged Git main at SHA 111d7bfb0dd6daeff51de7108d63f7dc8449b6bf.
+- Exact reviewed script installed under /usr/local/libexec/spot-v4-s8-discovery-archive-v1.py as root:root mode 0555, bytewise identical to merged source. NO systemd timer or service activation; script is manual and inert between invocations.
+- Production fixture tests re-run: **7/7 PASS**, cross-session S5 metadata tests **5/5 PASS**, 12 total focused tests.
+- CLI as root with --execute: exit4, NO_GO_EXECUTION_OWNER; no source/archive changes.
+- CLI as spotv4bs with --destination /mnt/spot/backup: exit4, NO_GO_DESTINATION_NOT_INDEPENDENT, archive_created=false, source_deleted=false. This is a valid, required safety gate.
+- BS PID and Web PID unchanged by installation; Web continued active (PID 2653398), no restart, S8 producer continued natural generation.
+- Disk on 1 November at VPS 10:22 CET: **94%** root use, ~27GB available (previous 93%/~28GB). Monitoring alone does not reclaim storage. Source archiving was NOT run because destination was not independent. No original run files were modified or deleted.
+- Next execution prerequisite is external block volume/off-host mounted storage, correctly owned, and isolated archive restore plus consumer migration. No cloud-provider volume was provisioned or mounted in this session, and none can be assumed to exist based on /mnt naming.
