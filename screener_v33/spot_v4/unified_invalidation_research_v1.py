@@ -856,6 +856,88 @@ def _support_resistance_geometry(
     }
 
 
+
+# Opt-in, offline M10 Fibonacci research adapter; no extra production klines.
+M10_FIB_SHADOW_MODEL = "SPOT_V4_M10_FIB15M_SHADOW_EVIDENCE_V1"
+
+
+def build_m10_fib15m_shadow_evidence(
+    *, frame15: Any, as_of: Any, opportunity_id: str,
+    generation_id: str, symbol: str, market_context_id: str | None = None,
+) -> dict[str, Any]:
+    """Confirm bullish CHoCH -> BOS on 300 closed 15m bars, with pivot chronology."""
+    at = _parse_dt(as_of)
+    base = {
+        "model": M10_FIB_SHADOW_MODEL, "status": "UNAVAILABLE",
+        "opportunity_id": opportunity_id, "generation_id": generation_id,
+        "symbol": symbol, "market_context_id": market_context_id,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "ready_mutation": False, "production_target_mutation": False,
+    }
+    def wait(reason: str) -> dict[str, Any]:
+        return {**base, "reason": reason}
+    if at is None or not opportunity_id or not generation_id or not symbol:
+        return wait("IDENTITY_OR_CUTOFF_MISSING")
+    if frame15 is None or getattr(frame15, "empty", True) or len(frame15) < 300:
+        return wait("INSUFFICIENT_300_CLOSED_15M")
+    if "close_time" not in frame15.columns:
+        return wait("CLOSE_TIME_MISSING")
+    frame = frame15.tail(300).copy().reset_index(drop=True)
+    times = [_parse_dt(t) for t in frame["close_time"]]
+    if any(t is None or t > at for t in times):
+        return wait("FUTURE_OR_INVALID_15M_BAR")
+    if any((b - a).total_seconds() != 900 for a, b in zip(times, times[1:])):
+        return wait("NONCONTIGUOUS_15M_BARS")
+    from screener_v33.smc import confirmed_pivots
+    events = structure_events(frame, left=3, right=2)
+    if (events.get("fresh_bullish_choch_then_bos") is not True
+            or events.get("bias") != "BULLISH"):
+        return wait("NO_ACTIVE_BULLISH_CHOCH_BOS")
+    choch = events.get("bullish_choch")
+    bos = events.get("bullish_bos_after_choch")
+    if not isinstance(choch, Mapping) or not isinstance(bos, Mapping):
+        return wait("MISSING_CHOCH_BOS_EVENTS")
+    if not (choch.get("direction") == bos.get("direction") == "BULLISH"
+            and choch.get("kind") == "CHOCH" and bos.get("kind") == "BOS"
+            and int(choch["event_index"]) < int(bos["event_index"])):
+        return wait("INVALID_CHOCH_BOS_SEQUENCE")
+    highs, lows = confirmed_pivots(frame, left=3, right=2)
+    high = next((h for h in highs if h.index == bos["pivot_index"]
+                 and h.confirmed_index < bos["event_index"]), None)
+    if high is None:
+        return wait("BROKEN_HIGH_NOT_CONFIRMED")
+    low = next((l for l in reversed(lows) if l.index < high.index
+                and l.confirmed_index < bos["event_index"]
+                and l.price < high.price), None)
+    if low is None:
+        return wait("PRE_BOS_LOW_NOT_CONFIRMED")
+    low_at, high_at = _parse_dt(low.time), _parse_dt(high.time)
+    lc, hc = _parse_dt(low.confirmed_at), _parse_dt(high.confirmed_at)
+    ba, ca = _parse_dt(bos.get("event_at")), _parse_dt(choch.get("event_at"))
+    if None in (low_at, high_at, lc, hc, ba, ca):
+        return wait("PIVOT_EVENT_TIMESTAMPS_MISSING")
+    if not (low_at < high_at <= hc < ba <= times[-1] <= at
+            and lc < ba and ca < ba):
+        return wait("PIVOT_BOS_CHRONOLOGY_INVALID")
+    return {
+        **base, "status": "AVAILABLE",
+        "market_data_as_of": _iso(times[-1]),
+        "resistance_zones": [],  # Actual point-in-time S/R must be bound separately.
+        "swing": {
+            "source_model": "M10_CONFIRMED_SMC_SWING", "timeframe": "15m",
+            "bos_confirmed": True, "causal_boundary_verified": True,
+            "closed_15m_candle_count": 300,
+            "low": low.price, "high": high.price,
+            "low_at": _iso(low_at), "high_at": _iso(high_at),
+            "low_confirmed_at": _iso(lc), "high_confirmed_at": _iso(hc),
+            "choch_at": _iso(ca), "bos_at": _iso(ba),
+            "market_data_as_of": _iso(times[-1]),
+            "bos_pivot_index": high.index,
+            "bos_event_index": int(bos["event_index"]),
+        },
+    }
+
+
 def _risk_pct(reference: float | None, anchor: float | None) -> float | None:
     if reference in (None, 0) or anchor is None:
         return None
