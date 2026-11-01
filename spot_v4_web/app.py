@@ -31,6 +31,7 @@ from .cr_data_freshness_v1 import project_quality
 from .adapter import Unavailable, snapshot, _canonical_snapshot_paths
 from .last_completed_cache import load_completed_snapshot, save_completed_snapshot
 from .performance_daily import MODEL as DAILY_PERFORMANCE_MODEL, DailyDateError, validate_wib_date, build_daily_report
+from .performance_accounting import MODEL as PAPER_ACCOUNTING_MODEL, AccountingQueryError, build_accounting_report
 from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
@@ -1888,6 +1889,31 @@ def performance_daily_latest(date: str, page: int = 1, page_size: int = 25):
     except (Unavailable, KeyError, TypeError, ValueError, OverflowError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
         return _v2_unavailable_response(reason, DAILY_PERFORMANCE_MODEL)
+
+
+@app.get("/api/v2/performance/accounting")
+def performance_accounting_latest(
+    date: str, period: str = "day", lane: str = "all",
+    page: int = 1, page_size: int = 25,
+):
+    """Private PAPER normalized ledger cohort by fill WIB, read-only."""
+    try:
+        validate_wib_date(date)
+        if period not in {"day", "week", "month"} or lane not in {"all", "FAST", "MEDIUM", "SWING"}:
+            raise AccountingQueryError("INVALID_PERIOD_OR_LANE")
+    except (DailyDateError, AccountingQueryError) as exc:
+        return JSONResponse(status_code=422, content={
+            "model": PAPER_ACCOUNTING_MODEL,
+            "schema_version": "1.0.0",
+            "detail": str(exc),
+            "ui": {"status": "INVALID_REQUEST", "decision_authority": "NONE"},
+        })
+    try:
+        source = _snapshot_cached()
+        return build_accounting_report(source, date, period=period, lane=lane, page=page, page_size=page_size)
+    except (Unavailable, KeyError, TypeError, ValueError, OverflowError) as exc:
+        reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
+        return _v2_unavailable_response(reason, PAPER_ACCOUNTING_MODEL)
 
 
 @app.get("/api/v2/performance/evidence")
