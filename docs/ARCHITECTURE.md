@@ -1,3 +1,9 @@
+## 1 November 2026 — legacy discovery derived CSV reclaim
+
+New fixed-root legacy cleanup safely reclaims only byte-for-byte reconstructible screener/gainer CSV exports from >72h completed runs, protecting latest 24 runs and retaining primary JSON, JSONL and source ledger. Requires exact SHA256 reconstruction, no symlink/hardlink, root owner in a strictly scoped systemd sandbox and max 48 files/1GiB per pass; inactive blanket legacy housekeeping remains disabled. This is not broad run retention, nor an offsite backup. See docs/operations/LEGACY_DERIVED_CSV_STORAGE_RECLAIM_20261101.md.
+
+---
+
 ## 1 November 2026 — S8 compact flag forwarding correction
 
 In the first natural S8 native scan after opt-in, the scanner argv contained --omit-csv but did NOT contain --compact-json. The exact-merge source launcher omitted forwarding this flag; the original a6c0f75b deployment therefore only suppressed CSV, not JSON formatting. A scoped correction and exact Git blob pin plus runner-capture regression are in docs/operations/S8_COMPACT_FLAG_FORWARD_FIX_20261101.md. Corrected immutable exact-SHA release ea9bc7cc is now selected by the S8-only systemd unit (source parity PASS, 62 tests PASS), while its full natural native scanner cycle remains UNVERIFIED in the bounded session. Initial a6c0f75b canary was CSV-free but NOT compact JSON. No historical JSON/JSONL removed.
