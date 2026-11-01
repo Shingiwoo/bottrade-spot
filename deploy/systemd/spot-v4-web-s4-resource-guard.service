@@ -1,0 +1,27 @@
+[Unit]
+Description=M37 Web S4 read-only disk/cgroup resource audit
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=nobody
+Group=nogroup
+ExecStart=/usr/bin/python3 /usr/local/libexec/spot-v4-web-resource-guard-s4.py
+NoNewPrivileges=yes
+PrivateNetwork=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+TimeoutStartSec=20s
+MemoryMax=96M
+TasksMax=16
+SyslogIdentifier=spot-v4-web-s4-resource-guard
+StandardOutput=journal
+StandardError=journal

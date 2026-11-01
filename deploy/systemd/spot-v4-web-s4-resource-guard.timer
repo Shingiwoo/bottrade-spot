@@ -1,0 +1,13 @@
+[Unit]
+Description=M37 Web S4 read-only resource check (15-minute cadence)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=15min
+RandomizedDelaySec=30s
+AccuracySec=1min
+Persistent=true
+Unit=spot-v4-web-s4-resource-guard.service
+
+[Install]
+WantedBy=timers.target
