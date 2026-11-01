@@ -1,3 +1,17 @@
+## Production closeout — 1 November 2026
+
+**FINAL_STATUS: `PASS_PERFORMANCE_ALLOCATIONS_DEPLOYED_VERIFIED`.** Code dan dokumen awal [PR #1846](https://github.com/Shingiwoo/bottrade-spot/pull/1846) telah di-merge, source SHA `bb52090e37a642ae5236b654ee171a735bf853fa`. Status ini khusus **reader Performance PAPER**, bukan aktivasi policy trading M22.
+
+- **Satu file runtime** yang diganti: `spot_v4_web/performance_accounting.py`; exact Git blob `99b59eb860b7b823a451ce9d57306237747270d5`. `app.py`, `web_access.py`, `performance_daily.py`, HTML/CSS/JS dan semua producer tetap byte-identical dengan release sebelumnya.
+- Pre-cutover `/health` #1 dan #2 **FRESH** berturut-turut; immutable stage only one-file reviewed; restart **hanya** `fresh-rotation-web.service`. Post-cutover `/health=FRESH`. HTTP tanpa sesi ke API accounting, API daily lama, JS privat tetap `401`; CSS HTTP cocok dengan release Web; root UI tersedia; M37 `omitted_without_reason_count=0`.
+- **Release aktif:** `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-paper-accounting-alloc-bb52090e-20261101`.
+- **Rollback:** `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-paper-accounting-s1-962ee03e-20261101`.
+- **Receipt:** `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-paper-accounting-alloc-bb52090e-20261101.json` `status=PASS_PERFORMANCE_ALLOCATIONS_DEPLOYED_VERIFIED`, `pre_health=TWO_FRESH`, `post_health=FRESH`, `source_regressions=13_PASS`, `trading_mutation=NO`, `m22_producer_mutation=NO`.
+- **Uji regresi:** sembilan tests S1 + empat tests baru = **13/13 PASS** di VPS memakai source Git exact review; aturan 100%, 50/50, 60/40 dan 60/20/20 diverifikasi dengan fixture dan fail-closed pada fee/role/fraction/policy mismatch. Tidak ada klaim UI baru atau HTTP200 API dengan cookie sesi pengguna.
+- **Status kebijakan producer tetap:** hanya `FULL_TP1_V1` dan `STANDARD_60_20_20_REFERENCE_V1`; mode `TP1_TP2_50_50_V1` dan `TP1_TP2_60_40_V1` adalah **report-only future policy identifiers**. Saat mengubah strategi, perlu implementation dan acceptance M20/M21/M22 tersendiri. Tidak ada data profit 50/50/60/40 live dalam release ini. `/health` dapat kembali UPDATING pada siklus producer selanjutnya; tidak mengubah hasil cutover FRESH.
+
+---
+
 # Performance Accounting — profile TP1 100%, 50/50, 60/40 dan 60/20/Runner
 
 **Tanggal:** 1 November 2026. **Lingkup:** Web-only, read-only, M22 PAPER persisted accounting. Tidak mengubah strategi, M20/M21 READY, M22 PAPER producer, Telegram, BE/LIVE, maupun aturan pembukaan/penutupan order.
