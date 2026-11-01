@@ -1,3 +1,9 @@
+## 2026-11-01 — Production storage free-floor closeout
+- Existing unified housekeeping deployed at 274bfbf; exact runtime source parity PASS.
+- Removed verified unused legacy/project/restore-test data and executed sequential verified S8 archive catch-up; final root 196.686 GiB / 50.8424% free.
+- Canonical storage scheduler is again the single existing spot-v4-storage-housekeeping.timer; temporary parallel storage timers are inactive.
+- Final Web endpoints HTTP200, Web NRestarts0, BS timer active; no trading/READY/PAPER/Telegram/BE/LIVE authority change.
+
 ## 2026-11-01 — Storage owner consolidation and S8 auto-compression
 - Removed verified unused legacy discovery, retired Futures/Alpha/DEV/v3.3.35 data roots, and P012B restore_test duplicates while preserving P012B source snapshots; current-session df headroom +111,995,056,128 bytes.
 - Extended existing research retention with S8 >24h lossless gzip/tar archive, per-file SHA256 restore verification, normal >=60d archive expiry, verified >=7d pressure expiry while free <50%, bounded 96-run/16GiB catch-up and 50% free-space target reporting.

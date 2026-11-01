@@ -1,3 +1,9 @@
+## 1 November 2026 — Storage 50% free floor achieved in production
+
+Unified existing housekeeping is deployed and verified at Git SHA 274bfbf01601141a1d8c32f1578f2882fbe9eb98. Unused retired data reclaimed 111,995,056,128 bytes before S8 catch-up. Sequential verified S8 gzip/tar catch-up plus pressure expiry brought the 387G root filesystem to 196.686 GiB / 50.8424% free. Final observed storage ownership: only spot-v4-storage-housekeeping.timer active/waiting; temporary parallel storage timers inactive. Policy is hot raw >=24h, verified compressed history thereafter, normal expiry >=60d, and verified archive pressure expiry only for source-age >=7d while free <50%. Web/BS remained healthy and trading authority unchanged. Runtime receipt: docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
+
+---
+
 ## 1 November 2026 — Unified existing storage housekeeping / 50% free target
 
 Retired unused legacy/projects and P012B restore-test duplicates reclaimed 111,995,056,128 bytes (~104.3GiB) in this session, moving root to about 65% used / 138G free. Existing spot-v4-storage-housekeeping.timer is restored as the sole scheduler: S8 raw runs stay hot >=24h, then deterministic gzip/tar + per-file SHA256 round-trip archive under existing evidence storage; max 96 runs/16GiB source per cycle, normal verified archive expiry >=60d plus >=7d verified pressure expiry while free space is below 50%, with 50% free target receipt. No new storage service/timer and no trading authority change. Details: docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
