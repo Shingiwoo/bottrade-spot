@@ -1,6 +1,6 @@
 # Sesi 1 — verified completed snapshot recovery (draft)
 
-Status: SOURCE_PATCH_TESTED / NOT_DEPLOYED / FULL_RELEASE_GATE_PENDING. Do not merge or deploy before full regression tests.
+Status: HISTORICAL PRE-DEPLOY DRAFT (31 October 2026), superseded by `docs/operations/WEB_S1_LIVE_DEPLOY_ACCEPTANCE_20261101.md`. Production acceptance of the Web-only completed-snapshot cache, bounded retry and systemd private write exception was recorded on 1 November 2026. Do not use the old draft status as the current deployment state.
 
 The Web adapter `spot_v4_web/adapter.py` uses `_canonical_snapshot_paths()`. When `BS_PRESENTATION_S8_CANONICAL_READ_ONLY=READ_ONLY`, canonical Web reads the current S8 producer root `/var/lib/bottrade-spot-s8/bs/research`, not the legacy `RESEARCH` default. A manual Python invocation without the systemd service environment cannot establish a production root mismatch. This corrects the provisional interpretation in `WEB_503_CANONICAL_SOURCE_PROVENANCE_20261031.md`.
 
