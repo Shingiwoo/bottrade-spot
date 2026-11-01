@@ -39,3 +39,6 @@ Repeat after merge (read-only):
 6. Existing S4 monitor logs disk WARN >=90% and CRITICAL >=95% to journald, not external push. It is NOT a storage fix.
 
 FINAL: S5_METADATA_PASS__DELETE_NO_GO__INDEPENDENT_BACKUP_NO__RESTORE_NO__DATA_UNCHANGED__DISK_93PCT.
+
+## Follow-up: confirmed storage growth root cause
+Detailed run-by-file measurements, in-memory gzip ratios, legacy versus S8 retention coverage and archive-reader constraints are in S5_DISCOVERY_GROWTH_ROOT_CAUSE_20261101.md. The previous NO-GO for destructive deletion is unchanged. The storage risk remains urgent until a verified independent archive/restore and S8-specific bounded retention mechanism are deployed.

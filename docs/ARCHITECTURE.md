@@ -1,3 +1,9 @@
+## 1 November 2026 — Discovery daily growth diagnosis
+
+S8 discovery produces roughly 73–82 uncompressed result directories/day (observed 8.3–9.9 GiB/day); biggest file families are incremental JSONL and scanner/gainer JSON+CSV. Sampled gzip level 1 yields only 11–14% of raw size on the six largest files, but **no compression or removal is approved yet** because legacy housekeeping is disabled and targets only old discovery, research retention compresses other logs, and historical readers consume raw files by path. See docs/operations/S5_DISCOVERY_GROWTH_ROOT_CAUSE_20261101.md; verified independent archive and restore plus consumer migration are required before S8 retention can reclaim disk. No BS/PAPER/READY/Telegram/trading changes were made.
+
+---
+
 ## 1 November 2026 — S5 discovery retention NO-GO
 
 S8 canonical discovery (about 83GiB, active producer) and legacy discovery (about 47GiB, last Oct21) were audited non-destructively as spotv4bs. 780 plus 457 run directories; hypothetical keep24 and older-than-7-days scenario totals 70,571,954,176 bytes but DOES NOT authorize deletion. The legacy housekeeping timer is disabled and its wrapper has a destructive rm -rf of legacy runs. /mnt/spot/backup uses the same /dev/sda1 filesystem, and only scoped P012B recovery is evidenced; no verified independent backup/full restore of the discovery roots. S8 daily allocation has recently been 8–10GiB, disk 93%, capacity response urgent. New read-only S5 inventory always returns NO_GO_DELETION. No disk data/timers/services/trading authority were modified. Runbook: docs/operations/S5_DISCOVERY_DISK_RETENTION_NOGO_AUDIT_20261101.md.
