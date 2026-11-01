@@ -1,3 +1,9 @@
+## 1 November 2026 — Unified existing storage housekeeping / 50% free target
+
+Retired unused legacy/projects and P012B restore-test duplicates reclaimed 111,995,056,128 bytes (~104.3GiB) in this session, moving root to about 65% used / 138G free. Existing spot-v4-storage-housekeeping.timer is restored as the sole scheduler: S8 raw runs stay hot >=24h, then deterministic gzip/tar + per-file SHA256 round-trip archive under existing evidence storage; max 96 runs/16GiB source per cycle, verified archive expiry >=60d, 50% free target receipt. No new storage service/timer and no trading authority change. Details: docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
+
+---
+
 ## 1 November 2026 — Emergency disk reclaim of redundant code copies
 
 Safe owner-checked one-off reclaim removed 77 **clean merged** old Git worktrees (2,995,404,800 available bytes) plus 10 orphaned unreferenced immutable app releases (2,110,308,352 bytes), combined 5,105,713,152 bytes of verified additional df headroom. Initial root occupancy ~360G/387G; post-reclaim ~355G (~92% used). No canonical S8/raw JSONL, primary discovery, P012B backup, PAPER, Telegram or active release touched. The 47G legacy discovery now has an independently protected exact CSV-only reclaim policy PR #1869, resource headroom PR #1870 and an active ~15-minute timer; 98 derived CSV exports (1,239,388,160 allocated bytes) were positively verified and removed in bounded manual + systemd + first automatic timer acceptance. No blanket run deletion. Full owner/audit/recovery and remaining risks: docs/operations/STORAGE_EMERGENCY_RECLAIM_20261101.md.

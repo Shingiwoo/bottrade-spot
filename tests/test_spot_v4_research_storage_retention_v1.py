@@ -134,14 +134,16 @@ def test_open_stale_log_is_never_rotated():
         assert log.stat().st_size == 100
 
 
-def test_housekeeping_wrapper_keeps_discovery_retention_and_calls_research_retention():
+def test_housekeeping_wrapper_uses_single_owner_and_no_legacy_blind_delete():
     text = (ROOT / "deploy/spot_v4_storage_housekeeping_v2").read_text(
         encoding="utf-8"
     )
-    assert 'KEEP=24' in text
-    assert "rm -rf --one-file-system" in text
+    assert "/home/coin_screener_v4_0_0_rc1_1/discovery" not in text
+    assert "rm -rf --one-file-system" not in text
     assert "spot_v4_research_storage_retention_v1.py" in text
     assert '"$PY" "$RETENTION" --execute' in text
+    assert "spot-v4-s8-derived-csv-cleanup-v1.py" in text
+    assert "spot-v4-safe-scratch-retention-v1.py" in text
 
 
 def test_housekeeping_timer_has_deterministic_first_and_repeat_schedule():

@@ -1,3 +1,9 @@
+## Storage housekeeping status — 1 November 2026
+
+Storage ownership is consolidated back to the existing spot-v4-storage-housekeeping.timer; no new scheduler is introduced. Unused legacy/project data retirement reclaimed about 104.3GiB in the current session. Canonical S8 historical runs older than 24h are losslessly gzip/tar archived with per-file SHA256 round-trip verification, max 96 runs/16GiB source per cycle, archive expiry >=60d, and an explicit 50% root free-space target. Trading/READY/PAPER/Telegram/BE/LIVE authority is unchanged. See docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
+
+---
+
 # BOTTRADE-SPOT
 
 > **P7/S13 FINAL STATUS — 31 OCT 2026:** `CLOSED`. P7.5 production acceptance = `PASS_EXISTING_DEPLOY_VERIFIED` with 556/556 current release-gate tests; P7.6 is documentation-only closeout. See [P7.6 Final Closeout](docs/operations/P7_S13_P76_FINAL_DOCUMENTATION_CLOSEOUT_20261031.md). No P7.7 is implied; normal one-fix policy applies to new reproducible defects.

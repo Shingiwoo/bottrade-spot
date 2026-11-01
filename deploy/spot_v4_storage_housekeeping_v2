@@ -1,29 +1,24 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="/home/coin_screener_v4_0_0_rc1_1/discovery"
-KEEP=24
-if [[ -d "$ROOT" ]]; then
-  mapfile -t runs < <(
-    find "$ROOT" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' |
-      grep -E '^run_[0-9]{8}T[0-9]{6}Z$' |
-      sort
-  )
-  n="${#runs[@]}"
-  if (( n > KEEP )); then
-    del=$((n-KEEP))
-    for ((i=0; i<del; i++)); do
-      p="$ROOT/${runs[$i]}"
-      [[ "$p" == "$ROOT"/run_* ]] || exit 78
-      rm -rf --one-file-system "$p"
-    done
-  fi
-fi
-
 RUNTIME="/home/coin_screener_v4_0_0_rc1_1"
 PY="$RUNTIME/.venv/bin/python"
 RETENTION="$RUNTIME/app/scripts/spot_v4_research_storage_retention_v1.py"
 
 if [[ -f "$RETENTION" ]]; then
   "$PY" "$RETENTION" --execute
+fi
+
+# Existing scoped cleanup scripts are invoked from this single canonical
+# housekeeping owner. Their standalone timers must remain disabled.
+S8_CSV="/usr/local/libexec/spot-v4-s8-derived-csv-cleanup-v1.py"
+S8_PY="/opt/bottrade-spot/releases/ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251/venv/bin/python"
+S8_APP="/opt/bottrade-spot/releases/ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251/app"
+if [[ -f "$S8_CSV" ]]; then
+  runuser -u spotv4bs -- env PYTHONPATH="$S8_APP" "$S8_PY" "$S8_CSV" --execute || exit $?
+fi
+
+SCRATCH="/usr/local/libexec/spot-v4-safe-scratch-retention-v1.py"
+if [[ -f "$SCRATCH" ]]; then
+  /usr/bin/python3 "$SCRATCH" --execute
 fi

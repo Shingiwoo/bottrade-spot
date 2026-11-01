@@ -1,3 +1,8 @@
+## 2026-11-01 — Storage owner consolidation and S8 auto-compression
+- Removed verified unused legacy discovery, retired Futures/Alpha/DEV/v3.3.35 data roots, and P012B restore_test duplicates while preserving P012B source snapshots; current-session df headroom +111,995,056,128 bytes.
+- Extended existing research retention with S8 >24h lossless gzip/tar archive, per-file SHA256 restore verification, >=60d archive expiry, bounded 96-run/16GiB catch-up and 50% free-space target reporting.
+- Existing housekeeping owner replaces temporary parallel timers; no strategy, READY, PAPER, Telegram, BE or LIVE behavior change.
+
 ## 2026-10-31 17:04 WIB — VPS root-owned Git checkout sync RESOLVED
 
 **Status: verified clean checkout; documentation-only operational repair.** At `2026-10-31T10:03:56Z`, the previously detached `/home/bottrade-spot-sync` checkout was successfully reconciled using the SentinelX approved sudo execution path. The preflight required detached HEAD `f3190eec...`, remote `origin/main=48ec88ec...`, only six expected tracked Markdown differences, no staged/untracked files, and byte equality of all six files with the original pre-sync source `5f2b7c9a...`. A root-private tar backup was created before modifying those exact six files. The operator restored only the six known old worktree documents, then switched detached HEAD to `48ec88ecdc9e33a4fa4f7ab0cd77b067965c70b4`. Root read-back: `HEAD=origin/main=48ec88ec...`, `git status --porcelain` empty, six documentation file blobs match HEAD 6/6; **SYNC_PASS**. Older warnings that the VPS checkout remains dirty or inaccessible are historical and **superseded** by this verification.

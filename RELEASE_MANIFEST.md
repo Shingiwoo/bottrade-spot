@@ -1,3 +1,8 @@
+## 2026-11-01 — Unified storage housekeeping restores existing scheduler ownership
+- CHANGE_ID SPOT_V4_UNIFIED_STORAGE_RETENTION_20261101. Existing research storage retention now archives canonical S8 discovery runs >24h as deterministic gzip/tar with per-file SHA256 round-trip verification; max 96 runs/16GiB source per cycle, archive expiry >=60d, target free ratio 50%.
+- Retired unused legacy/project data and P012B restore-test copies reclaimed 111,995,056,128 bytes in current session; primary P012B snapshots and canonical S8 current data remain.
+- No new service/timer; existing spot-v4-storage-housekeeping.timer is the sole scheduler. No READY/PAPER/Telegram/BE/LIVE/trading change. Runbook docs/operations/STORAGE_UNIFIED_AUTO_COMPRESSION_RETENTION_20261101.md.
+
 ## 2026-10-23 — G1B Custom Signal final sender fixed endpoint source
 - CHANGE_ID S8_G1B_CUSTOM_SIGNAL_KLINES_SENDER_20261023. Read-only 1m Klines HTTP response headers, no discretionary API source or quota permission. Never overwrite divergent pinned tracker wholesale. Safe immutable current release overlay and natural receipt required. See docs/operations/SPOT_V4_S8_G1B_CUSTOM_SIGNAL_FINAL_SENDER_AND_STAGE_CAUSAL_AUDIT_20261023.md.
 
