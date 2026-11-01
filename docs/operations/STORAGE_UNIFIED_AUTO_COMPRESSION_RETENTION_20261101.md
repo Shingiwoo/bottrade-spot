@@ -66,3 +66,27 @@ Before rollout retain exact old root wrapper and retention script copies. To rol
 
 ## 50% free-space pressure guard addendum
 Normal retention remains 60 days when capacity permits. A hard operational target of >=50% free space requires a bounded pressure path because 60 days of compressed 8–10GiB/day S8 history would eventually fill the filesystem again. Under pressure only, already verified S8 archives whose source run is at least 7 days old may be removed. The source run has already survived the raw >=24h window, full tar/gzip round-trip verification and manifest SHA check. This preserves at least the most recent 24h raw plus 1–7d compressed history while capacity is constrained, which is substantially more history than the old keep-24-run policy. Thirteen focused tests cover normal expiry, pressure expiry, <7d preservation and invalid pressure ages.
+
+## Final production closeout — target achieved
+
+Final runtime verification at 2026-11-01 13:11 CET / 19:11 WIB:
+
+- Installed retention source and /usr/local/sbin/spot-v4-storage-housekeeping are byte-identical to Git main 274bfbf01601141a1d8c32f1578f2882fbe9eb98.
+- Existing spot-v4-storage-housekeeping.timer is the sole active storage scheduler: ACTIVE/WAITING, next trigger 13:21:26 CET. Temporary spot-v4-s8-derived-csv-cleanup.timer and spot-v4-safe-scratch-retention.timer are inactive; legacy cleanup timer is absent/inactive.
+- Final filesystem statvfs: total 415,381,426,176 bytes, free 211,190,071,296 bytes = 196.686 GiB / 50.8424% free. df: 387G total, 191G used, 197G available, about 50% used. The requested minimum 50% free operating floor is met.
+- Catch-up used the existing service sequentially. Five measured post-baseline cycles increased available bytes by 8,808,939,520 / 8,167,014,400 / 12,105,748,480 / 13,416,222,720 / 10,300,792,832 respectively. The controller then observed 50.8424% free before cycle 6 and stopped. Its wrapper exit code 10 is the controller target-reached sentinel, not a housekeeping failure; every actual systemd housekeeping cycle completed Result=success, ExecMainStatus=0.
+- Pressure expiry from PR #1873 was exercised in production. Verified archive count rose as old raw runs were archived, then decreased as verified source-age >=7d archives were purged under pressure; archives younger than 7d remained protected. Final runtime snapshot had 412 compressed S8 run archives and 217 raw run directories.
+- One real archive canary and catch-up archives passed per-member SHA256 streamed restore verification before raw directory removal.
+- Unused-data retirement earlier in the same session freed 111,995,056,128 bytes directly: legacy discovery, retired Futures/Alpha/DEV/v3.3.35 roots, and P012B restore_test copies. Original P012B snapshot directories were preserved.
+- BS scheduler remains active; Web remains active at PID 2653398 with NRestarts=0; /health, /api/v3/live-root, and /api/v2/market-movers/live?top_n=10 returned HTTP 200. No READY/PAPER/Telegram/BE/LIVE/trading authority changed.
+
+### Final policy
+
+- Hot/raw: S8 run directories for at least 24 hours.
+- Warm/compressed: older runs become deterministic gzip/tar archives with member SHA256 and full restore verification.
+- Normal expiry: verified compressed archives at >=60 days.
+- Pressure expiry: only while root free ratio <50%, verified archives with original source age >=7 days may be removed oldest-first. Raw/hot data and archives <7 days are protected.
+- Scheduler: one existing hourly housekeeping owner only.
+- Capacity floor: >=50% free. The floor is a storage policy target, not permission to bypass archive validation.
+
+Final status: DONE_DEPLOYED_AND_VERIFIED / STORAGE_FREE_FLOOR_50_PERCENT_PASS.
