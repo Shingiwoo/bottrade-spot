@@ -1,0 +1,12 @@
+[Unit]
+Description=Legacy discovery verified-derived CSV cleanup (bounded)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60s
+AccuracySec=1min
+Unit=spot-v4-legacy-derived-csv-cleanup.service
+
+[Install]
+WantedBy=timers.target
