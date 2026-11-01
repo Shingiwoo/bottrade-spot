@@ -16,3 +16,21 @@ Source-controlled deploy/systemd/spot-v4-safe-scratch-retention.service runs onc
 Eight fixture tests cover dry-run, fresh/stale separation, Git markers, symlinks, busy FD, hardlinks, recently modified descendants and path restriction. Production preflight must verify no open handles, original/final disk and endpoint health, and ensure active BS/Web PIDs and Git worktree references are preserved. Add actual cleanup measurements only after verified deployment.
 
 Rollback means disabling ONLY the new scratch timer and removing its unit/script after operator review; previously deleted scratch cannot be restored. Do not turn on the old legacy housekeeping service or delete S8 data based solely on age. S8 archive-aware reader, independent backup and retention remain separate unresolved tasks.
+
+## Production deployment and two bounded cleanup passes — PASS
+
+Source PR #1861 merged to main at 7bb1d939f0a67fb2387777ec1d6e8c27c5a5b23b.
+
+The exact reviewed Python script was installed at /usr/local/libexec/spot-v4-safe-scratch-retention-v1.py (root-owned and executable) and the unit/timer deployed to /etc/systemd/system. systemd-analyze verify and eight unit tests PASS. Production dry-run found 500 first-pass scratch entries, estimating 517,201,920 allocated bytes. No Web or BS restart was performed.
+
+**Controlled run 1:** 500 scratch entries, zero failures, 517,201,920 allocated bytes accounted for; df available bytes increased by 517,173,248 (differences from accounting and concurrent activity are expected). No canonical or discovery files were eligible.
+
+**Controlled run 2:** 47 entries, zero failures, 4,640,768 allocated bytes; df available bytes increased by 4,640,768. The following dry-run returned 0 eligible processed and zero estimated bytes, with 102 remaining entries skipped by the safety gates (Git markers, recent changes, or other protections).
+
+Combined removed allocation reported by the tool = 521,842,688 bytes (~497.67 MiB). Root disk status improved from ~94% / 27GiB free to ~93% / 28GiB free in the final rounded df output. Do not attribute the entire one-GiB rounded free-space change to this cleanup.
+
+Timer spot-v4-safe-scratch-retention.timer is ACTIVE and enabled, scheduled next for Monday **2 November 2026 03:43:57 CET (09:43:57 WIB)**, then daily ~03:35 CET plus up to 10 minutes randomized delay. Executed via scoped, strict systemd oneshot; journald preserves structured JSON receipts.
+
+Post-run: public health, live-root and market-movers all HTTP 200; Web and BS PIDs unchanged; legacy spot-v4-storage-housekeeping.timer stays inactive; no Git worktree, S8 source, READY/PAPER/Telegram, BE/LIVE, retained backups, frozen releases, or original order data were modified.
+
+**Important limitation:** This cleaner does not reduce the current S8 ~8–10GiB/day discovery growth, because the requested 60-day cutoff matches zero S8 or legacy runs as of 1 Nov 2026. S8 archiver is still intentionally NO_GO on the only /dev/sda1 device, and independently backed-up archive/restore or additional storage remains urgent.
