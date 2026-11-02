@@ -1,3 +1,9 @@
+## 2026-11-02 09:41 WIB — Updated W45 Macro architecture after PR #1876/#1877
+
+M9D production UMC verification PASS_ACTIVATION_VERIFIED per PR receipt; W45 late-recovery v2 AVAILABLE but source_complete=false. M37 Web object-shaped W45 macro daily path parser serves 9 events/7 daily rows HTTP200/PARTIAL. Active Web file content supports new behavior but sampled blob differs from Git head; source-parity follow-up open. BS/PAPER exit0, Web FRESH, 1/4 Primary4 with 3 empty, storage ~200G avail, BE/LIVE OFF. Six-part Library snapshot 2026-11-02-0941-WIB. Docs only, no source, daemon, timer or trade mutation.
+
+---
+
 ## 2026-11-02 — Current architecture reconciliation after 106 commits (storage, S8, Web, Performance)
 
 - Docs-only source baseline Git `5b378c455f99e14636b269aa002a62d90fd3ec41`, SentinelX 2026-11-01T20:17–20:18Z; no Python trading, timers, service/restart, ownership, permission, Telegram, database, BE or LIVE change.
