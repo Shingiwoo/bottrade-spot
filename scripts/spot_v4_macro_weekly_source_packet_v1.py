@@ -97,7 +97,7 @@ def _fetch_free_calendar_snapshots(week_id: str) -> dict[str, dict[str, Any]]:
     horizon = min(30, max(1, (last.replace(tzinfo=UTC) - today).days + 3))
     targets = {
         "BIQUOTE": ("https://biquote.io/api/calendar", {
-            "countries":"US", "importance":"high,medium",
+            "countries":"US", "importance":"high",
             "from":begin, "to":end, "limit":"500",
         }),
         "SHOWMYTRADES": ("https://showmytrades.com/api/public/calendar/v1", {
