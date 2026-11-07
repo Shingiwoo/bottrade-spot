@@ -32,7 +32,7 @@ UM=("""
 
 
 
-BLS_ICS=("\\r\\n".join([
+BLS_ICS=("\r\n".join([
     "BEGIN:VCALENDAR",
     "PRODID:-//Department of Labor//Bureau of Labor Statistics//EN",
     "VERSION:2.0",
@@ -194,9 +194,9 @@ class PrimaryPublisherTests(unittest.TestCase):
             parse_bls_ics_week(BLS_ICS.replace(b"20261110T083000",b"20261310T083000"),
                                week_id="2026-11-09/2026-11-15")
         duplicated=BLS_ICS.replace(b"END:VCALENDAR",(
-              b"BEGIN:VEVENT\\r\\nUID:cpi-2026-11-10\\r\\n"
-              b"DTSTART;TZID=US-Eastern:20261110T083000\\r\\n"
-              b"SUMMARY:Consumer Price Index\\r\\nEND:VEVENT\\r\\nEND:VCALENDAR"))
+              b"BEGIN:VEVENT\r\nUID:cpi-2026-11-10\r\n"
+              b"DTSTART;TZID=US-Eastern:20261110T083000\r\n"
+              b"SUMMARY:Consumer Price Index\r\nEND:VEVENT\r\nEND:VCALENDAR"))
         with self.assertRaisesRegex(PrimaryScheduleError,"DUPLICATE_EVENT"):
             parse_bls_ics_week(duplicated,week_id="2026-11-09/2026-11-15")
 
