@@ -1,3 +1,9 @@
+## LATEST OWNER POLICY UPDATE — 7 NOV 2026 ~20:00 WIB: S4 INCIDENT EXCEPTION
+
+The operator explicitly clarified that the 24-Oct owner hard freeze is to prevent unjustified new/duplicate systems—not to block evidence-backed, non-duplicative mitigation of actual outages/storage/resource incidents. The narrow conditional exception is in `docs/canonical/CHANGE_CONTROL.md`. Existing M37 read-only S4 disk/memory timer was re-enabled after a temporary S4-only disable: `spot-v4-web-s4-resource-guard.timer` **active/enabled**, oneshot success/exit0 with `WARN WEB_MEMORY_HIGH` at 2026-11-07 13:00:42 CET; separate storage-housekeeping, BS/PAPER/Macro timers active, Web and USDT.D transport PIDs unchanged. Details `docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md`. Existing user `nobody` advisory and memory warnings remain open. Do not disable S4 solely based on the historic freeze text; do not infer blanket authorization for other timers/new trading systems. Below 16:43 snapshot is historical relative to this update.
+
+---
+
 ## CURRENT ARCHITECTURE / OPS PREFLIGHT — 7 NOV 2026 16:43 WIB
 
 **Read** `docs/ARCHITECTURE.md` top, `docs/operations/SENTINELX_UBUNTU_POST_UPGRADE_SERVICE_AUDIT_20261107.md`, `docs/canonical/CHANGE_CONTROL.md`, `docs/canonical/sectors/TARGET_EXIT.md`, and Library SOP crypto v2.1 plus timing addendum v2.2 before bounded work. Existing owner hard freeze and one-fix policy below remain unchanged.
