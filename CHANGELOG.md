@@ -1,3 +1,9 @@
+## 2026-11-07 ~21:35 WIB — M9B official BLS ICS coverage production-source acceptance
+
+- PR #1888 merged and guarded Git source sync to `c44cccc4c8a474be6ad43f4308b4b43f29fa3d34`. Existing native read-only M9B W46 discovery now has **6 candidates**, previous 3; official BLS ICS returned CPI and Real Earnings Nov10 20:30 WIB, PPI Nov13 20:30 WIB, with BLS SHA and status valid.
+- 22/22 stdlib tests, governance and documentation sync PASS. M9E/M9B approval and market consensus were **not** fabricated; original W45 `source_complete=false` and immutable M1 baseline intact. Web/PAPER/BS/timers active and no code/deploy units/new collector installed beyond the existing Git source modules.
+- **Still OPEN:** end-to-end pre-cutoff official calendar admission and survey consensus/nowcast; this is a validated BLS coverage fix, not a full complete-source claim. Receipt `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-11-07 ~21:30 WIB — M9B existing official calendar discovery: BLS ICS support (incomplete-source hardening)
 
 - Diagnosed repeated Weekly Macro calendar PARTIAL: source-only primary probe previously covered DoL/Michigan/BEA/Census/Fed subsets but **omitted BLS**, and discovered events were not automatically admitted as verified M9B calendar. W46 CPI/PPI missed despite existing BLS official schedule.
