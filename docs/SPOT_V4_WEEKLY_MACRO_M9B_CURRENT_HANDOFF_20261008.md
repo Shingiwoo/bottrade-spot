@@ -1,5 +1,28 @@
 ## 26-Oct-2026 temporal clarification — operator W44 PARTIAL baseline is now current (not full M9B approval)
 
+## 7 NOVEMBER 2026 ~22:08 WIB — M9B dual free API forecast source ingress (opt-in, **no automatic publication**)
+
+**Implemented within two existing M9B owners:** `scripts/spot_v4_macro_weekly_source_packet_v1.py` gained opt-in `--free-consensus-preview`; `screener_v33/spot_v4/macro_weekly_source_packet_v1.py` gained pure source normalization `build_free_forecast_evidence(...)`. No new service/timer/module/secrets/API account. The original M9B CLI/source packet works **unchanged by default**; new opt-in makes one bounded read-only HTTPS GET each to documented keyless BiQuote and ShowMyTrades, then injects the normalized evidence into the existing `consensus_nowcast_inputs` argument of `build_weekly_source_packet` with `status=PARTIAL`, **never COMPLETE**. It returns only a noncanonical JSON preview on stdout. Explicit `--publish`, `--output`, `--generated-at` (backdating), other mixed preview flags and a separate `--consensus-nowcast` input are rejected *before any network call*.
+
+Run once as a source-only demonstration (no data/production mutation):
+
+```bash
+cd /home/bottrade-spot-sync
+PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1 \\
+  /home/coin_screener_v4_0_0_rc1_1/.venv/bin/python \\
+  scripts/spot_v4_macro_weekly_source_packet_v1.py \\
+  --week-id 2026-11-09/2026-11-15 --free-consensus-preview
+```
+
+**Identity, cutoff and safety constraints:** exact provider HTTPS host only (no redirects), strict body size 700KB, 9s per official documented public no-key endpoint, max 1000 events per feed; sender-side response SHA256 + local `captured_at`; provider `generated_at` when available (ShowMyTrades only), both must be at/before the packet's **post-fetch** `source_cutoff`. Historical/backdated source projection forbidden. Only known US/USD macro release families (CPI/PPI MoM/YoY/core plus Claims) considered, UTC/WIB release time and month/period normalized. Raw forecast and normalized safe `PERCENT`/ `THOUSANDS` values kept with per-provider SHA and provenance. **No raw actual, no new official event, no survey consensus claimed.** A supplied, previously verified official `--calendar` can allow exact schedule match to official BLS/DoL host and release instant; without it every result is `OFFICIAL_SCHEDULE_UNVERIFIED`. A provider's own schedule confidence **does not count** as official verification.
+
+**Conflicts:** `CPI_MOM` for 10 Nov 2026 13:30Z period 2026-10 still differs: BiQuote `0.5` vs ShowMyTrades `0.3` (%); `FORECAST_CONFLICT`, no `survey_consensus` or canonical baseline forecast selected. Core CPI MoM and PPI MoM may agree numerically but retain `FORECAST_PROXY_SINGLE_OR_SHARED_UPSTREAM` (no independent survey attestation). Claims 12 Nov ShowMyTrades `195K` can supplement BiQuote `null` as explicitly single-source proxy, never verified consensus. Identical provider duplicate identity, unrecognized units/period and corrupted/future source fail closed; a network failure on one provider yields `WAIT_SOURCE` without crashing remaining valid data.
+
+**Real VPS canary (7 Nov ~22:08 WIB):** both first-party endpoints succeeded with HTTP200. BiQuote captured 11 rows (SHA prefix `26b151ebb59a`); ShowMyTrades captured 40 rows (SHA prefix `e02d4215e9f1`). Noncanonical parser output **9 known metric-release identities**, one CPI MoM conflict. Existing M9B builder section `consensus_nowcast_inputs=PARTIAL`; overall M9B gate `WAIT_SOURCE` **because the preview deliberately omits other required BTC, weekly calendar and weekend source inputs**, not because the dual HTTP fetch failed. `weekly_source_packet_published=false`, `m9b_calendar_promotion=false`, `decision_authority/ready_effect/execution_effect=NONE`. CI-equivalent VPS stdlib regressions **29/29 PASS** (12 source/negative and 17 official-calendar existing cases). No raw provider payloads were persisted; current SHA256/capture metadata alone is **not** an immutable replayable raw-source archive. Authorized source-snapshot persistence/retention belongs to the next existing-owner publication integration step.
+
+**What remains genuinely OPEN (must not misreport as COMPLETE):** (1) source and license entitlement, upstream forecast provenance (BiQuote response lacks creator timestamp / documented independent consensus survey); (2) pre-cutoff original raw snapshot preservation and official M9E/M9B calendar admission per event including ISM/ADP/DOL; (3) full weekly event/family coverage and source-specific freshness; (4) existing weekly automation wiring/publish gates and natural end-to-end W46 observation; (5) historical W45 frozen `source_complete=false` is immutable. This patch proves **source ingress / conflict detection to M9B builder**, NOT that the weekly macro now has enough verified inputs to produce fully complete W46 reasoning or canonical M1 baseline.
+
+
 ## 7 NOV 2026 — Four no-key economic-calendar API live comparison for next-week M9B input (RESEARCH VERIFIED, NO ADMISSION)
 
 **Owner question:** BiQuote free calendar `https://biquote.io/guides/economic-calendar-api.html` vs 2–4 supplemental free registered APIs to close recurring W43–W45 weekly-source gaps. **Scope:** public documented endpoints and read-only direct GET responses from VPS, no credentials, file writes, new timers, systemd, M9B packet publication, source-approval flags or trading effects. Live test target W46 (2026-11-09/2026-11-15) around 2026-11-07 14:xx UTC; provider count is a snapshot, **not guaranteed future coverage**.
