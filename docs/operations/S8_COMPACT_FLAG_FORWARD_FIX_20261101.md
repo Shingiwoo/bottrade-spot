@@ -1,5 +1,28 @@
 # S8 compact JSON flag forwarding correction — 1 Nov 2026
 
+## NATURAL PRODUCTION CLOSEOUT — 7 NOVEMBER 2026 ~19:40 WIB: PASS (supersedes Nov1 PENDING)
+
+**Scope:** close only S8 native scanner `--compact-json` **natural real-output acceptance**. Existing merged source PR #1867 / corrected immutable BS release `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251` remains in service; no new application patch, deploy, concurrent scanner, timer, restart, data deletion, or downstream trading behavior change.
+
+**Immutable code / effective opt-ins (VPS `vmi3305168`, 7 Nov 2026):** actual `spot-v4-unified-bs-v1.service` `ExecStart` and trusted code/python root resolve to `/opt/bottrade-spot/releases/ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251`. Both existing systemd opt-ins are `SPOT_V4_S8_DISCOVERY_OMIT_CSV=1` and `SPOT_V4_S8_DISCOVERY_COMPACT_JSON=1`. Four exact runtime files are identical Git blobs against main `6e0c7e0c222895644ba5685356775a9062ca5cdc`: `coin_screener_v3_3.py` blob `54ff1c88defcc1366dde3305c6eddbf52cdd8167`, `screener_v33/engine.py` `524e2df5ccd770f9de8f89bfe956a4e5a553bf46`, `scripts/spot_v4_discovery_cycle_rc1.py` `bef8c1651fffaef53cdafeb1237c4aebfa96fa5a`, and `scripts/spot_v4_bs_pure_discovery_refresh_v1.py` `f4ee41e80e57352b96127e5f747defd96dce2d43`. Native `run_cycle` appends `--omit-csv` and `--compact-json` independently when opt-in=1. Existing `test_spot_v4_s8_native_compact_flag_forward_v1.test_real_launcher_passes_both_storage_flags_without_network` was run directly using isolated stdlib temporary fixtures and a minimal env-patch shim: **PASS for both-on and both-off argv**, 0 network calls. This is a runner-captured *fixture* invocation, **not** a claim of direct kernel-observed argv for the historical scans.
+
+**Three independently completed natural native invocations:** preserved `/var/lib/bottrade-spot-s8/bs/state/discovery_runs.jsonl` records exact native-scanner interpreter at corrected ea9bc7 release and `exit_code=0`; accompanying native run logs and immutable run directories were read read-only. Table below includes **only finished** runs, not a directory observed while its scanner was still writing:
+
+| Native run ID (UTC) | Start–complete UTC | Scanner exit | Result JSON files compact byte-exact | CSV | Scan + signal JSONL |
+| --- | --- | --- | --- | --- | --- |
+| `run_20261107T113503Z` | 11:35:03–11:37:30 | 0 | 7/7 | 0 | 388 + 388 valid rows |
+| `run_20261107T115007Z` | 11:50:07–11:52:31 | 0 | 9/9 | 0 | 390 + 390 valid rows |
+| `run_20261107T121007Z` | 12:10:07–12:13:45 | 0 | 6/6 | 0 | 386 + 386 valid rows |
+
+**Exact result-file test:** Each of the **22 present scanner result-pair `hasil_*.json` files** (excluding non-paired diagnostics `hasil_scan_metrics_v3_3.json` and `hasil_main_universe_v3_3.json`, which have independent serializers) parsed successfully and its **full original bytes** equaled `json.dumps(decoded, ensure_ascii=False, separators=(',', ':')).encode('utf-8')` with no code/file modification. No result-pair CSV in any of the three directories. All lines in the two existing `scan_incremental_v3_3.jsonl` and `signal_incremental_v3_3.jsonl` streams parsed successfully: **2,328 total rows** (1,164 per stream). `ready_signal_stream_v3_3.jsonl` was **absent** in these three runs; scanner logs report **zero inherited diagnostic READY**; this stream is optional and discovery's legacy READY does not own M21 canonical READY. Never misreport this as 3/3 present or as real READY generation.
+
+**Measured bytes, properly scoped:** For these 22 actual result-pair files, disk bytes = **49,650,553**. Re-serializing the same decoded objects in memory using the old pretty `indent=2` format would occupy **80,629,245** bytes; the difference is **30,978,692 bytes or 38.42%** *against that counterfactual, for result-pair JSON only*. Per-run relative reductions: **38.28%, 38.50%, 38.48%**. This is not an observed pre/post total-disk delta, not a measured daily growth reduction, and not proof of gzip/JSONL compression. Existing JSONL streams remain uncompressed; no historical files removed. Disk observed ~48% used / ~203G available on the host.
+
+**Downstream/safety acceptance:** Exact natural BS log around 7 Nov 13:17 CET for the 12:10 UTC native run shows `BS_PURE_DISCOVERY_SIDECAR` `status=PASS` `returncode=0`, `BS_FRESH_ROTATION_SIDECAR` PASS, `CANONICAL_BS_PLAN_READY_SIDECAR` PASS, and complete `spot-v4-unified-bs-v1.service` success/deactivation. Existing BS and PAPER timers active, PAPER latest completed oneshot success/exit0. `state/discovery_status.json` `cycle_status=PASS, exit_code=0, live_order_change=NO, legacy_ready_used_by_v4=false`. Web `/health` responded HTTP200, at one sample `UPDATING` while a canonical producer cycle was active; this is **not** an assertion of FRESH. No new authority, orders, capital/fee/TP modification, LIVE/BE, Telegram resend, or storage cleanup.
+
+**Disposition:** `PASS_EXISTING_DEPLOY_VERIFIED / NATURAL_S8_COMPACT_OUTPUT_PROOF_COMPLETE / NO_DEPLOY_REQUIRED`. The previously open 1 Nov natural-proof item is now **CLOSED** for these real cycles, with source identity, opt-ins, byte-check, preserved JSONL and successful downstream BS evidence. Other storage resource and signal-quality issues are not included in this closure.
+
+
 ## Observed production mismatch
 Initial source PR #1865 enabled scanner --compact-json but the deployed S8 native launcher passed only --omit-csv even though the S8 service environment contained BOTH opt-ins. Live process argv was observed and confirmed: --omit-csv true, --compact-json false. Therefore **the initial deployed change is CSV omission only**; no new compact JSON output had been proved. Do not claim compact-output success from initial release a6c0f75b.
 
