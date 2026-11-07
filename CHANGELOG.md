@@ -1,3 +1,9 @@
+## 2026-11-07 ~20:45 WIB — W45 Macro BTC source_complete=false source-coverage forensic audit (docs-only)
+
+- Read-only baseline/pointer/hash and M4 source validation showed `MW-2026-W45-LATE-RECOVERY-v2` valid and frozen, but `calendar=CALENDAR_PARTIAL`; Web M4 `AVAILABLE/source_complete=false/degraded_sources=['MACRO_CALENDAR_PARTIAL']` exactly matches intentional fail-closed logic. This is not a UI error.
+- W45 M9B source packet gate `PARTIAL_READY_FOR_REASONING`; 9 events 5 VERIFIED/4 PARTIAL, DOL Claims pre-release consensus missing, additional source families incomplete. M3 reaction NO_SNAPSHOT and isolated FRED recovery are different evidence families. Official schedule pages checked after freeze are useful for future source collection, not historical proof of pre-cutoff verification.
+- **Diagnosis closed, W45 historical source coverage remains PARTIAL.** Do not modify frozen W45, promote new information to old forecast, or force `source_complete=true`. Requirements for the next M9B/M9C/M1 weekly source preflight documented in `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`. No executable, baseline, service/timer or BS/PAPER/READY/Telegram/BE/LIVE mutation.
+
 ## 2026-11-07 20:29 WIB — FRED Daily M27 Central-vintage fix deployed with isolated-cache receipt
 
 - PR #1885 exact merge SHA `6dbaee95396f3035965659328aee9268aa6179a9`, deployed **only** pre-existing FRED adapter `macro_fred_daily_history_v1.py`, old byte blob privately backed up; new installed Git blob `dc1038a1d7ff6c63242ecb36c3415c47cd10f935` parity PASS. Unchanged 12:15 WIB timer, unchanged source IDs/key, no new service or Web/BS/PAPER restart.
