@@ -277,9 +277,9 @@ def _fetch_adp_official_pulse_snapshot(week_id:str,source_url:str|None) -> dict[
     if not source_url:
         return {"status":"WAIT_ADP_PRIOR_OFFICIAL_RELEASE_LINK"}
     p=urlparse(source_url)
-    if (p.scheme!="https" or p.hostname!=_ADP_OFFICIAL_HOST
+    if (p.scheme!="https" or p.netloc!=_ADP_OFFICIAL_HOST
             or not _ADP_OFFICIAL_PATH.fullmatch(p.path)
-            or p.query or p.fragment or p.username or p.password or p.port):
+            or p.query or p.fragment):
         return {"status":"WAIT_ADP_UNTRUSTED_SOURCE_URL"}
     # Canonical ADP permalinks decode %2C to a comma. Normalize only
     # this exact publisher path; reject any path or host expansion.
