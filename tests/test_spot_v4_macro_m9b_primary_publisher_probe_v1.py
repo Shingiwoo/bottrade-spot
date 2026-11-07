@@ -16,7 +16,7 @@ from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     build_free_forecast_evidence, build_weekly_source_packet,
     validate_weekly_source_packet, MacroWeeklySourceValidationError,
 )
-from scripts.spot_v4_macro_weekly_source_packet_v1 import main as m9b_cli_main, _archive_free_forecast_snapshots, _fetch_official_bls_snapshot
+from scripts.spot_v4_macro_weekly_source_packet_v1 import main as m9b_cli_main, _archive_free_forecast_snapshots, _fetch_official_bls_snapshot, _project_bls_official_subset_to_m9b
 import unittest
 
 from scripts.spot_v4_macro_m9b_primary_publisher_probe_v1 import discover
@@ -360,6 +360,56 @@ class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
                     target,target_is_directory=True)
                 with self.assertRaisesRegex(ValueError,"SYMLINK_FORBIDDEN"):
                     _archive_free_forecast_snapshots(**params)
+
+
+    def test_official_bls_source_subset_admits_only_partial_calendar_into_m9b(self):
+        _snapshots,bls,raw=self._archive_fixture()
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_primary_official",
+            return_value=raw,
+        ):
+            snapshot=_fetch_official_bls_snapshot("2026-11-09/2026-11-15")
+        events=_project_bls_official_subset_to_m9b(snapshot=snapshot)
+        self.assertEqual(len(events),1)
+        self.assertEqual(events[0]["event_name"],"Consumer Price Index")
+        self.assertEqual(events[0]["verification_status"],"PARTIAL")
+        self.assertFalse(events[0]["weekly_inventory_verified"])
+        self.assertIsNone(events[0]["consensus"])
+        self.assertIsNone(events[0]["actual"])
+        preview=self._preview(calendar=[
+            {**ev,"verification_status":"VERIFIED"} for ev in events
+        ])
+        self.assertEqual(next(x for x in preview["items"] if x["metric"]=="CPI_MOM")[
+            "official_schedule_status"],"OFFICIAL_SCHEDULE_MATCHED")
+        packet=build_weekly_source_packet(
+            week_id="2026-11-09/2026-11-15",
+            generated_at="2026-11-07T15:01:30Z",
+            calendar_events=events,consensus_nowcast_inputs=preview,
+            weekend_events=[],
+        )
+        self.assertEqual(packet["weekly_calendar"]["status"],"PARTIAL")
+        self.assertEqual(len(packet["weekly_calendar"]["events"]),1)
+        self.assertEqual(packet["completeness"]["section_status"]["consensus_nowcast_inputs"],"PARTIAL")
+        self.assertNotEqual(packet["completeness"]["gate_status"],"READY_FOR_REASONING")
+        self.assertEqual(packet["authority"]["decision_authority"],"NONE")
+        self.assertTrue(validate_weekly_source_packet(packet,require_content_hash=True))
+
+    def test_unavailable_or_unapproved_bls_cannot_enter_packet_calendar(self):
+        self.assertEqual(_project_bls_official_subset_to_m9b(
+            snapshot={"status":"WAIT_BLS_SOURCE"}),[])
+        _snaps, bls, raw=self._archive_fixture()
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_primary_official",
+            return_value=raw,
+        ):
+            snapshot=_fetch_official_bls_snapshot("2026-11-09/2026-11-15")
+        snapshot["events"][0]["approval_status"]="M9E_APPROVED"
+        with self.assertRaisesRegex(ValueError,"SOURCE_OR_APPROVAL_INVALID"):
+            _project_bls_official_subset_to_m9b(snapshot=snapshot)
+        snapshot["events"][0]["approval_status"]="PRIMARY_DISCOVERED_NOT_M9E_APPROVED"
+        snapshot["events"][0]["source_url"]="https://bls.gov.attacker.example/"
+        with self.assertRaisesRegex(ValueError,"SOURCE_OR_APPROVAL_INVALID"):
+            _project_bls_official_subset_to_m9b(snapshot=snapshot)
 
     def test_official_bls_source_byte_proof_and_fail_closed(self):
         _snaps,_bls,raw=self._archive_fixture()
