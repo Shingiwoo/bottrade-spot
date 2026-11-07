@@ -1,5 +1,10 @@
 # M9E Verified Calendar Overlay → M9B Source Preview (October 8, 2026)
 
+## 7 Nov 2026 — Official BLS ICS added to existing M9B primary source subset (not M9E approval)
+
+Existing M9B official source-only primary probe was missing BLS CPI/PPI even when BLS had confirmed dates for W46. The existing `macro_m9b_primary_publisher_schedule_v1.py` can now fetch/parse `https://www.bls.gov/schedule/news_release/bls.ics`, strict first-party producer and exact ET clock via `America/New_York`, with source SHA256, bounded payload and fail closed for invalid/missing provider data. Existing `spot_v4_macro_m9b_primary_publisher_probe_v1.py --week-id ... --live` includes `bls_status` and discovery candidates. No M9E approval or source-packet publication. Read-only W46 live probe found CPI and Real Earnings 10 Nov 20:30 WIB, PPI 13 Nov 20:30 WIB; 22/22 targeted stdlib tests PASS. One initial HTTP403 showed availability is not guaranteed at every request; keep explicit WAIT on failure. Missing survey consensus and source-to-M9B promotion remain open. See M9B handoff runbook.
+
+
 **Mode:** Git-first, read-only, no runtime or market-data publishing.
 **SOP:** Weekly Macro BTC v1.3 + Analisis Crypto v2.1.
 
