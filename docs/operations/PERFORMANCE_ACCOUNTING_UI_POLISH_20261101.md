@@ -1,5 +1,12 @@
 # Performance Accounting UI R2 · Konsistensi desain — 1 November 2026
 
+## PEMBARUAN ACCEPTANCE — 7 November 2026, ~20:05 WIB (supersedes PENDING fungsional)
+
+**Status poin tindak lanjut 4 (Performance UI dengan sesi autentikasi): `CLOSED — USER_VERIFIED_PASS`.** Operator menyatakan pada 7 November 2026 bahwa Performance UI **telah diuji langsung olehnya dan dapat digunakan**, lalu secara eksplisit meminta status PASS. Ini adalah **attestasi pengujian pengguna**; hasil ini bukan pengujian sesi login yang diulang oleh agen, bukan bukti HTTP200 privat yang dikumpulkan dari sesi browser agen, dan tidak disertai screenshot/log/viewport terautentikasi dalam sesi closeout ini. Riwayat 1 November `AUTHENTICATED_VISUAL_UNTESTED` di bawah tetap akurat untuk kondisi saat itu; belum dilakukannya QA independen **tidak mengubah** penerimaan fungsional oleh operator.
+
+**Batas closure:** hanya kebutuhan bukti pengguna bahwa UI Performance dapat dipakai setelah login. Bukan klaim audit desktop/mobile pada seluruh breakpoint, aksesibilitas WCAG 2.2 AA, NVDA/VoiceOver, akurasi seluruh transaksi PnL, hasil regresi baru, atau perubahan semantik M22. Tidak ada bypass autentikasi, cookie/kredensial yang dikumpulkan, patch frontend, deploy, restart, atau modifikasi READY/PAPER/Telegram/BE/LIVE. Jika nanti diperlukan bukti QA visual/a11y independen, perlakukan sebagai lingkup terpisah; jangan membuka kembali acceptance fungsional tanpa bukti regresi.
+
+
 ## Masalah lapangan
 Screenshot pengguna pada `https://bot.frixcore.com/performance` membuktikan panel M22 NET PAPER sudah memuat data, tetapi jarak antara filter, metrik, dan tabel tidak mengikuti komponen `Laporan Harian`. Akar penyebab pada kode: filter accounting memakai `performance-daily-date-actions` untuk dua select tanpa grid khusus; kedua tabel juga memakai `.performance-table { min-width: 1420px }` dari stylesheet global, sehingga pembacaan ringkas memburuk.
 
