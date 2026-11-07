@@ -1,3 +1,9 @@
+## 2026-11-07 ~20:05 WIB — Performance UI authenticated operator acceptance (docs-only)
+
+- Operator mengonfirmasi sudah menguji langsung Performance UI dalam sesi login dan menyatakan dapat digunakan. Tindak lanjut poin 4: **`CLOSED — USER_VERIFIED_PASS`** berdasarkan *user attestation*, bukan hasil tes browser terautentikasi yang dijalankan agen.
+- Catatan runbook 1 Nov `AUTHENTICATED_UI_UNTESTED` tetap sebagai sejarah sebelum konfirmasi operator. Tidak mengklaim screenshot, HTTP200 privat, uji mobile seluruh viewport, WCAG atau kebenaran seluruh PnL. Tidak ada perubahan kode/release/service/autentikasi/READY/PAPER/Telegram/BE/LIVE.
+- Bukti status: `docs/operations/PERFORMANCE_ACCOUNTING_UI_POLISH_20261101.md` dan `docs/operations/PERFORMANCE_ACCOUNTING_UI_20261101.md`.
+
 ## 2026-11-07 ~19:40 WIB — S8 natural compact output proof accepted (docs-only)
 
 - Confirmed three live/native S8 scanner completions from corrected immutable `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251` (exit0), with both existing opt-ins=1, exact Git scanner/engine/launcher/parity blobs, 22/22 result JSON compact byte matches, 0 CSV and 2,328/2,328 scan+signal JSONL rows valid. `--compact-json` flag argv forwarding opt-in/default runner test PASS; no new network calls.
