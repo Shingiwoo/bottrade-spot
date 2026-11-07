@@ -289,10 +289,11 @@ class M9BDoLAndADPPrebaselineSafetyTests(unittest.TestCase):
             self.assertEqual(result["status"],"ARCHIVED_IMMUTABLE")
             p=Path(result["path"])
             document=json.loads(p.read_bytes())
-            self.assertEqual(set(document["providers"]),{"DOL","ADP"})
+            self.assertEqual(set(document["providers"]),{"DOL","ADP","BLS"})
+            self.assertEqual(document["providers"]["BLS"]["status"],"WAIT_BLS_SOURCE")
             self.assertTrue(all(
                 hashlib.sha256(base64.b64decode(x["raw_bytes_b64"])).hexdigest()==x["sha256"]
-                for x in document["providers"].values()
+                for x in document["providers"].values() if x.get("raw_bytes_b64")
             ))
             self.assertFalse(document["calendar_complete"])
             self.assertFalse(document["survey_consensus_verified"])
