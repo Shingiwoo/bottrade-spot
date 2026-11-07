@@ -1,3 +1,9 @@
+## 2026-11-07 ~21:30 WIB — M9B existing official calendar discovery: BLS ICS support (incomplete-source hardening)
+
+- Diagnosed repeated Weekly Macro calendar PARTIAL: source-only primary probe previously covered DoL/Michigan/BEA/Census/Fed subsets but **omitted BLS**, and discovered events were not automatically admitted as verified M9B calendar. W46 CPI/PPI missed despite existing BLS official schedule.
+- In-place addition to two **existing** M9B files only: strict first-party BLS ICS read-only parser, calendar timezone/UTC/WIB conversion, capture SHA256, opt-in W46 probe source hash/status, fail-closed error and no data or trading write. Existing tests expanded in-place: 22/22 stdlib unittest PASS and real BLS W46 candidate probe produced CPI, Real Earnings, PPI. A live HTTP403 sample highlights pending source-retry reliability.
+- Compared alphametrics.gg/calendar (JS client, undocumented supported provider API not established), BLS/ISM/DoL official schedules and licensed Trading Economics consensus API. **Not** full `source_complete` repair: independent ISM/ADP/DoL event admission and pre-release survey consensus still need evidence. No new service, publisher, schedule, baseline rewrite or LIVE/READY/PAPER/Telegram mutation. See `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-11-07 ~20:45 WIB — W45 Macro BTC source_complete=false source-coverage forensic audit (docs-only)
 
 - Read-only baseline/pointer/hash and M4 source validation showed `MW-2026-W45-LATE-RECOVERY-v2` valid and frozen, but `calendar=CALENDAR_PARTIAL`; Web M4 `AVAILABLE/source_complete=false/degraded_sources=['MACRO_CALENDAR_PARTIAL']` exactly matches intentional fail-closed logic. This is not a UI error.
