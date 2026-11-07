@@ -1,3 +1,44 @@
+## CURRENT VERIFIED ARCHITECTURE — 7 November 2026 16:43 WIB (post-Ubuntu reboot)
+
+**Source and evidence:** GitHub baseline `b5cbfcf2a2300dbac22e1aadbc4a7b37ccb6f2d7`; exactly **one new documentation-only commit** since PR #1878. Canonical operational receipt: [Post-Ubuntu/SentinelX audit](docs/operations/SENTINELX_UBUNTU_POST_UPGRADE_SERVICE_AUDIT_20261107.md). Independent read-only SentinelX verification 2026-11-07T09:40–09:43Z **supersedes that receipt's point-in-time pending-reboot and failed-unit observations**. The historical receipt is preserved. This update does NOT change module contracts, LIVE execution, timers, code, or trading thresholds.
+
+### Current production architecture / decision authority
+
+```text
+Existing governed Binance Spot market sources / S8 discovery
+ -> M08 exact Opportunity/Episode -> M09 BTC+coin+RS context
+ -> M10 native causal structure / M11 signed Stage
+ -> M12 single selected FAST|MEDIUM|SWING Lane -> M13/M14 thesis/generation
+ -> M18 Entry -> existing native QIN -> M19 risk/veto
+ -> M20 first structural TP1 net>=1% -> M21 sole immutable CANONICAL_READY
+ -> M22 PAPER-only 60/20/Runner20, causal Runner V2 -> M23 Telegram same-ID broker
+ -> M37 read-only Web (live-root, verified completed cache, Performance NET PAPER, Macro)
+ M24 BE disconnected / LIVE orders OFF
+Cross-cutting: original spot-v4-storage-housekeeping timer and Web S4 read-only monitor
+```
+
+FAST bias/confirm/optional observation = **15m/5m/1m OBS ONLY**; MEDIUM **4H/1H/15m**; SWING **1W/1D/4H** canonical. P3 multi-lane diagnostics remain research-only. P7/S13 previously CLOSED with its dated 556/556 current-release acceptance (not automatically re-tested during this OS audit). Paper admission estimates fee-aware TP1 net>=1%; Runner V2 post-TP2 causal structure: FAST 5m max4h, MEDIUM 1h same WIB day, SWING 4h+1D guard max30d. Historical FULL_TP1 remains immutable. No independent READY or authenticated live orders.
+
+### Latest upgrade / reboot resolution and exact runtime
+
+| Area | Verified at 7 November 2026 | Interpretation |
+|---|---|---|
+| Operating system | **Ubuntu 26.04.1 LTS**, running `7.0.0-43-generic`; `uptime -s` gives 2026-11-07 **10:33:52 CET** (16:33:52 WIB); `/var/run/reboot-required` absent | Previous 7 Nov audit saying loaded kernel `7.0.0-38` and reboot pending has been **superseded** by completed post-audit reboot; no extra reboot requested by this documentation |
+| SentinelX | Agent **0.23.59**, ping+capabilities verified; prior agent 0.23.28 -> 0.23.59 in initial audit | Management integration available; no new owner/trading path |
+| systemd | `systemctl --failed` shows **0 failed units** at sample; networkd-wait-online `active/exited, success` | Prior wait-online failure was historical and **not currently active** |
+| FRED M27 | `spot-v4-fred-daily-v1.timer` active/waiting, most recent trigger **7 Nov 06:18:33 CET**, **before reboot**; service now `inactive/dead, Result=success`, with no new post-reboot execution recorded; next scheduled **8 Nov ~06:24:52 CET** | Previous 4–7 Nov `HTTP400/WAIT_SOURCE` (DCOILWTICO, DGS10, DGS2, DTWEXBGS) is **NOT verified fixed**. A cleared failed flag after reboot is not successful upstream data acquisition; needs existing owner diagnosis and next actual cycle receipt |
+| BS | Immutable executable `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251`; timer active; service `activating/start` while sampled at 09:40–09:43Z | In-progress cycle not recorded as completed in this snapshot |
+| PAPER | Immutable executable `e82dba912c4107e4db8b9bac3881c5035c913a5d`; timer active, prior sample exit0, newer post-boot cycle briefly `activating` | Do not infer order/LIVE from PAPER |
+| M23/M37 | Existing Telegram notifier and Web service/socket active; named Web release `web-s3-ui-recovery-a8af9d16-20261101`. Web `/health`, live-root, Macro roadmap HTTP200 | Live-root `UPDATING` during BS writer, not `FRESH` proof; `decision_authority=NONE`, `execution_effect=NONE`, `be_connected=false` |
+| Canonical read model | `canonical_ready_count=506` **cumulative**, `open_position_count=2`, ready_pending0, lifecycle_errors0, Primary4 eligible1/selected1/3 empty (no weak padding) | 506 is NOT 506 live trades. Empty candidates are by eligibility, not presentation padding |
+| Macro and sources | W45 `MW-2026-W45-LATE-RECOVERY-v2` status AVAILABLE **source_complete=false**, roadmap PARTIAL with 9 events/7 daily paths; Sonar FRESH; Capital Rotation nested UI STALE since Oct21 | Macro activation verification ≠ all sources COMPLETE; optional context has no READY authority. FRED needs independent verification |
+| Storage | Root `/dev/sda1` ext4 `387G / 185G used / 203G available`, ~52.3% available by available/total bytes; existing `spot-v4-storage-housekeeping.timer` active; separate Web S4 monitoring timer active | Storage remains above 50% free; do not claim independent offsite backup or approve extra S4 timer under hard freeze |
+| Git checkout | `/home/bottrade-spot-sync` detached clean `HEAD=origin/main=b5cbfcf2a2300dbac22e1aadbc4a7b37ccb6f2d7` at audit | Source checkout is NOT immutable executable BS/PAPER/Web releases; after this docs merge guard-synchronize the checkout |
+
+**Open:** FRED external-source HTTP400 WAIT_SOURCE confirmation (do not retry blindly); full natural S8 corrected `--compact-json` output proof; W45 macro completeness; Capital Rotation stale nested data; M37 exact active Web macro reader Git-blob parity; Web S4 added timer hard-freeze governance; authenticated Performance browser acceptance. All are **separate one-owner issues**. No new service/timer/provider/shadow, no LIVE/BE activation, no forced FRESH or premature PASS. One issue per 20–30 min session; after any repair exact-SHA test+deploy+VPS functional/safety verify+Git docs.
+
+---
+
 ## CURRENT — 2 November 2026 09:41 WIB: Macro W45 M9D/M37 follow-up
 
 **Source baseline:** GitHub main f034dbebd09a4d1fca9d63b99e35bdce286d33bd; only two commits after PR #1875 (PR #1876 M9D, PR #1877 M37). VPS inspected read-only 2026-11-02T02:40–02:41Z. This is a new point-in-time documentation snapshot, superseding dated Macro W44/older Nov2 03:19 state below, not changing existing trading owners.
