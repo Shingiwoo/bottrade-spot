@@ -1263,3 +1263,233 @@ __all__ = [
     "weekend_blocking_gate",
     "content_hash",
 ]
+
+# Source-only no-key provider forecast evidence. This is deliberately NOT a
+# survey-consensus source, nor a weekly-calendar schedule approval gate.
+def _free_forecast_metric(title: str) -> tuple[str, str] | None:
+    name = re.sub(r"\s+", " ", title.lower().strip())
+    # Non-seasonally adjusted CPI levels/variants must not be fused into the
+    # seasonally-adjusted m/m headline metric.
+    if "n.s.a" in name or "non-seasonally" in name or re.search(r"\bnsa\b", name):
+        return None
+    core = bool("core" in name or "ex food & energy" in name)
+    mom = bool(re.search(r"\b(?:m/m|mom)\b", name))
+    yoy = bool(re.search(r"\b(?:y/y|yoy)\b", name))
+    if "initial jobless claims" in name:
+        return "INITIAL_JOBLESS_CLAIMS", "THOUSANDS"
+    if "consumer price index" in name or re.search(r"\bcpi\b", name):
+        if mom: return ("CORE_CPI_MOM" if core else "CPI_MOM"), "PERCENT"
+        if yoy: return ("CORE_CPI_YOY" if core else "CPI_YOY"), "PERCENT"
+    if "producer price index" in name or re.search(r"\bppi\b", name):
+        if mom: return ("CORE_PPI_MOM" if core else "PPI_MOM"), "PERCENT"
+        if yoy: return ("CORE_PPI_YOY" if core else "PPI_YOY"), "PERCENT"
+    return None
+
+
+def _free_forecast_value(raw: Any, unit: str) -> str | None:
+    # Normalize only explicitly known units. "195K" -> 195 THOUSANDS,
+    # "0.3%" -> 0.3 PERCENT. No heterogeneous unit blending.
+    from decimal import Decimal, InvalidOperation
+    if isinstance(raw, bool) or raw in (None, ""):
+        return None
+    val = str(raw).strip().replace(",", "")
+    if unit == "PERCENT":
+        if val.endswith("%"): val = val[:-1].strip()
+        elif any(c.isalpha() for c in val): return None
+    elif unit == "THOUSANDS":
+        if val.upper().endswith("K"): val = val[:-1].strip()
+        elif val.endswith("%") or any(c.isalpha() for c in val): return None
+    try:
+        d = Decimal(val)
+    except InvalidOperation:
+        return None
+    if not d.is_finite() or abs(d) > 1000000:
+        return None
+    return format(d.normalize(), "f")
+
+
+def _free_calendar_source_match(
+    metric: str, release: datetime, calendar_events: Sequence[Mapping[str, Any]],
+) -> str:
+    family = metric.split("_")[0]
+    if metric == "INITIAL_JOBLESS_CLAIMS": family = "CLAIMS"
+    trusted = {
+        "CPI": ("bls.gov",),
+        "PPI": ("bls.gov",),
+        "CORE": ("bls.gov",),
+        "CLAIMS": ("dol.gov", "doleta.gov"),
+    }
+    expected = ("CPI" if "CPI" in metric else
+                "PPI" if "PPI" in metric else "CLAIMS")
+    found = False
+    for row in calendar_events:
+        label = str(row.get("event_name") or "").lower()
+        matched = (
+            ("consumer price" in label or re.search(r"\bcpi\b", label)) if expected == "CPI" else
+            ("producer price" in label or re.search(r"\bppi\b", label)) if expected == "PPI" else
+            "jobless claims" in label
+        )
+        if not matched or row.get("verification_status") != "VERIFIED":
+            continue
+        from urllib.parse import urlparse
+        link = urlparse(str(row.get("source_schedule") or ""))
+        hostname = (link.hostname or "").lower()
+        if link.scheme != "https" or not any(
+            hostname == domain or hostname.endswith("." + domain)
+            for domain in trusted[expected]
+        ):
+            continue
+        found = True
+        err: list[str] = []
+        when = _parse_ts(row.get("scheduled_at_utc"), "official_calendar", err)
+        if when == release:
+            return "OFFICIAL_SCHEDULE_MATCHED"
+    return "OFFICIAL_SCHEDULE_MISMATCH" if found else "OFFICIAL_SCHEDULE_UNVERIFIED"
+
+
+def build_free_forecast_evidence(
+    *,
+    week_id: str,
+    cutoff_at: datetime,
+    provider_snapshots: Mapping[str, Mapping[str, Any]],
+    official_calendar_events: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Admit two public calendar snapshots as M9B PARTIAL forecast proxies.
+
+    Caller is responsible for reading sources and providing locally captured,
+    immutable bytes hashes. Fail closed for future snapshots / timestamps.
+    Never use an aggregator event as official event approval or survey consensus.
+    """
+    errors: list[str] = []
+    week = _parse_week(week_id, errors)
+    if cutoff_at.utcoffset() is None:
+        errors.append("free_forecast.cutoff:TIMEZONE_REQUIRED")
+    if week is None or errors:
+        raise MacroWeeklySourceValidationError(errors)
+    cutoff = cutoff_at.astimezone(UTC)
+    from urllib.parse import urlparse
+    from decimal import Decimal
+    expected = {
+        "BIQUOTE": "biquote.io",
+        "SHOWMYTRADES": "showmytrades.com",
+    }
+    rows_by_identity: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    sources: list[dict[str, Any]] = []
+    for provider, hostname in expected.items():
+        raw = provider_snapshots.get(provider)
+        if not isinstance(raw, Mapping) or raw.get("status") == "WAIT_SOURCE":
+            sources.append({"provider": provider, "status": "WAIT_SOURCE",
+                            "error_type": raw.get("error_type") if isinstance(raw, Mapping) else None})
+            continue
+        url = str(raw.get("source_url") or "")
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or parsed.hostname != hostname:
+            raise MacroWeeklySourceValidationError((f"free_forecast.{provider}:ORIGIN_INVALID",))
+        digest = str(raw.get("sha256") or "")
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise MacroWeeklySourceValidationError((f"free_forecast.{provider}:HASH_INVALID",))
+        stamp = _parse_ts(raw.get("captured_at"), f"free_forecast.{provider}.captured_at", errors)
+        if stamp is None or stamp > cutoff + timedelta(seconds=1):
+            raise MacroWeeklySourceValidationError((f"free_forecast.{provider}:FUTURE_OR_MISSING_CAPTURE",))
+        payload = raw.get("payload")
+        if provider == "BIQUOTE":
+            entries = payload if isinstance(payload, list) else None
+            generated = None
+        else:
+            entries = payload.get("events") if isinstance(payload, Mapping) else None
+            generated = payload.get("generated_at") if isinstance(payload, Mapping) else None
+        if not isinstance(entries, list) or len(entries) > 1000:
+            sources.append({"provider": provider, "status": "WAIT_SCHEMA", "sha256": digest,
+                            "captured_at": _iso(stamp), "source_url": url})
+            continue
+        if generated:
+            generated_dt = _parse_ts(generated, "free_forecast.generated_at", errors)
+            if generated_dt is None or generated_dt > cutoff + timedelta(seconds=1):
+                raise MacroWeeklySourceValidationError((f"free_forecast.{provider}:FUTURE_PROVIDER_TIMESTAMP",))
+        sources.append({"provider":provider, "status":"SOURCE_SNAPSHOT_CAPTURED",
+                        "sha256":digest, "captured_at":_iso(stamp),
+                        "source_generated_at":generated, "source_url":url,
+                        "source_class":"AGGREGATED_FORECAST_PROXY_NO_SURVEY_ATTESTATION",
+                        "event_rows":len(entries)})
+        seen_in_provider: set[tuple[str, str, str]] = set()
+        duplicate_ids: set[tuple[str, str, str]] = set()
+        for ev in entries:
+            if not isinstance(ev, Mapping):
+                continue
+            if provider == "BIQUOTE":
+                if str(ev.get("countryCode") or "").upper() != "US":continue
+                title = ev.get("name")
+            else:
+                if str(ev.get("currency") or "").upper() != "USD":continue
+                title = ev.get("title")
+            identity = _free_forecast_metric(str(title or ""))
+            if identity is None:
+                continue
+            metric, unit = identity
+            stamp_errors: list[str] = []
+            release = _parse_ts(ev.get("time"), "free_forecast.event.time", stamp_errors)
+            if release is None or release <= cutoff:
+                continue
+            if not week[0] <= release.astimezone(WIB).date() <= week[1]:
+                continue
+            raw_period = str(ev.get("period") or "")
+            # Period reconciliation is mandatory for monthly inflation; do
+            # not silently compare distinct periods or missing period fields.
+            period = raw_period[:7] if re.fullmatch(r"20\d{2}-\d{2}(?:-\d{2}.*)?", raw_period) else ""
+            key = metric, _iso(release), period
+            if key in seen_in_provider:
+                duplicate_ids.add(key)
+            seen_in_provider.add(key)
+            observation = {
+                "provider": provider, "metric": metric, "unit": unit,
+                "period": period, "scheduled_at_utc": _iso(release),
+                "raw_forecast": ev.get("forecast"),
+                "normalized_forecast": _free_forecast_value(ev.get("forecast"), unit),
+                "source_sha256": digest, "captured_at": _iso(stamp),
+                "source_url": url, "survey_consensus_verified": False,
+            }
+            rows_by_identity.setdefault(key, []).append(observation)
+        for key in duplicate_ids:
+            for item in rows_by_identity[key]:
+                if item["provider"] == provider:
+                    item["normalized_forecast"] = None
+                    item["duplicate_provider_event"] = True
+    if errors:
+        raise MacroWeeklySourceValidationError(errors)
+    items=[]; conflicts=[]
+    for (metric, release_iso, period), observations in sorted(rows_by_identity.items()):
+        schedule = _free_calendar_source_match(
+            metric, datetime.fromisoformat(release_iso.replace("Z", "+00:00")),
+            official_calendar_events or [],
+        )
+        values = sorted({v["normalized_forecast"] for v in observations
+                         if v["normalized_forecast"] is not None},
+                        key=lambda x: Decimal(x))
+        conflict = len(values) > 1
+        if conflict:
+            conflicts.append({"metric":metric,"scheduled_at_utc":release_iso,
+                              "period":period,"values":values})
+        status = ("SOURCE_PERIOD_UNVERIFIED" if not period else
+                  "DUPLICATE_PROVIDER_EVENT" if any(v.get("duplicate_provider_event") for v in observations) else
+                  "FORECAST_CONFLICT" if conflict else
+                  "FORECAST_PROXY_SINGLE_OR_SHARED_UPSTREAM" if values else "FORECAST_UNAVAILABLE")
+        items.append({
+            "metric":metric,"scheduled_at_utc":release_iso,"period":period,
+            "unit":observations[0]["unit"],
+            "status":status,"official_schedule_status":schedule,
+            "observations":observations,
+            "survey_consensus":None,"survey_consensus_verified":False,
+            "forecast_for_canonical_baseline":None,
+        })
+    return {
+        "schema":"SPOT_V4_M9B_FREE_CALENDAR_FORECAST_PREVIEW_V1",
+        "status":"PARTIAL" if any(
+            src.get("status") == "SOURCE_SNAPSHOT_CAPTURED" for src in sources
+        ) else "REQUIRES_EXTERNAL_VERIFICATION",
+        "week_id":week_id,"source_cutoff":_iso(cutoff),
+        "source_class":"EXTERNAL_FORECAST_PROXY_NOT_VERIFIED_SURVEY_CONSENSUS",
+        "providers":sources,"items":items,"conflicts":conflicts,
+        "consensus_verified":False,
+        "m9b_calendar_promotion":False,"m1_baseline_mutation":False,
+        "decision_authority":"NONE","ready_effect":"NONE","execution_effect":"NONE",
+    }
