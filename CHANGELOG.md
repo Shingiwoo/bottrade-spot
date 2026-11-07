@@ -1,3 +1,9 @@
+## 2026-11-08 ~00:24 WIB — Production-source receipt: W46 official BLS/DoL/ADP + free forecasts
+
+- Code PR #1894 merged Git/main/source checkout `81edb1c587ccae5abedca7c9820b36d5b22811f9`; source-only native W46 M9B canary confirmed BLS 3 + DoL Claims 1 + ADP weekly NER Pulse 1 official schedule candidates, calendar PARTIAL five rows, consensus PARTIAL, M9B isolated gate WAIT_SOURCE, conflicting public CPI MoM forecasts 0.3 vs 0.5. No packet publish, M1/M9E mutation or running Macro service release.
+- Private opt-in archive newly created in existing research source-root: **268658 bytes**, hash `6603991b649b4ea4bf2268cbd571217158a292e9c3f50c40efdda7c15c5e6010`; five raw hashes verified, private folder 0700/file 0600, owner sentinelx. SHA256 of all four active/frozen W45 baseline+revision files before/after exact parity; original 3-source source archive not changed; BS/PAPER/Macro/FRED/M9E timers active.
+- Existing enabled Sunday weekly ChatGPT automation prompt updated to include the verified prior official ADP release URL for W46 and dynamic per-week ADP search with explicit WAIT if unavailable; schedule unchanged. Natural next run and real M9C/M9D/M1 publish **not yet observed**. Full US weekend/event/source and survey-consensus completeness remains OPEN (no false green). Runbook `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-11-08 ~00:18 WIB — M9B W46 official DoL + ADP NER Pulse source-only calendar admission
 
 - Existing opt-in M9B CLI reuses first-party original DoL Claims recurring publication rule and adds explicitly supplied, strict `mediacenter.adp.com` prior-press URL to verify next weekly NER Pulse Tuesday time **08:15 ET**; this captures the previously missed 10 Nov NER Pulse (not monthly ADP report) and 12 Nov Claims. Together with BLS CPI/Real Earnings/PPI, source-only calendar grows **3→5 events** for W46.
