@@ -16,7 +16,12 @@ from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     build_free_forecast_evidence, build_weekly_source_packet,
     validate_weekly_source_packet, MacroWeeklySourceValidationError,
 )
-from scripts.spot_v4_macro_weekly_source_packet_v1 import main as m9b_cli_main, _archive_free_forecast_snapshots, _fetch_official_bls_snapshot, _project_bls_official_subset_to_m9b
+from scripts.spot_v4_macro_weekly_source_packet_v1 import (
+    main as m9b_cli_main, _archive_free_forecast_snapshots,
+    _fetch_official_bls_snapshot, _project_bls_official_subset_to_m9b,
+    _parse_adp_official_pulse_week, _fetch_adp_official_pulse_snapshot,
+    _fetch_dol_official_week_snapshot, _project_additional_official_calendar_subset,
+)
 import unittest
 
 from scripts.spot_v4_macro_m9b_primary_publisher_probe_v1 import discover
@@ -139,6 +144,166 @@ class W43SourceCrosscheckSafetyTests(unittest.TestCase):
         self.assertFalse(out["m9b_weekly_calendar_promotion"])
 
 
+
+
+class M9BDoLAndADPPrebaselineSafetyTests(unittest.TestCase):
+    WEEK="2026-11-09/2026-11-15"
+    ADP_URL=("https://mediacenter.adp.com/"
+             "2026-10-27-ADP-National-Employment-Report-Preliminary-Estimate-for-October-10,-2026")
+
+    @staticmethod
+    def _adp_html(next_date="November 10, 2026"):
+        return (
+            "<html><body><h1>ADP National Employment Report Preliminary Estimate</h1>"
+            "<p>The NER Pulse, including 12 weeks of historical data, "
+            "publishes every Tuesday at 8:15 a.m. ET, except weeks with monthly NER.</p>"
+            "<p>The next NER Pulse will be released "+next_date+".</p>"
+            "<p>Official publication announcement from ADP. " + "evidence "*45
+            + "</p></body></html>"
+        ).encode()
+
+    @staticmethod
+    def _dol_html():
+        return (
+            "<html><body><h2>Publication Schedule:</h2>"
+            "<p>The UI Weekly Claims News Release is published each week on "
+            "Thursday morning at 8:30am EST. Exceptions to this schedule occur "
+            "when a Thursday falls on a Federal Holiday. The following is a list of "
+            "dates when the weekly news release will be published on a day other than Thursday:</p>"
+            "<table><tr><td>Wednesday, November 25, 2026</td><td>8:30 AM EST</td></tr>"
+            "<tr><td>Wednesday, November 10, 2027</td><td>8:30 AM EST</td></tr>"
+            "<tr><td>Wednesday, November 24, 2027</td><td>8:30 AM EST</td></tr></table>"
+            "</body></html>"
+        ).encode()
+
+    def test_prior_official_adp_ner_pulse_exact_nov10_et_utc_wib(self):
+        row=_parse_adp_official_pulse_week(
+            raw=self._adp_html(),week_id=self.WEEK,source_url=self.ADP_URL,
+        )
+        self.assertEqual(row["status"],"ADP_OFFICIAL_NEXT_PULSE_SUBSET")
+        self.assertEqual(len(row["events"]),1)
+        ev=row["events"][0]
+        self.assertEqual(ev["scheduled_at_utc"],"2026-11-10T13:15:00+00:00")
+        self.assertEqual(ev["release_time_wib"],"2026-11-10T20:15:00+07:00")
+        self.assertIsNone(ev["consensus"])
+        self.assertIsNone(ev["actual"])
+        self.assertEqual(ev["approval_status"],"PRIMARY_DISCOVERED_NOT_M9E_APPROVED")
+        outside=_parse_adp_official_pulse_week(
+            raw=self._adp_html(),week_id="2026-11-16/2026-11-22",source_url=self.ADP_URL,
+        )
+        self.assertEqual(outside["status"],"ADP_NEXT_PULSE_OUTSIDE_TARGET_WEEK")
+        self.assertEqual(outside["events"],[])
+
+    def test_adp_pulse_publisher_attestation_and_date_fails_closed(self):
+        with self.assertRaisesRegex(ValueError,"PUBLISHER_ATTESTATION_INVALID"):
+            _parse_adp_official_pulse_week(
+                raw=self._adp_html().replace(b"8:15 a.m. ET",b"9:00 a.m. ET"),
+                week_id=self.WEEK,source_url=self.ADP_URL,
+            )
+        with self.assertRaisesRegex(ValueError,"ADP_NOT_TUESDAY"):
+            _parse_adp_official_pulse_week(
+                raw=self._adp_html("November 11, 2026"),
+                week_id=self.WEEK,source_url=self.ADP_URL,
+            )
+        with self.assertRaisesRegex(ValueError,"SOURCE_NOT_PRERELEASE"):
+            _parse_adp_official_pulse_week(
+                raw=self._adp_html(),week_id=self.WEEK,
+                source_url=self.ADP_URL.replace("2026-10-27","2026-11-10"),
+            )
+
+    def test_adp_untrusted_host_or_missing_url_cannot_promote(self):
+        self.assertEqual(_fetch_adp_official_pulse_snapshot(self.WEEK,None)["status"],
+                         "WAIT_ADP_PRIOR_OFFICIAL_RELEASE_LINK")
+        for uri in (
+            self.ADP_URL.replace("mediacenter.adp.com","mediacenter.adp.com.evil.test"),
+            self.ADP_URL.replace("https://","http://"),
+            self.ADP_URL+"?access=1",
+            "https://mediacenter.adp.com:invalid/synthetic",
+        ):
+            try:
+                result=_fetch_adp_official_pulse_snapshot(self.WEEK,uri)
+                self.assertEqual(result["status"],"WAIT_ADP_UNTRUSTED_SOURCE_URL")
+            except ValueError:
+                # Invalid port can raise during URL parsing in some runtimes;
+                # owner must normalize this to explicit source WAIT in CLI.
+                self.fail("invalid ADP source URL must fail closed without exception")
+
+    def test_dol_recurring_rule_and_adp_calendar_m9b_subset_stays_partial(self):
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_primary_official",
+            return_value=self._dol_html(),
+        ):
+            dol=_fetch_dol_official_week_snapshot(self.WEEK)
+        self.assertEqual(dol["status"],"DOL_OFFICIAL_RECURRING_RULE_SUBSET")
+        self.assertFalse(dol["individually_listed_week_event"])
+        self.assertEqual(dol["events"][0]["scheduled_at_utc"],"2026-11-12T13:30:00+00:00")
+        self.assertEqual(dol["events"][0]["release_time_wib"],"2026-11-12T20:30:00+07:00")
+        dol["captured_at"]="2026-11-07T15:00:00Z"
+        adp_parsed=_parse_adp_official_pulse_week(
+            raw=self._adp_html(),week_id=self.WEEK,source_url=self.ADP_URL,
+        )
+        adp={"status":adp_parsed["status"],
+             "source_url":self.ADP_URL,
+             "sha256":adp_parsed["source_sha256"],
+             "captured_at":"2026-11-07T15:00:00Z",
+             "events":adp_parsed["events"]}
+        rows=(_project_additional_official_calendar_subset(snapshot=dol,provider="DOL")
+              +_project_additional_official_calendar_subset(snapshot=adp,provider="ADP"))
+        self.assertEqual(len(rows),2)
+        self.assertEqual([row["verification_status"] for row in rows],["PARTIAL","PARTIAL"])
+        self.assertTrue(all(row["weekly_inventory_verified"] is False for row in rows))
+        self.assertTrue(all(row["consensus"] is None and row["actual"] is None for row in rows))
+        packet=build_weekly_source_packet(
+            week_id=self.WEEK,generated_at="2026-11-07T15:01:00Z",
+            calendar_events=rows,weekend_events=[],
+        )
+        self.assertEqual(packet["weekly_calendar"]["status"],"PARTIAL")
+        self.assertNotEqual(packet["completeness"]["gate_status"],"READY_FOR_REASONING")
+        self.assertTrue(validate_weekly_source_packet(packet,require_content_hash=True))
+
+    def test_official_source_raw_archives_are_byte_exact_and_future_protected(self):
+        raw_dol=self._dol_html()
+        raw_adp=self._adp_html()
+        provider={}
+        for name,raw,url,status in (
+            ("DOL",raw_dol,"https://oui.doleta.gov/unemploy/archive.asp",
+             "DOL_OFFICIAL_RECURRING_RULE_SUBSET"),
+            ("ADP",raw_adp,self.ADP_URL,"ADP_OFFICIAL_NEXT_PULSE_SUBSET"),
+        ):
+            provider[name]={
+                "status":status,"source_url":url,
+                "sha256":hashlib.sha256(raw).hexdigest(),
+                "captured_at":"2026-11-07T15:01:00Z",
+                "raw_bytes_b64":base64.b64encode(raw).decode(),
+            }
+        with TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/"automation").mkdir(mode=0o700)
+            args=dict(
+                state_root=root,week_id=self.WEEK,
+                source_cutoff="2026-11-07T15:02:00Z",
+                snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                additional_official=provider,
+            )
+            result=_archive_free_forecast_snapshots(**args)
+            self.assertEqual(result["status"],"ARCHIVED_IMMUTABLE")
+            p=Path(result["path"])
+            document=json.loads(p.read_bytes())
+            self.assertEqual(set(document["providers"]),{"DOL","ADP"})
+            self.assertTrue(all(
+                hashlib.sha256(base64.b64decode(x["raw_bytes_b64"])).hexdigest()==x["sha256"]
+                for x in document["providers"].values()
+            ))
+            self.assertFalse(document["calendar_complete"])
+            self.assertFalse(document["survey_consensus_verified"])
+        with TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/"automation").mkdir(mode=0o700)
+            bad=deepcopy(provider)
+            bad["ADP"]["captured_at"]="2026-11-08T00:00:00Z"
+            with self.assertRaisesRegex(ValueError,"FUTURE_CAPTURE"):
+                _archive_free_forecast_snapshots(**{**args,"state_root":root,
+                                                     "additional_official":bad})
 
 class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
     """M9B source-only external proxy evidence, never consensus/READY owner."""
