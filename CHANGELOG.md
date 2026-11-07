@@ -1,5 +1,11 @@
 ## 2026-11-07 16:43 WIB — Post-Ubuntu/SentinelX runtime architecture synchronization
 
+## 2026-11-07 ~20:00 WIB — M37 Web S4 incident exception, restored monitor
+
+- Owner clarified 24-Oct hard freeze must not block a minimal, non-duplicative response to real storage/memory incidents. The narrow exception is documented in `docs/canonical/CHANGE_CONTROL.md`, without authorizing speculative new modules/services/timers.
+- Earlier S4-only disable was reversed with `systemctl enable --now spot-v4-web-s4-resource-guard.timer`; timer is **active/enabled**, existing oneshot exit0 with JSON `WARN WEB_MEMORY_HIGH`; actual source and unit files byte-identical to Git. No new units/files created.
+- Separate storage-housekeeping timer stays **active**, latest run PASS; Web and S8 transport PIDs unchanged, BS/PAPER/Macro timers active. Disk about 48% used. WARNING on memory and systemd's `nobody` advisory remain open. No code/runtime restart, trading/READY/BE/LIVE changes. Full receipt: `docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md`.
+
 - Git `b5cbfcf2a2300dbac22e1aadbc4a7b37ccb6f2d7` had exactly one new documentation commit since Nov2 (#1878), describing agent update and pre-reboot service audit; no new BS/PAPER trading logic code.
 - Independently verified later VPS state: Ubuntu 26.04.1 LTS, kernel **7.0.0-43-generic** loaded after 2026-11-07 16:33:52 WIB reboot, `reboot-required` absent, systemd failed units0, networkd-wait-online success, SentinelX **0.23.59** ping/capabilities pass. Previous report's kernel38/reboot pending and wait-online failure superseded as current status.
 - **FRED not declared repaired:** last FRED timer attempt pre-reboot 06:18:33 CET, next 8 Nov ~06:24 CET; post-reboot `inactive/success` service contains no new upstream success. Historical 4–7 Nov `HTTP400/WAIT_SOURCE` requires exact existing owner source inspection.

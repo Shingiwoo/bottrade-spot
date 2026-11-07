@@ -1,5 +1,19 @@
 # M37 Web S4 — Audit disk, memory, OOM, resource guard (1 Nov 2026)
 
+## CURRENT OPERATIONS RECEIPT — 7 Nov 2026 ~20:00 WIB: EXISTING S4 TIMER RESTORED (PASS)
+
+**Verdict:** `INCIDENT_EXCEPTION_APPROVED / EXISTING_TIMER_RESTORED_VERIFIED / CANONICAL_RUNTIME_UNCHANGED`. Operator explicitly clarified on 7 November that hard freeze 24 October should not suppress a narrowly justified solution to a real incident. This is now codified as a **bounded incident addendum** in `docs/canonical/CHANGE_CONTROL.md`; it is not a general new-timer permission. The existing S4 timer was introduced by PR #1855 on 1 Nov and monitored the Oct/Nov disk ~93% / Web memory / USDT.D OOM risks. It is journal-only and does not clean storage, trade or restart services.
+
+**Historical temporary disable and resolution:** At ~19:50 WIB, a too-literal hard-freeze reading caused `systemctl disable --now spot-v4-web-s4-resource-guard.timer` (inactive/disabled). After the operator explicitly reviewed the operational impact and approved restoration, at **13:00:42 CET / 19:00:42 WIB** on 7 Nov 2026 the **same installed timer** was re-enabled (`systemctl enable --now spot-v4-web-s4-resource-guard.timer`) and its existing oneshot invoked once for a read-only receipt (`systemctl start spot-v4-web-s4-resource-guard.service`). Timer `active/waiting/enabled`; oneshot `inactive/dead, Result=success, ExecMainStatus=0` after completion. No files were installed or modified. The earlier disable receipt is history, not current desired state.
+
+**Source/provenance:** The running script `/usr/local/libexec/spot-v4-web-resource-guard-s4.py` and installed `.service`/`.timer` were byte-equal to the Git tracked code at baseline `6a2ff8b1346edc9f6713e44b1faf346d60ba8c20`; SHA256 `2260c95113cdf9112a380988edfe2428badc2d2ce0c39f3886d803132aa0dcf9`, `a259d10f419b01b9bddc13756ecca6c5954d869ceac104916f9f8231c0d5179c`, `00314b3b2e3c0b916a6db9f2fefb431b4737d5087e06975fb0658dbc04efed6d` respectively. Run-as user remains `nobody:nogroup`, with `ProtectSystem=strict`, `PrivateNetwork=yes`, `NoNewPrivileges=yes`. No secret access.
+
+**Real probe receipt:** The first manual read-only post-restore JSON at 19:00:42 WIB emitted `SPOT_V4_WEB_S4_RESOURCE_GUARD_V1`, `status=WARN`, `findings=[WEB_MEMORY_HIGH]`, `read_only=true`; Web cgroup memory `2091462656` bytes (~1.95 GiB); USDTD transport `31399936 / 134217728` bytes, `oom_kill_count=0`; disk `47.68%` by statvfs, around 203 GB available by df. These are warnings, **not proof that memory risks are fixed**; earlier journal has `WEB_MEMORY_CRITICAL`. systemd warns `Special user nobody configured, this is not safe!`, unresolved as separate existing-owner hardening follow-up.
+
+**Dependency/non-duplication:** `spot-v4-storage-housekeeping.timer` remains the sole existing *cleanup/retention scheduler*: enabled/active, most recent observed `Result=success, ExecMainStatus=0` at 12:44:11 CET, with `target_free_shortfall_bytes_after=0`. S4 **only observes** disk and two cgroup metrics; it neither invokes nor replaces housekeeping. `spot-v4-capital-rotation-rolling-health-v1.timer` owns a different data-quality check. Web PID `1168` and S8 dedicated USDT.D transport PID `1174` remained unchanged, BS/PAPER/Macro/storage timers remained active; no trading logic, READY/PAPER ledger, notifier, BE/LIVE, data cleanup or system restart changed.
+
+**Closure:** `S4_TIMER_GOVERNANCE=RESOLVED_APPROVED_INCIDENT_EXCEPTION`, `S4_RUNTIME=RESTORED_VERIFIED`, `HOUSEKEEPING_SEPARATE_AND_ACTIVE=PASS`. Continue to treat the logged memory warning and `nobody` systemd advisory as separately open observations, without creating new monitoring systems.
+
 ## Scope
 S4 is a read-only resource audit of the shared VPS and a small journal-only monitor. It does not change M21 READY, BS producer, M22 PAPER, Telegram, BE/LIVE, Web routes, S1/S2/S3 Web behavior, Binance APIs or trading policies. No disk cleanup or memory-limit change is authorized here.
 

@@ -304,6 +304,22 @@ patch. No new subsystem, daemon, timer, READY or PAPER/BE owner is introduced.
 ---
 
 
+## ADDENDUM OWNER — 7 November 2026: Pengecualian pemulihan insiden nyata (preseden terbatas)
+
+**Keputusan operator terbaru, berlaku khusus untuk kebutuhan operasional nyata yang terbukti.** Kebijakan *hard freeze* 24 Oktober 2026 tetap menjadi default untuk mencegah perluasan sistem, duplikasi, eksperimen, dan pembuatan jalur trade/READY baru. Namun larangan absolut terhadap setiap komponen/timer yang dipasang setelah 24 Oktober **tidak berlaku secara otomatis** jika komponen tersebut merupakan solusi minimal untuk insiden operasional nyata pada **modul yang sudah ada** dan secara eksplisit disetujui operator setelah audit dampak. Addendum ini mengesampingkan hanya frasa "tidak ada pengecualian sekalipun ada persetujuan" pada aturan 24 Oktober untuk kelas pemulihan insiden sempit ini; semua guardrails trading, keamanan, deploy, dan kepemilikan existing tetap berlaku.
+
+**Syarat kumulatif pengecualian:**
+1. Bukti insiden nyata (mis. storage pernah mencapai 93%, tekanan memori, OOM) beserta sebab dan risiko jika pemantauan dihentikan; bukan kebutuhan spekulatif atau eksperimen.
+2. Telusuri inventory dan buktikan tidak menduplikasi fungsi existing; prioritaskan perbaikan *in-place* pada owner/modul/scheduler yang sudah ada bila mampu memenuhi kebutuhan.
+3. Isolasi fungsi dan dampak: tidak memiliki otoritas READY/entry/order, tidak mengubah PAPER, Telegram, BE/LIVE, tidak mengambil secret atau memutasi data/retensi; least privilege, rollback, hasil uji dan pengamatan native harus tercatat.
+4. Operator menyetujui *pengecualian spesifik*, dan keputusan beserta alasan, scope, bukti, dan batasan didokumentasikan pada runbook/inventory Git. Persetujuan ini bukan izin umum membuat timer/service baru dan bukan penghapusan hard freeze.
+
+**Keputusan khusus Web S4 (M37): APPROVED_RESTORE_EXISTING_TIMER.** Timer `spot-v4-web-s4-resource-guard.timer` dan oneshot yang telah terpasang sejak PR #1855/1 November 2026 merupakan monitor observasi read-only atas kapasitas disk dan memori Web/USDT.D (journal-only), **berbeda** dari `spot-v4-storage-housekeeping.timer` yang mengeksekusi retensi/pembersihan. Monitor diperlukan untuk memantau insiden root disk ~93%/memory/OOM; source/unit telah terbukti byte-exact terhadap Git; proses dibatasi systemd, tidak restart atau mengubah layanan trading. Operator secara eksplisit menyetujui pemulihan timer **yang sama**, bukan pemasangan timer baru. Penghentian sementara pada 7 Nov dan pengaktifan ulang serta verifikasi dicatat di `docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md`. Hasil monitor `WEB_MEMORY_HIGH` atau `WEB_MEMORY_CRITICAL` dan peringatan systemd user `nobody` tetap risiko operasional yang perlu ditangani di owner existing; status service sukses tidak menyelesaikannya.
+
+**Pembatas:** jangan gunakan addendum ini sebagai dalih memperkenalkan sistem, fitur, pipeline, monitoring berlapis, scheduler generik atau bypass guard trading. S8/BS/PAPER/M21/M22/M23/BE/LIVE tidak berubah. Dokumen dan audit yang bertanggal sebelum keputusan ini tetap sejarah yang valid.
+
+---
+
 ## INSTRUKSI OWNER — HARD FREEZE, PERBAIKAN EXISTING SAJA (24 Oktober 2026)
 
 **WAJIB / TIDAK ADA PENGECUALIAN BERDASARKAN PERSETUJUAN / BERLAKU UNTUK SEMUA AI, CODEX, AGEN, PR, DAN PEKERJAAN VPS.**
