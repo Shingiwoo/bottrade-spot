@@ -1,3 +1,9 @@
+## 2026-11-07 ~19:40 WIB — S8 natural compact output proof accepted (docs-only)
+
+- Confirmed three live/native S8 scanner completions from corrected immutable `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251` (exit0), with both existing opt-ins=1, exact Git scanner/engine/launcher/parity blobs, 22/22 result JSON compact byte matches, 0 CSV and 2,328/2,328 scan+signal JSONL rows valid. `--compact-json` flag argv forwarding opt-in/default runner test PASS; no new network calls.
+- Observed files 49,650,553 bytes compact vs 80,629,245 bytes equivalent pretty-print counterfactual => 30,978,692 bytes / 38.42% less for these result JSON only, not a claim for daily/root disk or JSONL. BS Pure/Fresh/M21 sidecars PASS; PAPER active and completed success, no LIVE/order change. Web health HTTP200/UPDATING during writer window.
+- Status changed from original Nov1 NATURAL_PENDING to **NATURAL_S8_COMPACT_OUTPUT_PROOF_COMPLETE**. No code/release/daemon/timer/retention change. Audit: `docs/operations/S8_COMPACT_FLAG_FORWARD_FIX_20261101.md`.
+
 ## 2026-11-07 ~19:11 WIB — Web Macro PR #1877 exact-byte provenance closeout (docs only)
 
 - Read-only VPS/Git verification of effective `web-s3-ui-recovery-a8af9d16-20261101`: the Macro reader `spot_v4_web/macro_roadmap.py` equals Git main and #1877 merge **byte-for-byte** (SHA256 `a876dc0d1bfcdf297e175b06fcce252f360886226a0119940b8becabdf948474`, Git blob `770f4d84615c1d3ff8247724d5332cc0b79c17d7`); Web import/route and active release path grounded. Old 2 Nov mismatch finding superseded.
