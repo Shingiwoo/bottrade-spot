@@ -1,3 +1,16 @@
+## CURRENT ARCHITECTURE / OPS PREFLIGHT — 7 NOV 2026 16:43 WIB
+
+**Read** `docs/ARCHITECTURE.md` top, `docs/operations/SENTINELX_UBUNTU_POST_UPGRADE_SERVICE_AUDIT_20261107.md`, `docs/canonical/CHANGE_CONTROL.md`, `docs/canonical/sectors/TARGET_EXIT.md`, and Library SOP crypto v2.1 plus timing addendum v2.2 before bounded work. Existing owner hard freeze and one-fix policy below remain unchanged.
+
+- SentinelX agent **0.23.59** ping/capabilities PASS. Ubuntu **26.04.1 LTS**, running `7.0.0-43-generic`, boot 2026-11-07 10:33:52 CET / 16:33:52 WIB; no reboot-required marker. The older 7-Nov receipt's kernel38/reboot-pending state is **historical**, superseded by confirmed reboot; **do not reboot again** for this docs task.
+- `systemctl --failed` = 0 at sample, networkd-wait-online now success. **FRED NOT CLOSED:** FRED timer active and last trigger 7 Nov 06:18 CET was before reboot; service success/idle now is a reset state, **NOT** a verified 400/WAIT_SOURCE fix. Next native attempt 8 Nov ~06:24 CET; diagnose only inside existing FRED adapter without secret exposure or blind retries.
+- All canonical owners unchanged: FAST15m/5m/optional1m OBS, MEDIUM4H/1H/15m, SWING1W/1D/4H, M21 **sole immutable READY**, net>=1% TP1 after estimated taker fees, M22 PAPER 60/20/Runner20 with causal Runner V2 max-hold, Telegram read/broker, Web read-only. BE disconnected/LIVE OFF. P7/S13 historical acceptance CLOSED, not a universal post-reboot release acceptance.
+- Runtime at 2026-11-07T09:40Z: BS immutable `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251`, PAPER `e82dba912c4107e4db8b9bac3881c5035c913a5d`, Web `web-s3-ui-recovery-a8af9d16-20261101`; service BS was `activating` (not completed cycle proof), PAPER last successful cycle, Web HTTP200/`UPDATING` while producer writes; cumulative READY506 is NOT open positions (2 economic open). Macro W45 still incomplete, Capital Rotation STALE, root >50% free.
+- SentinelX Git checkout detached clean same as Git main at audit `b5cbfcf2a2300dbac22e1aadbc4a7b37ccb6f2d7`; after docs merge, fetch+guarded clean fast-forward only. Never confuse Git HEAD, effective BS/PAPER/Web immutable releases or partial Macro status; no service reboot/restart for docs.
+- Still open: FRED upstream 400, S8 natural compact proof, W45 macro incomplete, Capital Rotation STALE, Web macro exact byte provenance, Web S4 added monitoring timer governance vs hard freeze, authenticated Performance tests. **One bounded issue** per session; no new feature/service/timer, no market outcome invention, preserve PASS_DEPLOY_VERIFIED vs NATURAL_PENDING.
+
+---
+
 ## CURRENT — 2 November 2026 09:41 WIB: Macro W45 M9D/M37 follow-up
 
 **Source baseline:** GitHub main f034dbebd09a4d1fca9d63b99e35bdce286d33bd; only two commits after PR #1875 (PR #1876 M9D, PR #1877 M37). VPS inspected read-only 2026-11-02T02:40–02:41Z. This is a new point-in-time documentation snapshot, superseding dated Macro W44/older Nov2 03:19 state below, not changing existing trading owners.
