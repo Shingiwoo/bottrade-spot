@@ -1,3 +1,11 @@
+## 2026-11-08 00:44 WIB — BS global architecture / production-source read-only reconciliation
+
+- GitHub main and VPS source HEAD 5f64e65bf95928f38c0126491ac0c8a1f8aa9403 at audit; immutable BS/PAPER/Web release identifiers unchanged, 0 failed units, Web HTTP200, root disk 184G used/204G available. Web UI UPDATING, READY510 cumulative, PAPER open1, pending0, BE disconnected; W45 Macro PARTIAL/source_complete=false, Capital Rotation nested UI STALE.
+- S8 natural compact evidence, Web Macro byte provenance, narrow Web S4 timer exception and operator Performance acceptance supersede earlier pending status. FRED source fix manual canary PASS, 8 Nov natural run PENDING. W46 five-source M9B archive PASS source-only but full weekly/calendar/consensus remain PARTIAL and CPI proxy forecasts conflict; no M1 canonical publish.
+- Receipt: docs/operations/BS_GLOBAL_ARCHITECTURE_RECONCILIATION_20261108.md. Documentation-only; no release, service, trading, LIVE or BE changes.
+
+---
+
 ## 2026-11-08 ~00:24 WIB — Production-source receipt: W46 official BLS/DoL/ADP + free forecasts
 
 - Code PR #1894 merged Git/main/source checkout `81edb1c587ccae5abedca7c9820b36d5b22811f9`; source-only native W46 M9B canary confirmed BLS 3 + DoL Claims 1 + ADP weekly NER Pulse 1 official schedule candidates, calendar PARTIAL five rows, consensus PARTIAL, M9B isolated gate WAIT_SOURCE, conflicting public CPI MoM forecasts 0.3 vs 0.5. No packet publish, M1/M9E mutation or running Macro service release.
