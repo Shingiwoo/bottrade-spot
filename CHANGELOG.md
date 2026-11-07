@@ -1,3 +1,9 @@
+## 2026-11-07 ~19:11 WIB — Web Macro PR #1877 exact-byte provenance closeout (docs only)
+
+- Read-only VPS/Git verification of effective `web-s3-ui-recovery-a8af9d16-20261101`: the Macro reader `spot_v4_web/macro_roadmap.py` equals Git main and #1877 merge **byte-for-byte** (SHA256 `a876dc0d1bfcdf297e175b06fcce252f360886226a0119940b8becabdf948474`, Git blob `770f4d84615c1d3ff8247724d5332cc0b79c17d7`); Web import/route and active release path grounded. Old 2 Nov mismatch finding superseded.
+- Web Macro HTTP200, W45 9 events and seven daily rows (including weekend); Web `/health` HTTP200/FRESH; API authority/execution NONE. 16/16 relevant unittest PASS; additional weekend pytest suite not run (pytest package missing). Response Macro PARTIAL is distinct source-completeness issue; no source claim upgraded.
+- No Web deploy/restart, new timer/service, trading policy, READY/PAPER/Telegram/BE/LIVE mutation. Full receipt: `docs/operations/WEB_S3_CANONICAL_TRANSIENT_FRONTEND_20261101.md`.
+
 ## 2026-11-07 16:43 WIB — Post-Ubuntu/SentinelX runtime architecture synchronization
 
 ## 2026-11-07 ~20:00 WIB — M37 Web S4 incident exception, restored monitor
