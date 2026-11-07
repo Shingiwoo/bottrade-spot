@@ -1,5 +1,10 @@
 # M9E Verified Calendar Overlay → M9B Source Preview (October 8, 2026)
 
+## 8 Nov 2026 — DoL weekly claims and ADP NER Pulse first-party W46 evidence
+
+Existing M9B source-only opt-in calendar preview now additionally accepts DoL first-party recurring Claims rule (12 Nov 08:30 ET) and ADP official 27 Oct press confirming **10 Nov weekly NER Pulse 08:15 ET**, distinct from ADP monthly report. Both project into M9B as **PARTIAL** source candidates, never M9E approved calendar or full inventory. Official ISM November 2026 Manufacturing/Services releases 2/4 Nov are outside W46 (external official publisher web review, native ISM direct source hash unavailable). Original raw DoL+ADP bytes can join existing BLS+BiQuote+ShowMyTrades immutable 0700/0600 source-only archive via `--free-evidence-archive`. 39/39 tests and temp-root five-source SHA parity PASS; producer-exact live W46 calendar = 5 rows, M9B calendar/consensus still PARTIAL and gate WAIT_SOURCE. See full handoff.
+
+
 ## 7 Nov 2026 ~23:25 WIB — BLS schedule source-only M9B pre-baseline bridge
 Existing M9E approved overlay requires the **currently active M1 baseline and M7 revision** and whitelist only DoL/UM, so it cannot be misused to mark a future W46 calendar fully complete. Existing M9B opt-in source preview now reads the official BLS ICS via the existing agency parser, retains byte SHA256/captured_at, and projects its three Nov9–15 events **with `verification_status=PARTIAL` and `weekly_inventory_verified=false`** into M9B's pre-baseline source packet. BLS exact release clocks now match CPI/PPI aggregate forecast candidates, but do **not** validate market survey forecast or missing ISM/ADP/DoL inventory. Optional separate 0600 immutable Base64-encoded raw provider/BLS archive writes *only* to the M9B research child directory, without baseline/overlay mutation. 34/34 focused tests PASS; full week admission and automated weekly flow still OPEN. Receipt `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
 
