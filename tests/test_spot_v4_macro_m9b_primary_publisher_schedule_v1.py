@@ -5,8 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from screener_v33.spot_v4.macro_m9b_primary_publisher_schedule_v1 import (
-    parse_dol_week,parse_um_week,audit_primary_week,
-    PrimaryScheduleError,DOL_URL,UM_URL,_StrictRedirect,
+    parse_dol_week,parse_um_week,audit_primary_week,parse_bls_ics_week,audit_bls_week,
+    PrimaryScheduleError,DOL_URL,UM_URL,BLS_ICS_URL,_StrictRedirect,
 )
 
 WEEK="2026-10-19/2026-10-25"
@@ -30,6 +30,20 @@ UM=("""
 10am ET</p><p>U-M Surveys of Consumers original publisher.</p></body></html>
 """).encode()
 
+
+
+BLS_ICS=("\\r\\n".join([
+    "BEGIN:VCALENDAR",
+    "PRODID:-//Department of Labor//Bureau of Labor Statistics//EN",
+    "VERSION:2.0",
+    "BEGIN:VEVENT","UID:cpi-2026-11-10",
+    "DTSTART;TZID=US-Eastern:20261110T083000","SUMMARY:Consumer Price Index",
+    "END:VEVENT",
+    "BEGIN:VEVENT","UID:ppi-2026-11-13",
+    "DTSTART;TZID=US-Eastern:20261113T083000","SUMMARY:Producer Price Index",
+    "END:VEVENT",
+    "END:VCALENDAR",""
+])).encode()
 
 def source(url):
     return {DOL_URL:DOL,UM_URL:UM}[url]
@@ -144,5 +158,59 @@ class PrimaryPublisherTests(unittest.TestCase):
         r=parse_dol_week(hacked,week_id=WEEK)
         self.assertEqual(len(r["events"]),1)
         self.assertNotIn("alert",str(r["events"]))
+
+
+    def test_bls_ics_w46_exact_cpi_ppi_utc_and_wib(self):
+        result=parse_bls_ics_week(BLS_ICS,week_id="2026-11-09/2026-11-15")
+        self.assertEqual(result["status"],"BLS_OFFICIAL_ICS_SUBSET")
+        self.assertFalse(result["full_us_calendar_verified"])
+        self.assertEqual([e["event_name"] for e in result["events"]],
+                         ["Consumer Price Index","Producer Price Index"])
+        self.assertEqual(result["events"][0]["scheduled_at_utc"],"2026-11-10T13:30:00+00:00")
+        self.assertEqual(result["events"][0]["release_time_wib"],"2026-11-10T20:30:00+07:00")
+        self.assertEqual(result["events"][1]["scheduled_at_utc"],"2026-11-13T13:30:00+00:00")
+        for row in result["events"]:
+            self.assertIsNone(row["consensus"])
+            self.assertIsNone(row["actual"])
+            self.assertEqual(row["source_kind"],"OFFICIAL_BLS_ICS_EXACT_RELEASE")
+            self.assertEqual(row["approval_status"],"PRIMARY_DISCOVERED_NOT_M9E_APPROVED")
+            self.assertTrue(row["source_sha256"])
+
+    def test_bls_ics_non_target_week_empty_not_complete(self):
+        result=parse_bls_ics_week(BLS_ICS,week_id="2026-11-16/2026-11-22")
+        self.assertEqual(result["events"],[])
+        self.assertFalse(result["full_us_calendar_verified"])
+
+    def test_bls_ics_invalid_publisher_or_timezone_fails_closed(self):
+        with self.assertRaisesRegex(PrimaryScheduleError,"PUBLISHER_SCHEMA_INVALID"):
+            parse_bls_ics_week(BLS_ICS.replace(b"Bureau of Labor Statistics",b"Unknown Agency"),
+                               week_id="2026-11-09/2026-11-15")
+        with self.assertRaisesRegex(PrimaryScheduleError,"REQUIRED_EVENT_FIELD_MISSING"):
+            parse_bls_ics_week(BLS_ICS.replace(b"TZID=US-Eastern",b"TZID=UTC"),
+                               week_id="2026-11-09/2026-11-15")
+
+    def test_bls_ics_invalid_calendar_date_or_duplicate_fails_closed(self):
+        with self.assertRaisesRegex(PrimaryScheduleError,"DATE_INVALID"):
+            parse_bls_ics_week(BLS_ICS.replace(b"20261110T083000",b"20261310T083000"),
+                               week_id="2026-11-09/2026-11-15")
+        duplicated=BLS_ICS.replace(b"END:VCALENDAR",(
+              b"BEGIN:VEVENT\\r\\nUID:cpi-2026-11-10\\r\\n"
+              b"DTSTART;TZID=US-Eastern:20261110T083000\\r\\n"
+              b"SUMMARY:Consumer Price Index\\r\\nEND:VEVENT\\r\\nEND:VCALENDAR"))
+        with self.assertRaisesRegex(PrimaryScheduleError,"DUPLICATE_EVENT"):
+            parse_bls_ics_week(duplicated,week_id="2026-11-09/2026-11-15")
+
+    def test_bls_ics_read_only_audit_and_bad_source_wait(self):
+        result=audit_bls_week(week_id="2026-11-09/2026-11-15",
+                              fetcher=lambda url: BLS_ICS if url==BLS_ICS_URL else b"")
+        self.assertEqual(result["status"],"BLS_OFFICIAL_ICS_SUBSET")
+        self.assertEqual(result["network_call_count"],0)
+        self.assertFalse(result["consensus_verified"])
+        self.assertFalse(result["m9b_weekly_calendar_promotion"])
+        fail=audit_bls_week(week_id="2026-11-09/2026-11-15",
+                            fetcher=lambda url: b"<html>not calendar</html>")
+        self.assertEqual(fail["status"],"WAIT_BLS_SOURCE")
+        self.assertEqual(fail["events"],[])
+        self.assertFalse(fail["m9b_weekly_calendar_promotion"])
 
 if __name__=="__main__":unittest.main()
