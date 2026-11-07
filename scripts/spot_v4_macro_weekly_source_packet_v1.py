@@ -164,6 +164,47 @@ def _fetch_official_bls_snapshot(week_id: str) -> dict[str, Any]:
         return {"status":"WAIT_BLS_SOURCE", "error_type": type(exc).__name__}
 
 
+def _project_bls_official_subset_to_m9b(
+    *, snapshot: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """Admit official schedule metadata only, never FULL weekly inventory.
+
+    M9B will classify these source-only official BLS event rows as PARTIAL
+    even though the BLS itself is a verified publisher. It may not infer
+    completeness of ISM/ADP/DOL/Fed etc, nor consensus/actual.
+    """
+    if snapshot.get("status")!="BLS_OFFICIAL_ICS_SUBSET":
+        return []
+    as_of=str(snapshot["captured_at"])
+    digest=str(snapshot["sha256"])
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("M9B_BLS_SUBSET_HASH_INVALID")
+    rows=[]
+    for item in snapshot.get("events",[]):
+        if (item.get("source_url")!=BLS_ICS_URL
+                or item.get("approval_status")!="PRIMARY_DISCOVERED_NOT_M9E_APPROVED"):
+            raise ValueError("M9B_BLS_SUBSET_SOURCE_OR_APPROVAL_INVALID")
+        label=str(item["event_name"])
+        release=str(item["scheduled_at_utc"])
+        category="INFLATION" if "Price Index" in label else "LABOR"
+        identity=sha256((label+"|"+release).encode()).hexdigest()[:16]
+        rows.append({
+            "event_id":"BLS-ICS-"+identity,
+            "event_name":label,"event_category":category,
+            "importance":"HIGH" if category=="INFLATION" else "MEDIUM",
+            "source_schedule":BLS_ICS_URL,"schedule_publisher":"BLS",
+            "scheduled_at_utc":release,
+            "release_time_wib":item["release_time_wib"],
+            "verification_status":"PARTIAL",
+            "official_schedule_verification":"OFFICIAL_PUBLISHER_SCHEDULE_VERIFIED",
+            "weekly_inventory_verified":False,
+            "schedule_as_of":as_of, "retrieved_at":as_of,
+            "source_sha256":digest,
+            "consensus":None,"actual":None,
+        })
+    return rows
+
+
 def _archive_free_forecast_snapshots(
     *, state_root: Path, week_id: str, source_cutoff: str,
     snapshots: Mapping[str, Mapping[str, Any]],
@@ -456,6 +497,12 @@ def main() -> int:
         )
     free_evidence = None
     if args.free_consensus_preview:
+        # Only a source-only subset: even fully official BLS dates are NOT a
+        # verified complete US seven-day economic calendar.
+        if not calendar_rows:
+            calendar_rows = _project_bls_official_subset_to_m9b(
+                snapshot=bls_snapshot or {},
+            )
         free_evidence = build_free_forecast_evidence(
             week_id=args.week_id,
             cutoff_at=datetime.fromisoformat(generated.replace("Z","+00:00")),
@@ -502,6 +549,9 @@ def main() -> int:
             "bls_official_source_status":(bls_snapshot or {}).get("status"),
             "bls_official_source_sha256":(bls_snapshot or {}).get("sha256"),
             "bls_official_schedule_subset_count":len((bls_snapshot or {}).get("events",[])),
+            "m9b_calendar_status":packet["weekly_calendar"]["status"],
+            "m9b_calendar_source_subset_count":len(packet["weekly_calendar"]["events"]),
+            "m9b_calendar_full_inventory_verified":False,
             "raw_evidence_archive":archive,
             "forecast_events":free_evidence["items"],
             "forecast_conflicts":free_evidence["conflicts"],
