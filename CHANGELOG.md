@@ -1,3 +1,9 @@
+## 2026-11-07 ~22:08 WIB — Dual free calendar forecast proxies enter existing M9B read-only builder
+
+- Implemented opt-in `--free-consensus-preview` in **existing** M9B CLI, with two bounded HTTPS keyless reads (BiQuote + ShowMyTrades), raw byte hashes, as-of cutoff validation, normalized CPI/PPI/Claims metrics and period/units, declared provider source, duplicate/replay guards and CPI forecast conflict fail closed. Injects source object into existing packet builder as `consensus_nowcast_inputs=PARTIAL`, with no fake market survey or M1 event approval.
+- W46 native no-write canary: 11 BiQuote + 40 SMT events parsed into 9 selected metric/release identities; CPI MoM conflict 0.5 vs 0.3 remains unresolved, Claims proxy 195K from one source. 29/29 stdlib test PASS incl malformed origin/future capture/duplicate/source outage/parser CLI refusal of publish/backdated cutoff. No Web/BS/PAPER/Telegram/BE/LIVE/source output mutation.
+- **Still OPEN:** original weekly-source calendar admission for primary ISM/ADP/DoL and BLS, independently sourced consensus or properly labeled forecast proxy with durable pre-cutoff snapshot provenance, scheduled owner ingestion, natural W46 validation, historical frozen W45 PARTIAL. Detailed runbook `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-11-07 — No-key macro calendar providers verified against W46 on VPS (research only)
 
 - Reviewed user-proposed BiQuote and live-probed four documented no-key APIs over read-only HTTPS: BiQuote W46 US high 11 events/7 nonnull forecasts; ShowMyTrades USD high/medium 32 events/5 forecasts; Helious HTTP200 but inconsistent 66→14→0 event counts under 1h-delay/free shared credit plan; XOOMAR official-derived schedule 3 events/forecast always null. None was connected to M9B or granted canonical source approval.
