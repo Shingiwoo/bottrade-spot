@@ -49,13 +49,55 @@ def test_four_fred_daily_series_valid_with_original_observation_dates():
     assert item["m9f_reaction_eligible"] is False
 
 
-def test_fred_vintage_asof_new_york_not_utc_date():
+def test_fred_vintage_uses_st_louis_day_not_utc_or_early_new_york_day():
     now=datetime(2026,10,8,1,15,tzinfo=UTC)
-    params=fred_request_parameters("DGS2",vintage_day=now.astimezone(ZoneInfo("America/New_York")).date())
+    params=fred_request_parameters("DGS2",vintage_day=now.astimezone(ZoneInfo("America/Chicago")).date())
     assert params["realtime_start"]=="2026-10-07"
     assert params["realtime_end"]=="2026-10-07"
     assert params["sort_order"]=="desc"
     assert "api_key" not in params
+
+
+@pytest.mark.parametrize("as_of,expected_vintage", [
+    (datetime(2026,11,7,5,18,tzinfo=UTC), "2026-11-06"),  # NY 00:18, St. Louis 23:18 CST.
+    (datetime(2026,11,7,6,18,tzinfo=UTC), "2026-11-07"),  # St. Louis has passed midnight.
+    (datetime(2026,7,1,4,18,tzinfo=UTC), "2026-06-30"), # NY 00:18, St. Louis 23:18 CDT.
+])
+def test_source_local_vintage_request_and_normalizer_agree_at_midnight(as_of,expected_vintage):
+    observed=[]
+    def requester(url,params,timeout):
+        assert url=="https://api.stlouisfed.org/fred/series/observations"
+        assert params["realtime_start"]==params["realtime_end"]==expected_vintage
+        observed.append(params["series_id"])
+        # The source vintage, not the untrusted timestamp, controls the allowed observation day.
+        return {
+            "realtime_start":expected_vintage, "realtime_end":expected_vintage,
+            "observations":[{"date":expected_vintage,"value":{
+                "DGS2":"4.1","DGS10":"4.2","DTWEXBGS":"120.5","DCOILWTICO":"78.2"
+            }[params["series_id"]],
+            "realtime_start":expected_vintage,"realtime_end":expected_vintage}],
+        }
+    result=fetch_fred_public_daily(api_key="a"*32,as_of=as_of,request_fn=requester)
+    assert result["status"]=="DAILY_HISTORY_READY",result["missing_or_invalid"]
+    assert set(observed)==set(SERIES)
+    for sid,row in result["series"].items():
+        assert row["vintage_as_of_date"]==expected_vintage
+        assert row["observation_date"]==expected_vintage
+        assert row["decision_authority"]=="NONE"
+        assert row["m9f_reaction_eligible"] is False
+
+
+def test_early_new_york_midnight_future_vintage_response_fails_closed():
+    as_of=datetime(2026,11,7,5,18,tzinfo=UTC)
+    def requester(_url,params,_timeout):
+        assert params["realtime_start"]=="2026-11-06"
+        return {"realtime_start":"2026-11-07", "realtime_end":"2026-11-07",
+                "observations":[{"date":"2026-11-06","value":"4.0"}]}
+    result=fetch_fred_public_daily(api_key="a"*32,as_of=as_of,request_fn=requester)
+    assert result["status"]=="WAIT_SOURCE"
+    assert len(result["missing_or_invalid"])==4
+    assert all(x.endswith(":FRED_RESPONSE_VINTAGE_MISMATCH")
+               for x in result["missing_or_invalid"])
 
 
 def test_weekly_macro_history_projection_does_not_invent_dxy():
