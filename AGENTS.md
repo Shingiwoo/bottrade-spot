@@ -1,3 +1,9 @@
+## LATEST OPERATOR ACCEPTANCE — 7 NOV 2026 ~20:05 WIB: PERFORMANCE UI
+
+Owner/operator menyatakan sudah menguji langsung Performance UI dengan login yang sah dan fitur dapat digunakan. Item tindak lanjut nomor 4 adalah **`CLOSED — USER_VERIFIED_PASS`**, bukan hasil tes browser berautentikasi independen yang dijalankan agent. Jangan terus tampilkan historical 1 Nov `AUTHENTICATED_UI_UNTESTED` sebagai blocker *operator acceptance* terbaru; sejarah itu tetap benar untuk saat audit dilakukan. Jangan menyimpulkan screenshot, viewport/aksesibilitas WCAG lengkap, angka seluruh transaksi, atau HTTP200 privat teruji oleh agent. Scope dokumen saja; tidak ada deploy/restart/otoritas trading berubah. Rincian `docs/operations/PERFORMANCE_ACCOUNTING_UI_POLISH_20261101.md`.
+
+---
+
 ## LATEST S8 STORAGE NATIVE ACCEPTANCE — 7 NOV 2026 ~19:40 WIB
 
 **CLOSED:** corrected `--compact-json` forwarding in already deployed BS release `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251` now has actual natural scanner acceptance (not just a fixture or opt-in flag). Completed run IDs `run_20261107T113503Z`, `run_20261107T115007Z`, `run_20261107T121007Z`: native exit0 (3/3), result JSON exact-compact 22/22, CSV0, scan/signal JSONL full parse PASS (2,328 records), legacy READY diagnostic stream absent with no diagnostic READY. Both opt-ins=1 and scanner/engine/launcher/owner source hashes match main; runner-captured test function (without pytest package) covered opt-in and default. BS Pure/Fresh/M21 sidecars PASS, PAPER timer remains active, source state live_order_change=NO. JSON result size 49,650,553 bytes vs same objects pretty-print counterfactual 80,629,245 bytes (38.42% smaller **for result-pair JSON only**); do not infer daily savings, compressed JSONL or automatic READY. No runtime changes. More evidence: `docs/operations/S8_COMPACT_FLAG_FORWARD_FIX_20261101.md`. Previous S8 natural pending claims below are dated history; do not re-open without actual regression.
