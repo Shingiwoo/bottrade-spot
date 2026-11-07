@@ -1,3 +1,9 @@
+## 2026-11-07 20:29 WIB — FRED Daily M27 Central-vintage fix deployed with isolated-cache receipt
+
+- PR #1885 exact merge SHA `6dbaee95396f3035965659328aee9268aa6179a9`, deployed **only** pre-existing FRED adapter `macro_fred_daily_history_v1.py`, old byte blob privately backed up; new installed Git blob `dc1038a1d7ff6c63242ecb36c3415c47cd10f935` parity PASS. Unchanged 12:15 WIB timer, unchanged source IDs/key, no new service or Web/BS/PAPER restart.
+- Existing FRED oneshot executed once 7 Nov 20:29 WIB, success/exit0; 4 source cache `CACHE_VALID`, snapshot SHA256 `d073f96365e2540bd43eeb78a42cf459b5c4e18de01ac685e19b04eedff2db3f`, source date UTC13:29:19, no canonical baseline/revision/READY/PAPER/Telegram/BE/LIVE mutations. FRED/BS/PAPER/storage timers active, Web HTTP200/UPDATING during producer.
+- Remains `NATURAL_NEXT_PENDING` for 8 Nov original 12:15 WIB timer and strict US Central vintage acceptance. Do not assert closed recurrence from afternoon manual canary. Detailed runbook `docs/SPOT_V4_FRED_DAILY_ISOLATED_AUTO_REFRESH_20261008.md`.
+
 ## 2026-11-07 — FRED daily historical HTTP400 midnight-vintage correction
 
 - Existing M27 FRED four-series 12:15 WIB daily timer failed Nov4–7 (4 × HTTP400 each day). Isolated read-only credential and four-source recheck succeeded Nov7; future-vintage query reproduced HTTP400 for realtime date parameters. The old New York vintage date precedes St. Louis midnight by an hour in winter, consistent with the repeated failure timing.
