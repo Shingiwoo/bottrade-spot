@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 WIB = ZoneInfo("Asia/Jakarta")
 
-from screener_v33.spot_v4.macro_m9b_primary_publisher_schedule_v1 import audit_primary_week
+from screener_v33.spot_v4.macro_m9b_primary_publisher_schedule_v1 import audit_primary_week, audit_bls_week
 from screener_v33.spot_v4.macro_m9b_bea_week_discovery_v1 import audit_bea_week
 from screener_v33.spot_v4.macro_m9b_census_fed_week_audit_v1 import audit_census_fed_week
 from screener_v33.spot_v4.macro_m9b_official_calendar_reconciliation_v1 import (
@@ -34,6 +34,7 @@ def discover(*, week_id: str, at: datetime, live: bool = False) -> dict:
         "observed_at_utc": at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
         "status": "NETWORK_DISABLED",
         "primary_status": "NETWORK_DISABLED",
+        "bls_status": "NETWORK_DISABLED",
         "original_official_status": "NETWORK_DISABLED",
         "events": [],
         "source_hashes": {},
@@ -49,6 +50,7 @@ def discover(*, week_id: str, at: datetime, live: bool = False) -> dict:
     if not live:
         return result
     primary = audit_primary_week(week_id=week_id)
+    bls = audit_bls_week(week_id=week_id)
     bea = audit_bea_week(week_id=week_id, as_of=at, overlay_events=[])
     cf = audit_census_fed_week(week_id=week_id, as_of=at, overlay_events=[])
     matched = reconcile_official_week_discovery(
@@ -56,6 +58,14 @@ def discover(*, week_id: str, at: datetime, live: bool = False) -> dict:
     )
     events = []
     for event in primary.get("candidate_events", []):
+        if event.get("approval_status") != "PRIMARY_DISCOVERED_NOT_M9E_APPROVED":
+            continue
+        events.append({k: event.get(k) for k in (
+            "event_name", "scheduled_at_utc", "release_time_wib",
+            "release_date_us_eastern", "source_url", "source_kind",
+            "time_precision", "approval_status", "source_sha256",
+        )})
+    for event in bls.get("events", []):
         if event.get("approval_status") != "PRIMARY_DISCOVERED_NOT_M9E_APPROVED":
             continue
         events.append({k: event.get(k) for k in (
@@ -90,6 +100,7 @@ def discover(*, week_id: str, at: datetime, live: bool = False) -> dict:
             "source_sha256": None,
         })
     sources = {
+        "bls": bls.get("source_sha256"),
         "bea": bea.get("source_sha256"),
         "census": (cf.get("providers") or {}).get("census", {}).get("source_sha256"),
         "fed": (cf.get("providers") or {}).get("fed", {}).get("source_sha256"),
@@ -101,13 +112,16 @@ def discover(*, week_id: str, at: datetime, live: bool = False) -> dict:
         "status": "SOURCE_DISCOVERY_SUBSET_ONLY"
         if primary.get("status") == "PRIMARY_PUBLISHER_DISCOVERY_SUBSET"
         and matched.get("status") == "OFFICIAL_SUBSET_RECONCILED"
+        and bls.get("status") == "BLS_OFFICIAL_ICS_SUBSET"
         else "WAIT_OFFICIAL_SOURCE_SUBSET",
         "primary_status": primary.get("status"),
+        "bls_status": bls.get("status"),
         "original_official_status": matched.get("status"),
         "events": sorted(events, key=lambda item: str(item.get("scheduled_at_utc") or "")),
         "source_hashes": sources,
         "network_call_count": (bea.get("network_call_count") or 0)
-        + (cf.get("network_call_count") or 0) + 2,
+        + (cf.get("network_call_count") or 0)
+        + (bls.get("network_call_count") if isinstance(bls.get("network_call_count"), int) else 1) + 2,
     }
 
 
