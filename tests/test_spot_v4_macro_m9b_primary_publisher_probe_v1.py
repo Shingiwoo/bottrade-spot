@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from unittest.mock import patch
 from copy import deepcopy
+from io import StringIO
 
 from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     build_free_forecast_evidence, build_weekly_source_packet,
@@ -265,14 +266,14 @@ class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
         self.assertNotEqual(packet["completeness"]["gate_status"],"READY_FOR_REASONING")
         self.assertEqual(packet["consensus_nowcast_inputs"]["conflicts"][0]["metric"],"CPI_MOM")
         self.assertTrue(validate_weekly_source_packet(packet,require_content_hash=True))
-        self.assertEqual(packet["decision_authority"],"NONE")
+        self.assertEqual(packet["authority"]["decision_authority"],"NONE")
 
     def test_preview_publish_and_backdate_blocked_before_http(self):
         for extra in (["--publish"],["--output","/tmp/forbidden.json"],
                       ["--generated-at","2026-11-01T00:00:00Z"]):
             args=["spot_v4_macro_weekly_source_packet_v1.py",
                   "--week-id","2026-11-09/2026-11-15","--free-consensus-preview",*extra]
-            with patch("sys.argv",args), patch(
+            with patch("sys.argv",args), patch("sys.stderr",StringIO()), patch(
                  "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_free_calendar_snapshots"
             ) as fetch:
                 with self.assertRaises(SystemExit):
