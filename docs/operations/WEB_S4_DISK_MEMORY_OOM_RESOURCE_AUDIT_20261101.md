@@ -1,5 +1,18 @@
 # M37 Web S4 — Audit disk, memory, OOM, resource guard (1 Nov 2026)
 
+## SUPERSEDING OPERATIONS RECEIPT — 7 Nov 2026 ~19:49 WIB: S4 TIMER FREEZE RECONCILED (DISABLED)
+
+**Verdict:** `GOVERNANCE_NONCOMPLIANCE_RESOLVED / S4_TIMER_DISABLED_VERIFIED / NO_BS_PAPER_RUNTIME_CHANGE`. The S4 read-only resource *timer* was introduced in PR #1855 and first activated **1 Nov 2026**, after the **24 Oct 2026** owner hard freeze in `docs/canonical/CHANGE_CONTROL.md` (no new timer/service, even with post-hoc approval). This historic S4 monitor is **not a grandfathered exception**. The existing timer was intentionally stopped and disabled, with no new timer/service created; original S4 unit files and probe remain installed only for rollback/audit and **must not be treated as an approved active scheduler**. Re-enabling it under the current freeze is NO-GO.
+
+**VPS evidence at 7 Nov 2026 12:48–12:50 CET:** Host `vmi3305168` with kernel `7.0.0-43-generic`; source checkout clean at Git main `6a2ff8b1346edc9f6713e44b1faf346d60ba8c20` prior to this docs change. Installed Python probe and both systemd unit files were each byte-equal to corresponding current Git tracked files (SHA256: probe `2260c95113cdf9112a380988edfe2428badc2d2ce0c39f3886d803132aa0dcf9`; service `a259d10f419b01b9bddc13756ecca6c5954d869ceac104916f9f8231c0d5179c`; timer `00314b3b2e3c0b916a6db9f2fefb431b4737d5087e06975fb0658dbc04efed6d`). Timer BEFORE `active/enabled` -> AFTER `inactive/disabled`, service `inactive/Result=success`, all S4 files preserved. Only action: `systemctl disable --now spot-v4-web-s4-resource-guard.timer` after guarded preflight; rollback is not authorized while freeze remains.
+
+**No duplicate *cleanup*:** the existing `spot-v4-storage-housekeeping.timer` is the owner that actually performs existing retention work; S4 only sampled statvfs and two cgroups into journald. `spot-v4-capital-rotation-rolling-health-v1.timer` has a distinct data freshness owner. Neither legitimizes an additional S4 scheduler. Web process PID **1168**, restricted CoinGecko transport PID **1174** were identical before/after. Canonical BS, PAPER, Macro and storage-housekeeping timers remained active. No Web/transport restart, trading decision/READY/PAPER/Telegram mutation, data deletion, BE/LIVE action or new approvals.
+
+**Resource observation remains separate:** recent S4 journal records ran successfully but emitted `WARN WEB_MEMORY_HIGH` (Web cgroup around 1.7–2.1 GB) and earlier `CRITICAL WEB_MEMORY_CRITICAL` (Web cgroup above 2 GiB), without direct remediation; root usage around 47.7%. systemd logged `Special user nobody configured, this is not safe!` for the existing unit; the unit was sandboxed (`PrivateNetwork=yes`, `ProtectSystem=strict`, `NoNewPrivileges=yes`) but the advisory is not claimed fixed. Neither WEB memory pressure nor upstream data quality is fixed by disabling this timer. Diagnose those separately **within existing owner / existing tools**, without reactivating S4.
+
+**Rollback/reference (do not execute automatically under freeze):** the source + original units remain in Git and on disk. A future governance-compliant redesign must reuse a pre-24-Oct *existing* owner/schedule or obtain a formal hard-freeze policy change; today's operation grants no exemption. Earlier S4 `active` receipts below are historical and superseded.
+
+
 ## Scope
 S4 is a read-only resource audit of the shared VPS and a small journal-only monitor. It does not change M21 READY, BS producer, M22 PAPER, Telegram, BE/LIVE, Web routes, S1/S2/S3 Web behavior, Binance APIs or trading policies. No disk cleanup or memory-limit change is authorized here.
 
