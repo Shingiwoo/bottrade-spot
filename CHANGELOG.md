@@ -1,5 +1,12 @@
 ## 2026-11-07 16:43 WIB — Post-Ubuntu/SentinelX runtime architecture synchronization
 
+## 2026-11-07 — M37 S4 monitoring-timer governance reconciliation (docs-only)
+
+- Owner 24-Oct hard freeze prohibits added timers/services even if read-only or later approved. PR #1855 added the separate S4 Web resource monitor timer on 1 Nov; source was byte-exact and sandboxed but still outside the frozen existing-timer inventory.
+- VPS guarded disable **only** `spot-v4-web-s4-resource-guard.timer`: before `active/enabled`, after `inactive/disabled`; unit/service/probe files preserved. Web PID 1168 and S8 transport PID 1174 unchanged; BS/PAPER/Macro/storage-housekeeping timers active. No application deployment, restart, READY/Telegram/BE/LIVE changes.
+- S4 journal resource WARN/CRITICAL and `nobody` systemd advisory remain an observation, not claimed solved. For exact receipts and no-re-enable guidance: `docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md`.
+
+
 - Git `b5cbfcf2a2300dbac22e1aadbc4a7b37ccb6f2d7` had exactly one new documentation commit since Nov2 (#1878), describing agent update and pre-reboot service audit; no new BS/PAPER trading logic code.
 - Independently verified later VPS state: Ubuntu 26.04.1 LTS, kernel **7.0.0-43-generic** loaded after 2026-11-07 16:33:52 WIB reboot, `reboot-required` absent, systemd failed units0, networkd-wait-online success, SentinelX **0.23.59** ping/capabilities pass. Previous report's kernel38/reboot pending and wait-online failure superseded as current status.
 - **FRED not declared repaired:** last FRED timer attempt pre-reboot 06:18:33 CET, next 8 Nov ~06:24 CET; post-reboot `inactive/success` service contains no new upstream success. Historical 4–7 Nov `HTTP400/WAIT_SOURCE` requires exact existing owner source inspection.
