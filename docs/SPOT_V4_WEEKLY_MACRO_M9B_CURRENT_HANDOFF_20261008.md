@@ -1,5 +1,32 @@
 ## 26-Oct-2026 temporal clarification — operator W44 PARTIAL baseline is now current (not full M9B approval)
 
+## 7 NOV 2026 ~23:25 WIB — M9B BLS pre-baseline admission + raw three-provider snapshot archive (bounded phase; FULL AUTO STILL OPEN)
+
+**Why this change matters:** The original recurring October/November `source_complete=false` is not resolved by filling a UI field. Existing `macro_calendar_overlay_v1.py` is **bound to an already active, frozen M1 baseline and M7 revision**, and permits only DoL/Michigan hosts; it cannot admit BLS/ISM/ADP **before** next-week M1 baseline exists. The M9B source packet, by contrast, receives external event records at build time. This PR therefore adds a safe pre-baseline **BLS source-only partial calendar subset** to the **existing opt-in M9B CLI**. It does *not* stretch M9E event-state overlay scope or forge a full weekly inventory.
+
+**Changes in existing `scripts/spot_v4_macro_weekly_source_packet_v1.py`:**
+
+- Existing `--free-consensus-preview` now also fetches the official `https://www.bls.gov/schedule/news_release/bls.ics` using the **existing** primary publisher parser and strict first-party body validator, captures raw bytes/source SHA256, and matches official BLS release times against the public BiQuote/ShowMyTrades forecast event rows. Exact UTC/WIB timestamp and official HTTPS host required; if BLS request fails, no official match is assumed.
+- If no operator calendar was supplied, project the BLS `VEVENT` release rows into `build_weekly_source_packet(calendar_events=...)` using `verification_status=PARTIAL`, `weekly_inventory_verified=false`, raw BLS source SHA, captured time and nullable consensus/actual. **This is official source verification of BLS date/time only, not proof of all 7-day US events.** Existing M9B `weekly_calendar.status=PARTIAL`, never `COMPLETE` on BLS subset alone. Default M9B CLI unaffected.
+- Optional additional `--free-evidence-archive` with `--free-consensus-preview` writes an **immutable per-capture raw source proof** for BiQuote JSON, ShowMyTrades JSON, and BLS official ICS to the restricted existing state research path `<state-root>/automation/m9b_free_forecast_snapshots_v1/<week-id>_<content-sha256>.json`. Raw original bytes are retained in Base64 (Base64 is encoding, **not encryption**); original bytes hash verified before write, with metadata `source_url/captured_at/sha256/source_cutoff/authority=NONE`. Directory 0700 and file 0600, symlink disallowed, `O_EXCL|O_NOFOLLOW`, identical-content rerun idempotent, collision or future timestamps refused. Root + automation directory must preexist; only the isolated child archive directory may be created. No pointers/active revision/latest baseline are changed. **No default archive write** unless explicitly opted in; no automated weekly execution or retention policy is asserted here.
+- Still reject `--publish`, `--output`, `--generated-at` backdating and conflicting existing preview flags *before* any HTTP request. `--free-evidence-archive` alone without preview is refused. Market survey consensus remains unverified; conflicted US CPI MoM (BiQuote 0.5% vs SMT 0.3%) still `FORECAST_CONFLICT`; a matching official BLS release time **does not** resolve the forecast conflict or authorize `source_complete=true`.
+
+**Source-only commands** (read-only, no canonical publication; archive only when explicitly included):
+
+```bash
+cd /home/bottrade-spot-sync
+PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1 \
+  /home/coin_screener_v4_0_0_rc1_1/.venv/bin/python \
+  scripts/spot_v4_macro_weekly_source_packet_v1.py \
+  --week-id 2026-11-09/2026-11-15 --free-consensus-preview
+# With archived byte provenance: append --free-evidence-archive
+```
+
+**Pre-merge tests:** native candidate W46 API preview showed `BLS_OFFICIAL_ICS_SUBSET`, **3** BLS releases (CPI and Real Earnings Tue Nov10 20:30 WIB, PPI Fri Nov13 20:30 WIB), `weekly_calendar.status=PARTIAL` (3 BLS rows, subset), `consensus_nowcast_inputs=PARTIAL`, `m9b_gate=WAIT_SOURCE` because deliberate no BTC/weekend/other inputs; CPI MoM `FORECAST_CONFLICT` remains though `official_schedule_status=OFFICIAL_SCHEDULE_MATCHED`. Two no-key sources captured, no admission to M1. Isolated temp-root archive proof passed: raw bytes SHA256 matched for BiQuote/ShowMyTrades/BLS, immutable snapshot ~130KB at 0600, directory 0700. **34/34** targeted stdlib unittest PASS (17 M9B proxy/archive/safety + 17 original official BLS/calendar). No paid API or new module/timer.
+
+**Still OPEN, next owner scope:** (1) W46 full weekly **ISM/ADP/DoL/BLS/BEA/Census/Fed** schedule inventory and approved pre-baseline source reconciliation (M9E overlay is post-baseline only); (2) forecast source rights and independent as-of survey consensus vs forecast proxy with conflicts; (3) scheduled **native** weekly orchestration invoking opt-in read-only ingestion, audited immutable archive retention, and full-source coverage gate; (4) W46 M9C forecast-first reasoning + canonical M1 publish, including complete market/flow/liquidity sources if supported. Do not rebase W45 frozen baseline. W45 source_complete=false remains VALID. SOP Weekly Macro BTC v1.4 point-in-time/no-future-leak, source-specific TTL, and macro decision_authority NONE remain binding. BLS official source: https://www.bls.gov/help/hlpiCAL.htm ; ISM calendar: https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/ .
+
+
 ## 7 NOVEMBER 2026 ~22:08 WIB — M9B dual free API forecast source ingress (opt-in, **no automatic publication**)
 
 **Implemented within two existing M9B owners:** `scripts/spot_v4_macro_weekly_source_packet_v1.py` gained opt-in `--free-consensus-preview`; `screener_v33/spot_v4/macro_weekly_source_packet_v1.py` gained pure source normalization `build_free_forecast_evidence(...)`. No new service/timer/module/secrets/API account. The original M9B CLI/source packet works **unchanged by default**; new opt-in makes one bounded read-only HTTPS GET each to documented keyless BiQuote and ShowMyTrades, then injects the normalized evidence into the existing `consensus_nowcast_inputs` argument of `build_weekly_source_packet` with `status=PARTIAL`, **never COMPLETE**. It returns only a noncanonical JSON preview on stdout. Explicit `--publish`, `--output`, `--generated-at` (backdating), other mixed preview flags and a separate `--consensus-nowcast` input are rejected *before any network call*.
