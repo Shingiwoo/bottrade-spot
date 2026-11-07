@@ -41,6 +41,17 @@ class W43SourceCrosscheckSafetyTests(unittest.TestCase):
             "publishers": {"dol": {"source_sha256": "a"*64},
                            "michigan": {"source_sha256": "b"*64}},
         }
+        bls = {"status": "BLS_OFFICIAL_ICS_SUBSET",
+               "source_sha256":"f"*64, "network_call_count":1,
+               "events":[{
+                   "event_name":"Consumer Price Index",
+                   "scheduled_at_utc":"2026-10-21T12:30:00+00:00",
+                   "release_time_wib":"2026-10-21T19:30:00+07:00",
+                   "source_url":"https://www.bls.gov/schedule/news_release/bls.ics",
+                   "source_kind":"OFFICIAL_BLS_ICS_EXACT_RELEASE",
+                   "approval_status":"PRIMARY_DISCOVERED_NOT_M9E_APPROVED",
+                   "source_sha256":"f"*64
+               }]}
         bea = {"status": "BEA_SUBSET_NO_GAPS", "source_sha256": "c"*64,
                "network_call_count": 1}
         cf = {"status": "CENSUS_FED_SUBSET_AUDIT", "network_call_count": 2,
@@ -56,13 +67,16 @@ class W43SourceCrosscheckSafetyTests(unittest.TestCase):
                       }]}
         base = "scripts.spot_v4_macro_m9b_primary_publisher_probe_v1."
         with patch(base + "audit_primary_week", return_value=primary), \
+             patch(base + "audit_bls_week", return_value=bls), \
              patch(base + "audit_bea_week", return_value=bea), \
              patch(base + "audit_census_fed_week", return_value=cf), \
              patch(base + "reconcile_official_week_discovery", return_value=reconciled):
             out = discover(week_id=W, at=NOW, live=True)
         self.assertEqual(out["status"], "SOURCE_DISCOVERY_SUBSET_ONLY")
-        self.assertEqual(out["network_call_count"], 5)
-        self.assertEqual(len(out["events"]), 2)
+        self.assertEqual(out["network_call_count"], 6)
+        self.assertEqual(len(out["events"]), 3)
+        self.assertEqual(out["bls_status"],"BLS_OFFICIAL_ICS_SUBSET")
+        self.assertEqual(out["source_hashes"]["bls"],"f"*64)
         self.assertEqual(out["events"][0]["release_time_wib"], "2026-10-20T19:30:00+07:00")
         self.assertFalse(out["full_us_calendar_verified"])
         self.assertFalse(out["consensus_verified"])
@@ -78,6 +92,7 @@ class W43SourceCrosscheckSafetyTests(unittest.TestCase):
         primary = {"status":"PRIMARY_PUBLISHER_DISCOVERY_SUBSET",
                    "candidate_events":[], "publishers":{}}
         with patch(base+"audit_primary_week", return_value=primary), \
+             patch(base+"audit_bls_week", return_value={"status":"BLS_OFFICIAL_ICS_SUBSET","events":[],"network_call_count":1}), \
              patch(base+"audit_bea_week", return_value={"status":"BEA_SUBSET_NO_GAPS"}), \
              patch(base+"audit_census_fed_week", return_value={"status":"CENSUS_FED_SUBSET_AUDIT"}), \
              patch(base+"reconcile_official_week_discovery", return_value={
@@ -98,6 +113,7 @@ class W43SourceCrosscheckSafetyTests(unittest.TestCase):
                    "candidate_events": [], "publishers": {}}
         base = "scripts.spot_v4_macro_m9b_primary_publisher_probe_v1."
         with patch(base + "audit_primary_week", return_value=primary), \
+             patch(base + "audit_bls_week", return_value={"status":"WAIT_BLS_SOURCE","events":[],"network_call_count":1}), \
              patch(base + "audit_bea_week", return_value={"status":"WAIT_BEA_SOURCE"}), \
              patch(base + "audit_census_fed_week", return_value={"status":"CENSUS_FED_SUBSET_AUDIT"}), \
              patch(base + "reconcile_official_week_discovery", return_value={
