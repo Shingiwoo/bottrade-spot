@@ -2,7 +2,11 @@
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from urllib.parse import urlencode, urlparse
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
 import importlib.util
 import json
 from pathlib import Path
@@ -12,6 +16,7 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     build_weekly_source_packet,
     publish_weekly_source_packet,
+    build_free_forecast_evidence,
 )
 from screener_v33.spot_v4.macro_m9b_manual_fallback_v1 import (
     load_operator_calendar,
@@ -69,6 +74,70 @@ def _collect_btc_packet() -> dict[str, Any]:
     return packet
 
 
+
+# The existing M9B CLI may read *two* documented no-key provider endpoints,
+# but only in opt-in preview mode. Never use these forecasts as M1 consensus.
+class _NoFreeCalendarRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, url):
+        raise ValueError("FREE_CALENDAR_UNTRUSTED_REDIRECT")
+
+
+def _fetch_free_calendar_snapshots(week_id: str) -> dict[str, dict[str, Any]]:
+    try:
+        first, last = (datetime.fromisoformat(x) for x in week_id.split("/"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("FREE_CALENDAR_WEEK_ID_INVALID") from exc
+    if (last - first).days != 6:
+        raise ValueError("FREE_CALENDAR_WEEK_EXPECTS_7_DAYS")
+    today = datetime.now(UTC)
+    if (last.replace(tzinfo=UTC) - today).days >= 30:
+        raise ValueError("FREE_CALENDAR_WINDOW_TOO_FAR")
+    begin = (first - timedelta(days=1)).date().isoformat() + "T00:00:00Z"
+    end = (last + timedelta(days=2)).date().isoformat() + "T00:00:00Z"
+    horizon = min(30, max(1, (last.replace(tzinfo=UTC) - today).days + 3))
+    targets = {
+        "BIQUOTE": ("https://biquote.io/api/calendar", {
+            "countries":"US", "importance":"high,medium",
+            "from":begin, "to":end, "limit":"500",
+        }),
+        "SHOWMYTRADES": ("https://showmytrades.com/api/public/calendar/v1", {
+            "currency":"USD", "impact":"high,medium", "days":str(horizon),
+        }),
+    }
+    out: dict[str, dict[str, Any]] = {}
+    opener = build_opener(_NoFreeCalendarRedirect())
+    for provider, (base, params) in targets.items():
+        uri = base + "?" + urlencode(params)
+        req = Request(uri, headers={
+            "Accept":"application/json",
+            "User-Agent":"Bottrade-Spot-M9B/1.0 (read-only public calendar)",
+        })
+        try:
+            with opener.open(req, timeout=9) as response:
+                parsed = urlparse(response.geturl())
+                origin = urlparse(base)
+                if (response.status != 200
+                        or parsed.scheme != "https"
+                        or parsed.hostname != origin.hostname):
+                    raise ValueError("FREE_CALENDAR_ORIGIN_REJECTED")
+                body = response.read(700_001)
+                if len(body) > 700_000 or len(body) < 10:
+                    raise ValueError("FREE_CALENDAR_BODY_SIZE_INVALID")
+                captured = datetime.now(UTC)
+                payload = json.loads(body)
+                out[provider] = {
+                    "source_url":base,
+                    "captured_at":captured.isoformat().replace("+00:00","Z"),
+                    "sha256":sha256(body).hexdigest(),
+                    "payload":payload,
+                }
+        except (HTTPError, URLError, TimeoutError, OSError, ValueError,
+                json.JSONDecodeError) as exc:
+            # Do not leak a raw upstream URL/response or claim source verified.
+            out[provider] = {"status":"WAIT_SOURCE", "error_type":type(exc).__name__}
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build/verify Weekly Macro M9B source evidence packet.")
     parser.add_argument("--week-id", required=True)
@@ -99,6 +168,8 @@ def main() -> int:
     parser.add_argument("--institutional", type=Path)
     parser.add_argument("--pre-pricing", type=Path)
     parser.add_argument("--consensus-nowcast", type=Path)
+    parser.add_argument("--free-consensus-preview", action="store_true",
+        help="Read-only BiQuote+ShowMyTrades W46 future forecast source proof; never publish")
     parser.add_argument("--macro-cluster-inputs", type=Path)
     parser.add_argument("--event-clusters", type=Path)
     parser.add_argument("--weekend-events", type=Path)
@@ -113,6 +184,14 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
+    if args.free_consensus_preview:
+        if (args.publish or args.output is not None or args.generated_at is not None
+                or args.consensus_nowcast is not None):
+            parser.error("FREE_FORECAST_PREVIEW_NO_PUBLISH_OUTPUT_OR_BACKDATED_CUTOFF")
+        if (args.fred_cache_root or args.calendar_overlay_root or args.btc_quality_preview
+                or args.bea_live_calendar_probe or args.census_fed_live_calendar_probe
+                or args.treasury_yield_xml):
+            parser.error("FREE_FORECAST_PREVIEW_REQUIRES_ISOLATED_M9B_INPUT")
     # This opt-in FRED-to-M9B preview cannot publish or create packet files.
     if args.operator_calendar_fallback:
         if args.calendar is not None or args.calendar_overlay_root is not None:
@@ -134,6 +213,10 @@ def main() -> int:
     else:
         btc_packet = _read(args.btc_packet, None)
 
+    free_snapshots = None
+    if args.free_consensus_preview:
+        free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
+    # Must be sampled AFTER both provider fetches; no backdating of snapshots.
     generated = args.generated_at or datetime.now(UTC).isoformat().replace("+00:00", "Z")
     fred_audit = None
     if args.fred_cache_root is not None:
@@ -245,6 +328,14 @@ def main() -> int:
         btc_quality=assess_m9b_btc_sop_quality(
             btc_packet,as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
         )
+    free_evidence = None
+    if args.free_consensus_preview:
+        free_evidence = build_free_forecast_evidence(
+            week_id=args.week_id,
+            cutoff_at=datetime.fromisoformat(generated.replace("Z","+00:00")),
+            provider_snapshots=free_snapshots or {},
+            official_calendar_events=calendar_rows,
+        )
     packet = build_weekly_source_packet(
         week_id=args.week_id,
         generated_at=generated,
@@ -257,13 +348,34 @@ def main() -> int:
         liquidity_context=_read(args.liquidity, None),
         institutional_context=_read(args.institutional, None),
         pre_pricing_state=_read(args.pre_pricing, None),
-        consensus_nowcast_inputs=_read(args.consensus_nowcast, None),
+        consensus_nowcast_inputs=free_evidence if args.free_consensus_preview else _read(args.consensus_nowcast, None),
         macro_cluster_inputs=_read(args.macro_cluster_inputs, None),
         event_clusters=_read(args.event_clusters, []),
         weekend_events=_read(args.weekend_events, None),
         weekend_deadline_reached=args.weekend_deadline_reached,
         weekend_deadline_policy=args.weekend_deadline_policy,
     )
+    if args.free_consensus_preview:
+        print(json.dumps({
+            "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
+            "status":"PARTIAL_SOURCE_EVIDENCE_NOT_CANONICAL_CONSENSUS",
+            "week_id":args.week_id,
+            "source_cutoff":packet["source_cutoff"],
+            "provider_snapshots":free_evidence["providers"],
+            "forecast_events":free_evidence["items"],
+            "forecast_conflicts":free_evidence["conflicts"],
+            "m9b_consensus_status":packet["completeness"]["section_status"]["consensus_nowcast_inputs"],
+            "m9b_gate_status":packet["completeness"]["gate_status"],
+            "m9b_packet_id":packet["packet_id"],
+            "weekly_source_packet_published":False,
+            "m9b_calendar_promotion":False,
+            "m1_baseline_mutation":False,
+            "decision_authority":"NONE",
+            "ready_effect":"NONE",
+            "execution_effect":"NONE",
+        },sort_keys=True,ensure_ascii=False))
+        return 0 if any(p.get("status")=="SOURCE_SNAPSHOT_CAPTURED"
+                        for p in free_evidence["providers"]) else 2
     if fred_audit is not None or calendar_audit is not None or args.btc_quality_preview:
         # Print only source identity, provenance and completeness. No price
         # histories, secret, or hidden canonical file write.
