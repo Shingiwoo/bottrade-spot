@@ -1,5 +1,10 @@
 ## Production closeout — 1 November 2026
 
+## UPDATE STATUS OPERASIONAL — 7 November 2026, ~20:05 WIB
+
+**Poin follow-up 4 = `CLOSED — USER_VERIFIED_PASS`.** Pemilik/operator mengonfirmasi telah menguji langsung Performance UI dengan akses login yang sah dan menyatakan fitur **sudah dapat digunakan**. Penerimaan ini bersumber dari pengujian pengguna; tidak ada screenshot sesi, log HTTP200 endpoint privat, cookie login atau bukti viewport yang diberikan kepada agen dalam sesi ini. Dengan demikian `DEPLOYED_CONTROLLED_CANARY_PASS_AUTHENTICATED_UI_UNTESTED` di bawah adalah status **historis 1 November**, bukan status acceptance operator terkini. Pengujian otomatis independen dengan sesi browser terautentikasi dan audit aksesibilitas penuh tetap tidak diklaim. **Tidak ada perubahan kode/service/deploy/trading**; hanya dokumentasi yang diperbarui.
+
+
 **Status: `DEPLOYED_CONTROLLED_CANARY_PASS_AUTHENTICATED_UI_UNTESTED`.**
 PR #1849 sudah merged pada exact main `4e9a3a307a701360de239f6f4ba7b0c8900e2b82`. Release immutable Web yang aktif kini `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-performance-accounting-ui-4e9a3a30-20261101`. Ini memperbaiki masalah awal: frontend `/performance` sebelumnya tidak menghubungkan API accounting sama sekali.
 
