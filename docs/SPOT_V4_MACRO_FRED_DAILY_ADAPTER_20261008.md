@@ -1,5 +1,10 @@
 # FRED Daily Macro Adapter — Oct 8, 2026
 
+## Source-calendar correction — 7 Nov 2026
+
+Four-series daily FRED historical pull remains ALFRED vintage-aware and **never intraday**. At timer 05:15 UTC in November, New York is past midnight while **St. Louis is still on the previous date**. The existing adapter previously selected the New York date for `realtime_start=realtime_end`; four Nov4–7 identical HTTP400 failures were observed. A fresh 7-Nov probe with the same secret returned four valid series and a future-vintage probe returned HTTP400 with real-time/date-parameter error classification. The narrow in-place fix selects `America/Chicago` date consistently in HTTP query and observation/vintage validation. Do not infer historical raw 400 error bodies, or label the code fix a provider replacement. Timer, official source IDs, causal as-of, fail-closed validators and M9F disabled remain unchanged. Controlled QA ran 6 direct no-network candidate cases including winter/summer NY–Central calendar gaps and mismatched-vintage rejection; full pytest unavailable on VPS. Native scheduled acceptance must be observed at its next timer fire, distinct from manual service canary.
+
+
 **Scope:** Git-only, operator-run key setup and one-time read-only canary.
 **SOPs:** SOP Weekly Macro BTC v1.3, SOP Analisis Crypto v2.1.
 **Production trading authority:** NONE.

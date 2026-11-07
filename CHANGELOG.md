@@ -1,3 +1,9 @@
+## 2026-11-07 — FRED daily historical HTTP400 midnight-vintage correction
+
+- Existing M27 FRED four-series 12:15 WIB daily timer failed Nov4–7 (4 × HTTP400 each day). Isolated read-only credential and four-source recheck succeeded Nov7; future-vintage query reproduced HTTP400 for realtime date parameters. The old New York vintage date precedes St. Louis midnight by an hour in winter, consistent with the repeated failure timing.
+- Existing `macro_fred_daily_history_v1.py` patched in-place in Git to use `America/Chicago` for request and result normalization; new targeted tests cover winter/summer boundary and fail-closed mismatch. Candidate direct 6/6 checks PASS, full pytest not available on VPS. No credential, service/timer, data source, source schema, FRED cache authority or trading changes.
+- Full deployment and natural acceptance status must be recorded separately after exact source parity and cache audit; do not assume that a successful afternoon canary proves the next scheduled midnight-boundary run. Details `docs/SPOT_V4_FRED_DAILY_ISOLATED_AUTO_REFRESH_20261008.md`.
+
 ## 2026-11-07 ~20:05 WIB — Performance UI authenticated operator acceptance (docs-only)
 
 - Operator mengonfirmasi sudah menguji langsung Performance UI dalam sesi login dan menyatakan dapat digunakan. Tindak lanjut poin 4: **`CLOSED — USER_VERIFIED_PASS`** berdasarkan *user attestation*, bukan hasil tes browser terautentikasi yang dijalankan agen.

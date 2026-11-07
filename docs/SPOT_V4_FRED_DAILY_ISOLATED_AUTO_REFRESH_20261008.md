@@ -1,5 +1,16 @@
 # FRED Daily Historical Macro Auto-Refresh — isolated production design
 
+## 7 November 2026 — FRED daily `realtime_*` vintage rollover fix (existing owner, no new unit)
+
+**Incident:** existing `spot-v4-fred-daily-v1.timer` at `05:15 UTC` (12:15 WIB +0–10m jitter) failed 4–7 Nov, with identical `FRED_HTTP_400` on the allowlisted DCOILWTICO, DGS10, DGS2, DTWEXBGS and `WAIT_SOURCE`, exit2. Existing credential has valid format and permissions, and the four public FRED reads succeeded **without key replacement** in a read-only 7-Nov ~20:22 WIB probe (`DAILY_HISTORY_READY`). A controlled FRED v1 future-`realtime_start` probe returned HTTP400; its sanitized error category referred to the real-time/date parameters (not the key). This strongly supports (but cannot prove from missing historical HTTP error bodies) that the original 05:15 UTC request reached FRED while **New York had crossed midnight but St. Louis (Central time) had not**. FRED API docs explain date-only `realtime_start`/`realtime_end` behavior; no FRED credential or provider migration required.
+
+**Minimal code fix:** `screener_v33/spot_v4/macro_fred_daily_history_v1.py` now uses **`ZoneInfo('America/Chicago')`** for the same single FRED vintage date in both native four-source request and result validation. It no longer constructs an early New-York-next-day vintage which the upstream rejects at the winter 12:15 WIB timer firing. No provider IDs, 4-source requirement, source freshness/age, unit, cache model, M9F gating, URL, key, scheduler cadence, M1/M7/BS/READY/PAPER/Telegram/BE/LIVE are changed. If FRED unexpectedly responds with the wrong date, vintage mismatch still fails closed.
+
+**Evidence before patch:** full read-only four-source FRED probe on 7 Nov returned `DAILY_HISTORY_READY` with DGS2/DGS10 latest observation 5 Nov, DTWEXBGS latest 30 Oct, DCOILWTICO latest 3 Nov and no missing source. Historical Nov4–7 failures remain audited; old cache pointer must not be considered fresh. **QA before deployment:** candidate source + regression tests on Git branch, direct isolated 6/6 stdlib assertion cases PASS at winter NY/Central gap, after Central midnight, summer NY/Central gap, normal date, negative mismatched response, and invalid credential no-network. `pytest` package is absent on VPS; do not claim full pytest suite PASS from these direct checks.
+
+**Deployment/acceptance:** no new timer/service. Stage with exact merged Git SHA, preserve byte backup of only the installed FRED source module, Python `compile` and byte parity, then atomic replace of the **existing** `/opt/spot-v4-macro-fred-daily-v1/screener_v33/spot_v4/macro_fred_daily_history_v1.py`; do not touch secret. Existing FRED oneshot may be run once after preflight (not concurrently) to restore **only** the isolated cache, and then `--audit` must return CACHE_VALID. Keep FRED timer at 12:15 WIB. **Natural next scheduled post-patch run remains a separate observation**: do not claim the midnight bug is fixed end-to-end from an afternoon canary alone. Last legitimate isolated `latest.json` snapshot remains retained. No fallback to keyless CSV/third-party data.
+
+
 Date: 2026-10-08 (Asia/Jakarta)
 SOP basis: `SOP-Weekly-Macro-BTC.md`; `SOP-ANALISIS-CRYPTO-v2.1.md`.
 Scope: read-only FRED network operations; **isolated local daily cache writes only**.

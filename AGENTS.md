@@ -1,3 +1,9 @@
+## FRED DAILY MACRO M27 — 7 NOV 2026 INCIDENT SCOPE
+
+Existing isolated four-series FRED cache scheduler at 05:15 UTC failed Nov4–7 HTTP400. Fresh read-only live API for all four series succeeded (same credential); future `realtime_start` probe returned HTTP400, pointing to the code's former NY date selection during the hour St. Louis Central is still on previous date. **Minimal fix in existing `macro_fred_daily_history_v1.py`:** use `America/Chicago` consistently for request and strict response vintage. Candidate 6/6 isolated boundary/negative tests PASS; pytest missing in VPS Python. Preserve timer 12:15 WIB, existing root-only secret, isolated cache integrity and M9F intraday prohibition. Next *natural scheduled* source refresh must be observed before claiming recurrence eliminated. Documentation: `docs/SPOT_V4_FRED_DAILY_ISOLATED_AUTO_REFRESH_20261008.md`. No new owner/READY/Binance trading source.
+
+---
+
 ## LATEST OPERATOR ACCEPTANCE — 7 NOV 2026 ~20:05 WIB: PERFORMANCE UI
 
 Owner/operator menyatakan sudah menguji langsung Performance UI dengan login yang sah dan fitur dapat digunakan. Item tindak lanjut nomor 4 adalah **`CLOSED — USER_VERIFIED_PASS`**, bukan hasil tes browser berautentikasi independen yang dijalankan agent. Jangan terus tampilkan historical 1 Nov `AUTHENTICATED_UI_UNTESTED` sebagai blocker *operator acceptance* terbaru; sejarah itu tetap benar untuk saat audit dilakukan. Jangan menyimpulkan screenshot, viewport/aksesibilitas WCAG lengkap, angka seluruh transaksi, atau HTTP200 privat teruji oleh agent. Scope dokumen saja; tidak ada deploy/restart/otoritas trading berubah. Rincian `docs/operations/PERFORMANCE_ACCOUNTING_UI_POLISH_20261101.md`.
