@@ -1,5 +1,10 @@
 # S8 preventive discovery output reduction — 1 November 2026
 
+## LATEST NATURAL ACCEPTANCE — 7 NOV 2026: CLOSED
+
+Existing S8 storage opt-ins `SPOT_V4_S8_DISCOVERY_OMIT_CSV=1` and `SPOT_V4_S8_DISCOVERY_COMPACT_JSON=1` are effective in corrected live release `ea9bc7ccd95d000cc5dd79e54be3f4f28ca97251`. Three natural scanner invocations (`run_20261107T113503Z`, `run_20261107T115007Z`, `run_20261107T121007Z`) all completed with native `exit_code=0`; 22/22 present scanner result-pair JSON files byte-equal to compact reserialization, CSV=0, scan+signal JSONL 2,328/2,328 rows valid. Actual compact bytes **49,650,553** vs counterfactual equivalent pretty-print bytes **80,629,245** = **30,978,692 bytes / 38.42%** smaller within those result-pair JSONs only. Completed BS cycle Pure/Fresh/M21 sidecars PASS, PAPER timer active and completed exit0; no new READY authority or LIVE changes. This is not a 38.42% reduction of total VPS/daily storage; no JSONL compressed and no historical data removed. **Exact evidence and limitations:** `docs/operations/S8_COMPACT_FLAG_FORWARD_FIX_20261101.md`. Earlier PENDING receipts below remain historical.
+
+
 ## Evidence and scope
 Scanner discovery creates per-run JSON/JSONL and duplicate CSV. On three actual completed S8 runs, lossless in-memory re-serialization of scanner JSON with compact separators saved 38.6–39.3% of raw JSON bytes, with identical JSON-decoded objects. The patch does not change incremental JSONL, READY data, trading logic or historical raw outputs. Source readers in continuation/PAPER/Telegram consume JSON/JSONL; no Python CSV reader of the scanner result exports was found. External/manual CSV consumers cannot be ruled out.
 
