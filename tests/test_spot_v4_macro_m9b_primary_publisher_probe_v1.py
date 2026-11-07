@@ -4,13 +4,19 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from unittest.mock import patch
 from copy import deepcopy
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import hashlib
+import base64
+import os
 from io import StringIO
 
 from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     build_free_forecast_evidence, build_weekly_source_packet,
     validate_weekly_source_packet, MacroWeeklySourceValidationError,
 )
-from scripts.spot_v4_macro_weekly_source_packet_v1 import main as m9b_cli_main
+from scripts.spot_v4_macro_weekly_source_packet_v1 import main as m9b_cli_main, _archive_free_forecast_snapshots, _fetch_official_bls_snapshot, _project_bls_official_subset_to_m9b
 import unittest
 
 from scripts.spot_v4_macro_m9b_primary_publisher_probe_v1 import discover
@@ -267,6 +273,165 @@ class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
         self.assertEqual(packet["consensus_nowcast_inputs"]["conflicts"][0]["metric"],"CPI_MOM")
         self.assertTrue(validate_weekly_source_packet(packet,require_content_hash=True))
         self.assertEqual(packet["authority"]["decision_authority"],"NONE")
+
+    @staticmethod
+    def _archive_fixture():
+        bq=[{"name":"CPI m/m","time":"2026-11-10T13:30:00Z",
+             "countryCode":"US","forecast":0.5,"period":"2026-10"}]
+        smt={"generated_at":"2026-11-07T15:00:00Z","events":[
+            {"title":"Consumer Price Index MoM","time":"2026-11-10T13:30:00Z",
+             "currency":"USD","forecast":"0.3%","period":"2026-10"}]}
+        def snap(url,body):
+            raw=json.dumps(body,separators=(",",":"),sort_keys=True).encode()
+            return {"source_url":url,"captured_at":"2026-11-07T15:01:00Z",
+                    "sha256":hashlib.sha256(raw).hexdigest(),
+                    "raw_bytes_b64":base64.b64encode(raw).decode(),"payload":body}
+        raw=("\r\n".join([
+            "BEGIN:VCALENDAR","PRODID:-//Department of Labor//Bureau of Labor Statistics//EN",
+            "VERSION:2.0","BEGIN:VEVENT","UID:cpi-20261110",
+            "DTSTART;TZID=US-Eastern:20261110T083000",
+            "SUMMARY:Consumer Price Index","END:VEVENT",
+            "END:VCALENDAR","",
+        ])).encode()
+        return {
+            "BIQUOTE":snap("https://biquote.io/api/calendar",bq),
+            "SHOWMYTRADES":snap("https://showmytrades.com/api/public/calendar/v1",smt),
+        }, {
+            "status":"BLS_OFFICIAL_ICS_SUBSET",
+            "source_url":"https://www.bls.gov/schedule/news_release/bls.ics",
+            "captured_at":"2026-11-07T15:01:01Z",
+            "sha256":hashlib.sha256(raw).hexdigest(),
+            "raw_bytes_b64":base64.b64encode(raw).decode(),
+        }, raw
+
+    def test_raw_provider_snapshot_archive_is_immutable_and_replayable(self):
+        snapshots,bls,_=self._archive_fixture()
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"automation").mkdir(mode=0o700)
+            params=dict(
+                state_root=root,week_id="2026-11-09/2026-11-15",
+                source_cutoff="2026-11-07T15:02:00Z",
+                snapshots=snapshots,bls_snapshot=bls,
+            )
+            one=_archive_free_forecast_snapshots(**params)
+            self.assertEqual(one["status"],"ARCHIVED_IMMUTABLE")
+            path=Path(one["path"])
+            body=path.read_bytes()
+            self.assertEqual(hashlib.sha256(body).hexdigest(),one["sha256"])
+            archived=json.loads(body)
+            self.assertEqual(sorted(archived["providers"]),["BIQUOTE","BLS","SHOWMYTRADES"])
+            self.assertFalse(archived["m9b_published"])
+            for info in archived["providers"].values():
+                self.assertEqual(hashlib.sha256(
+                    base64.b64decode(info["raw_bytes_b64"])
+                ).hexdigest(),info["sha256"])
+            self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            self.assertEqual(path.parent.stat().st_mode & 0o777,0o700)
+            two=_archive_free_forecast_snapshots(**params)
+            self.assertEqual(two["status"],"ALREADY_ARCHIVED_BYTE_IDENTICAL")
+            self.assertEqual(path.read_bytes(),body)
+            self.assertEqual(len(list(path.parent.iterdir())),1)
+
+    def test_raw_provider_archive_rejects_corrupt_hash_future_and_symlink(self):
+        snapshots,bls,_=self._archive_fixture()
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"automation").mkdir(mode=0o700)
+            params=dict(
+                state_root=root,week_id="2026-11-09/2026-11-15",
+                source_cutoff="2026-11-07T15:02:00Z",
+                snapshots=snapshots,bls_snapshot=bls,
+            )
+            bad=deepcopy(snapshots)
+            bad["BIQUOTE"]["sha256"]="0"*64
+            with self.assertRaisesRegex(ValueError,"PROVIDER_SHA_MISMATCH"):
+                _archive_free_forecast_snapshots(**{**params,"snapshots":bad})
+            bad=deepcopy(snapshots)
+            bad["BIQUOTE"]["captured_at"]="2026-11-08T02:00:00Z"
+            with self.assertRaisesRegex(ValueError,"FUTURE_PROVIDER"):
+                _archive_free_forecast_snapshots(**{**params,"snapshots":bad})
+            bad_bls=deepcopy(bls)
+            bad_bls["raw_bytes_b64"]=base64.b64encode(b"tampered").decode()
+            with self.assertRaisesRegex(ValueError,"BLS_SHA_MISMATCH"):
+                _archive_free_forecast_snapshots(**{**params,"bls_snapshot":bad_bls})
+            with TemporaryDirectory() as target:
+                (root/"automation"/"m9b_free_forecast_snapshots_v1").symlink_to(
+                    target,target_is_directory=True)
+                with self.assertRaisesRegex(ValueError,"SYMLINK_FORBIDDEN"):
+                    _archive_free_forecast_snapshots(**params)
+
+
+    def test_official_bls_source_subset_admits_only_partial_calendar_into_m9b(self):
+        _snapshots,bls,raw=self._archive_fixture()
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_primary_official",
+            return_value=raw,
+        ):
+            snapshot=_fetch_official_bls_snapshot("2026-11-09/2026-11-15")
+        # Fixed historical fixture timestamp: packet test cutoff predates actual test run.
+        snapshot["captured_at"]="2026-11-07T15:01:01Z"
+        events=_project_bls_official_subset_to_m9b(snapshot=snapshot)
+        self.assertEqual(len(events),1)
+        self.assertEqual(events[0]["event_name"],"Consumer Price Index")
+        self.assertEqual(events[0]["verification_status"],"PARTIAL")
+        self.assertFalse(events[0]["weekly_inventory_verified"])
+        self.assertIsNone(events[0]["consensus"])
+        self.assertIsNone(events[0]["actual"])
+        preview=self._preview(calendar=[
+            {**ev,"verification_status":"VERIFIED"} for ev in events
+        ])
+        self.assertEqual(next(x for x in preview["items"] if x["metric"]=="CPI_MOM")[
+            "official_schedule_status"],"OFFICIAL_SCHEDULE_MATCHED")
+        packet=build_weekly_source_packet(
+            week_id="2026-11-09/2026-11-15",
+            generated_at="2026-11-07T15:01:30Z",
+            calendar_events=events,consensus_nowcast_inputs=preview,
+            weekend_events=[],
+        )
+        self.assertEqual(packet["weekly_calendar"]["status"],"PARTIAL")
+        self.assertEqual(len(packet["weekly_calendar"]["events"]),1)
+        self.assertEqual(packet["completeness"]["section_status"]["consensus_nowcast_inputs"],"PARTIAL")
+        self.assertNotEqual(packet["completeness"]["gate_status"],"READY_FOR_REASONING")
+        self.assertEqual(packet["authority"]["decision_authority"],"NONE")
+        self.assertTrue(validate_weekly_source_packet(packet,require_content_hash=True))
+
+    def test_unavailable_or_unapproved_bls_cannot_enter_packet_calendar(self):
+        self.assertEqual(_project_bls_official_subset_to_m9b(
+            snapshot={"status":"WAIT_BLS_SOURCE"}),[])
+        _snaps, bls, raw=self._archive_fixture()
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_primary_official",
+            return_value=raw,
+        ):
+            snapshot=_fetch_official_bls_snapshot("2026-11-09/2026-11-15")
+        snapshot["events"][0]["approval_status"]="M9E_APPROVED"
+        with self.assertRaisesRegex(ValueError,"SOURCE_OR_APPROVAL_INVALID"):
+            _project_bls_official_subset_to_m9b(snapshot=snapshot)
+        snapshot["events"][0]["approval_status"]="PRIMARY_DISCOVERED_NOT_M9E_APPROVED"
+        snapshot["events"][0]["source_url"]="https://bls.gov.attacker.example/"
+        with self.assertRaisesRegex(ValueError,"SOURCE_OR_APPROVAL_INVALID"):
+            _project_bls_official_subset_to_m9b(snapshot=snapshot)
+
+    def test_official_bls_source_byte_proof_and_fail_closed(self):
+        _snaps,_bls,raw=self._archive_fixture()
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_primary_official",
+            return_value=raw,
+        ) as fetch:
+            result=_fetch_official_bls_snapshot("2026-11-09/2026-11-15")
+        fetch.assert_called_once_with(
+            "https://www.bls.gov/schedule/news_release/bls.ics")
+        self.assertEqual(result["status"],"BLS_OFFICIAL_ICS_SUBSET")
+        self.assertEqual(result["sha256"],hashlib.sha256(raw).hexdigest())
+        self.assertEqual(result["events"][0]["event_name"],"Consumer Price Index")
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_primary_official",
+            return_value=b"<html>403</html>",
+        ):
+            bad=_fetch_official_bls_snapshot("2026-11-09/2026-11-15")
+        self.assertEqual(bad["status"],"WAIT_BLS_SOURCE")
+        self.assertNotIn("events",bad)
 
     def test_preview_publish_and_backdate_blocked_before_http(self):
         for extra in (["--publish"],["--output","/tmp/forbidden.json"],

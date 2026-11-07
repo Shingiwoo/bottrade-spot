@@ -4,6 +4,10 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from base64 import b64encode, b64decode
+import os
+import stat
+import re
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
@@ -27,6 +31,10 @@ from screener_v33.spot_v4.macro_fred_daily_momentum_v1 import summarize_fred_dai
 from screener_v33.spot_v4.macro_m9b_calendar_overlay_bridge_v1 import load_m9e_calendar_subset
 from screener_v33.spot_v4.macro_m9b_btc_quality_v1 import assess_m9b_btc_sop_quality
 from screener_v33.spot_v4.macro_m9b_bea_week_discovery_v1 import audit_bea_week
+from screener_v33.spot_v4.macro_m9b_primary_publisher_schedule_v1 import (
+    BLS_ICS_URL, _fetch as _fetch_primary_official, parse_bls_ics_week,
+    PrimaryScheduleError,
+)
 from screener_v33.spot_v4.macro_m9b_census_fed_week_audit_v1 import audit_census_fed_week
 from screener_v33.spot_v4.macro_m9b_official_calendar_reconciliation_v1 import reconcile_official_week_discovery
 from screener_v33.spot_v4.macro_m9b_treasury_fred_daily_crosscheck_v1 import (
@@ -130,12 +138,165 @@ def _fetch_free_calendar_snapshots(week_id: str) -> dict[str, dict[str, Any]]:
                     "captured_at":captured.isoformat().replace("+00:00","Z"),
                     "sha256":sha256(body).hexdigest(),
                     "payload":payload,
+                    "raw_bytes_b64":b64encode(body).decode("ascii"),
                 }
         except (HTTPError, URLError, TimeoutError, OSError, ValueError,
                 json.JSONDecodeError) as exc:
             # Do not leak a raw upstream URL/response or claim source verified.
             out[provider] = {"status":"WAIT_SOURCE", "error_type":type(exc).__name__}
     return out
+
+
+def _fetch_official_bls_snapshot(week_id: str) -> dict[str, Any]:
+    """Read-only official BLS calendar byte proof, not complete weekly inventory."""
+    try:
+        raw = _fetch_primary_official(BLS_ICS_URL)
+        captured = datetime.now(UTC).isoformat().replace("+00:00","Z")
+        parsed = parse_bls_ics_week(raw, week_id=week_id)
+        return {
+            "status": parsed["status"], "source_url": BLS_ICS_URL,
+            "sha256": sha256(raw).hexdigest(), "captured_at": captured,
+            "raw_bytes_b64": b64encode(raw).decode("ascii"),
+            "events": parsed["events"],
+        }
+    except (PrimaryScheduleError, HTTPError, URLError, TimeoutError, OSError,
+            ValueError, TypeError) as exc:
+        return {"status":"WAIT_BLS_SOURCE", "error_type": type(exc).__name__}
+
+
+def _project_bls_official_subset_to_m9b(
+    *, snapshot: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """Admit official schedule metadata only, never FULL weekly inventory.
+
+    M9B will classify these source-only official BLS event rows as PARTIAL
+    even though the BLS itself is a verified publisher. It may not infer
+    completeness of ISM/ADP/DOL/Fed etc, nor consensus/actual.
+    """
+    if snapshot.get("status")!="BLS_OFFICIAL_ICS_SUBSET":
+        return []
+    as_of=str(snapshot["captured_at"])
+    digest=str(snapshot["sha256"])
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("M9B_BLS_SUBSET_HASH_INVALID")
+    rows=[]
+    for item in snapshot.get("events",[]):
+        if (item.get("source_url")!=BLS_ICS_URL
+                or item.get("approval_status")!="PRIMARY_DISCOVERED_NOT_M9E_APPROVED"):
+            raise ValueError("M9B_BLS_SUBSET_SOURCE_OR_APPROVAL_INVALID")
+        label=str(item["event_name"])
+        release=str(item["scheduled_at_utc"])
+        category="INFLATION" if "Price Index" in label else "LABOR"
+        identity=sha256((label+"|"+release).encode()).hexdigest()[:16]
+        rows.append({
+            "event_id":"BLS-ICS-"+identity,
+            "event_name":label,"event_category":category,
+            "importance":"HIGH" if category=="INFLATION" else "MEDIUM",
+            "source_schedule":BLS_ICS_URL,"schedule_publisher":"BLS",
+            "scheduled_at_utc":release,
+            "release_time_wib":item["release_time_wib"],
+            "verification_status":"PARTIAL",
+            "official_schedule_verification":"OFFICIAL_PUBLISHER_SCHEDULE_VERIFIED",
+            "weekly_inventory_verified":False,
+            "schedule_as_of":as_of, "retrieved_at":as_of,
+            "source_sha256":digest,
+            "consensus":None,"actual":None,
+        })
+    return rows
+
+
+def _archive_free_forecast_snapshots(
+    *, state_root: Path, week_id: str, source_cutoff: str,
+    snapshots: Mapping[str, Mapping[str, Any]],
+    bls_snapshot: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Opt-in, immutable content-addressed evidence files; never M1 pointers.
+
+    Only the existing M9B automation research subdirectory may receive files.
+    Raw original provider JSON / iCalendar preserved in Base64, byte-checked
+    before write. No update-in-place. No writes to macro active/revision state.
+    """
+    import json
+    root=Path(state_root)
+    parent=root/"automation"
+    dest=parent/"m9b_free_forecast_snapshots_v1"
+    for path in (root, parent, dest):
+        if path.is_symlink():
+            raise ValueError("M9B_EVIDENCE_SYMLINK_FORBIDDEN")
+    if not root.is_dir() or not parent.is_dir():
+        raise ValueError("M9B_EVIDENCE_TRUSTED_PARENT_MISSING")
+    cutoff=datetime.fromisoformat(source_cutoff.replace("Z","+00:00"))
+    if cutoff.utcoffset() is None:
+        raise ValueError("M9B_EVIDENCE_CUTOFF_INVALID")
+    archived={}
+    for provider, snap in snapshots.items():
+        if provider not in {"BIQUOTE","SHOWMYTRADES"}:
+            raise ValueError("M9B_EVIDENCE_UNKNOWN_PROVIDER")
+        if snap.get("status")=="WAIT_SOURCE":
+            archived[provider]={"status":"WAIT_SOURCE"}
+            continue
+        blob=b64decode(str(snap["raw_bytes_b64"]),validate=True)
+        if sha256(blob).hexdigest()!=snap.get("sha256"):
+            raise ValueError("M9B_EVIDENCE_PROVIDER_SHA_MISMATCH")
+        if json.loads(blob)!=snap["payload"]:
+            raise ValueError("M9B_EVIDENCE_PROVIDER_PAYLOAD_MISMATCH")
+        at=datetime.fromisoformat(str(snap["captured_at"]).replace("Z","+00:00"))
+        if at.utcoffset() is None or at>cutoff:
+            raise ValueError("M9B_EVIDENCE_FUTURE_PROVIDER")
+        archived[provider]={
+            "source_url":snap["source_url"],"captured_at":snap["captured_at"],
+            "sha256":snap["sha256"],"raw_bytes_b64":snap["raw_bytes_b64"],
+        }
+    if bls_snapshot.get("status")=="BLS_OFFICIAL_ICS_SUBSET":
+        raw=b64decode(str(bls_snapshot["raw_bytes_b64"]),validate=True)
+        if sha256(raw).hexdigest()!=bls_snapshot["sha256"]:
+            raise ValueError("M9B_EVIDENCE_BLS_SHA_MISMATCH")
+        at=datetime.fromisoformat(str(bls_snapshot["captured_at"]).replace("Z","+00:00"))
+        if at.utcoffset() is None or at>cutoff:
+            raise ValueError("M9B_EVIDENCE_FUTURE_BLS")
+        archived["BLS"]={
+            "source_url":BLS_ICS_URL,
+            "sha256":bls_snapshot["sha256"],
+            "captured_at":bls_snapshot["captured_at"],
+            "raw_bytes_b64":bls_snapshot["raw_bytes_b64"],
+            "calendar_inventory_complete":False,
+        }
+    else:
+        archived["BLS"]={"status":"WAIT_BLS_SOURCE"}
+    envelope={
+        "schema":"SPOT_V4_M9B_FREE_PROVIDER_RAW_SNAPSHOT_V1",
+        "week_id":week_id,"source_cutoff":source_cutoff,
+        "providers":archived,"calendar_complete":False,
+        "survey_consensus_verified":False,
+        "m9b_published":False,"baseline_mutation":False,
+        "decision_authority":"NONE",
+    }
+    body=(json.dumps(envelope,ensure_ascii=False,sort_keys=True,separators=(",",":"))+"\n").encode()
+    digest=sha256(body).hexdigest()
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}/20\d{2}-\d{2}-\d{2}",week_id):
+        raise ValueError("M9B_EVIDENCE_WEEK_INVALID")
+    dest.mkdir(mode=0o700,exist_ok=True)
+    mode=dest.lstat().st_mode
+    if not stat.S_ISDIR(mode) or mode & 0o077:
+        raise ValueError("M9B_EVIDENCE_DIRECTORY_NOT_PRIVATE")
+    path=dest/(week_id.replace("/","_")+"_"+digest+".json")
+    try:
+        fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    except FileExistsError:
+        if path.is_symlink() or path.read_bytes()!=body:
+            raise ValueError("M9B_EVIDENCE_IMMUTABLE_COLLISION")
+        return {"status":"ALREADY_ARCHIVED_BYTE_IDENTICAL",
+                "path":str(path),"sha256":digest,"providers":sorted(archived)}
+    try:
+        with os.fdopen(fd,"wb") as stream:
+            stream.write(body)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return {"status":"ARCHIVED_IMMUTABLE","path":str(path),
+            "sha256":digest,"providers":sorted(archived)}
 
 
 def main() -> int:
@@ -168,6 +329,8 @@ def main() -> int:
     parser.add_argument("--institutional", type=Path)
     parser.add_argument("--pre-pricing", type=Path)
     parser.add_argument("--consensus-nowcast", type=Path)
+    parser.add_argument("--free-evidence-archive", action="store_true",
+        help="Opt-in immutable raw provider+BLS snapshot in isolated M9B automation archive")
     parser.add_argument("--free-consensus-preview", action="store_true",
         help="Read-only BiQuote+ShowMyTrades W46 future forecast source proof; never publish")
     parser.add_argument("--macro-cluster-inputs", type=Path)
@@ -184,6 +347,8 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
+    if args.free_evidence_archive and not args.free_consensus_preview:
+        parser.error("FREE_EVIDENCE_ARCHIVE_REQUIRES_SOURCE_PREVIEW")
     if args.free_consensus_preview:
         if (args.publish or args.output is not None or args.generated_at is not None
                 or args.consensus_nowcast is not None):
@@ -214,8 +379,10 @@ def main() -> int:
         btc_packet = _read(args.btc_packet, None)
 
     free_snapshots = None
+    bls_snapshot = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
+        bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
     # Must be sampled AFTER both provider fetches; no backdating of snapshots.
     generated = args.generated_at or datetime.now(UTC).isoformat().replace("+00:00", "Z")
     fred_audit = None
@@ -330,11 +497,23 @@ def main() -> int:
         )
     free_evidence = None
     if args.free_consensus_preview:
+        # Only a source-only subset: even fully official BLS dates are NOT a
+        # verified complete US seven-day economic calendar.
+        if not calendar_rows:
+            calendar_rows = _project_bls_official_subset_to_m9b(
+                snapshot=bls_snapshot or {},
+            )
         free_evidence = build_free_forecast_evidence(
             week_id=args.week_id,
             cutoff_at=datetime.fromisoformat(generated.replace("Z","+00:00")),
             provider_snapshots=free_snapshots or {},
-            official_calendar_events=calendar_rows,
+            official_calendar_events=(list(calendar_rows or [])+[
+                {"event_name":event["event_name"],
+                 "scheduled_at_utc":event["scheduled_at_utc"],
+                 "source_schedule":event["source_url"],
+                 "verification_status":"VERIFIED"}
+                for event in (bls_snapshot or {}).get("events",[])
+            ]),
         )
     packet = build_weekly_source_packet(
         week_id=args.week_id,
@@ -356,12 +535,24 @@ def main() -> int:
         weekend_deadline_policy=args.weekend_deadline_policy,
     )
     if args.free_consensus_preview:
+        archive = (_archive_free_forecast_snapshots(
+            state_root=args.state_root,week_id=args.week_id,
+            source_cutoff=packet["source_cutoff"],
+            snapshots=free_snapshots or {},bls_snapshot=bls_snapshot or {},
+        ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
             "status":"PARTIAL_SOURCE_EVIDENCE_NOT_CANONICAL_CONSENSUS",
             "week_id":args.week_id,
             "source_cutoff":packet["source_cutoff"],
             "provider_snapshots":free_evidence["providers"],
+            "bls_official_source_status":(bls_snapshot or {}).get("status"),
+            "bls_official_source_sha256":(bls_snapshot or {}).get("sha256"),
+            "bls_official_schedule_subset_count":len((bls_snapshot or {}).get("events",[])),
+            "m9b_calendar_status":packet["weekly_calendar"]["status"],
+            "m9b_calendar_source_subset_count":len(packet["weekly_calendar"]["events"]),
+            "m9b_calendar_full_inventory_verified":False,
+            "raw_evidence_archive":archive,
             "forecast_events":free_evidence["items"],
             "forecast_conflicts":free_evidence["conflicts"],
             "m9b_consensus_status":packet["completeness"]["section_status"]["consensus_nowcast_inputs"],

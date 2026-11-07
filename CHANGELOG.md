@@ -1,3 +1,8 @@
+## 2026-11-07 ~23:25 WIB — M9B pre-baseline BLS official subset and immutable public-source archive
+- Reused existing M9B CLI/primary publisher parser for official BLS iCalendar and normalized its exact schedule subset (W46 CPI/Real Earnings Nov10, PPI Nov13) into M9B calendar with **PARTIAL** only. Existing M9E calendar overlay requires active M1/M7, so no invalid pre-baseline promotion. BLS matching release clock does **not** resolve BiQuote CPI MoM 0.5 vs ShowMyTrades 0.3 survey conflict.
+- New opt-in `--free-evidence-archive` writes private immutable byte-exact (Base64, not encryption) raw BiQuote/ShowMyTrades/BLS source snapshots, SHA256/capture/cutoff; no writes by default, no M1/M9E pointer mutation. Temporary isolated archive validation: 3/3 raw hash parity, immutable/idempotent, 0700 dir/0600 file, future/tamper/symlink refused.
+- Native W46 read-only candidate and **34/34** targeted stdlib tests PASS. Remaining full-week schedule admission, consensus validation and scheduled weekly owner publication still OPEN; W45 frozen `source_complete=false` intentionally unchanged. Details `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-11-07 ~22:08 WIB — Dual free calendar forecast proxies enter existing M9B read-only builder
 
 - Implemented opt-in `--free-consensus-preview` in **existing** M9B CLI, with two bounded HTTPS keyless reads (BiQuote + ShowMyTrades), raw byte hashes, as-of cutoff validation, normalized CPI/PPI/Claims metrics and period/units, declared provider source, duplicate/replay guards and CPI forecast conflict fail closed. Injects source object into existing packet builder as `consensus_nowcast_inputs=PARTIAL`, with no fake market survey or M1 event approval.
