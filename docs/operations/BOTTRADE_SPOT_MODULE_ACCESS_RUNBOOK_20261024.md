@@ -1,3 +1,11 @@
+## 8 NOV 2026 00:44 WIB — VERIFIED GLOBAL BS ARCHITECTURE & VPS RECONCILIATION
+
+See docs/operations/BS_GLOBAL_ARCHITECTURE_RECONCILIATION_20261108.md for evidence and exact scope. As audited, GitHub main = VPS source HEAD 5f64e65bf95928f38c0126491ac0c8a1f8aa9403 (PR #1895), distinct from immutable BS ea9bc7cc, PAPER e82dba91 and Web web-s3-ui-recovery-a8af9d16-20261101. BS/PAPER/FRED/storage/Web S4 timers active, failed systemd units 0, Web health/live-root/roadmap/capital HTTP200, root 184G used/204G available. Web UPDATING: cumulative READY510, PAPER open1, pending0, BE false; not LIVE orders. W45 macro AVAILABLE but source_complete=false, roadmap PARTIAL 9 events/7 daily, Capital Rotation outer FRESH but nested UI STALE.
+
+Superseded prior open items: S8 native compact scanner CLOSED (natural JSON22/22, 38.42% tested JSON-only saving); M37 Web macro active-file byte parity CLOSED; S4 narrow incident-monitor governance CLOSED; Performance UI USER_VERIFIED_PASS by operator attestation (not independent browser suite). FRED Chicago vintage fix existing service four-series CACHE_VALID manual canary, **8 Nov 12:20:46 WIB natural timer still PENDING**. W46 M9B BLS3+DoL1+ADP1 and 5 raw-source hashed archive PASS source-only; forecast consensus/calendar still PARTIAL, CPI proxy 0.3/0.5 conflict, NO M1/M9D source-complete weekly publish. M21 sole READY, M22 PAPER-only 60/20/Runner20 V2, M24 BE disconnected, LIVE OFF unchanged. No application changes or restart from this documentation work. Protected nonroot Git status has permission warnings, so exact worktree-clean claim requires existing authorized root verification.
+
+---
+
 ## 7 NOV 2026 16:43 WIB — POST-REBOOT M01–M40 OPERATIONAL ROUTING
 
 **Current source** Git main `b5cbfcf2a2300dbac22e1aadbc4a7b37ccb6f2d7`; SentinelX 2026-11-07T09:40–09:43Z; read `docs/ARCHITECTURE.md` newest section. This is docs-only, older 7-Nov post-Ubuntu receipt is superseded **only** for later reboot/current unit states. No additional trading/system services or authority approved.
