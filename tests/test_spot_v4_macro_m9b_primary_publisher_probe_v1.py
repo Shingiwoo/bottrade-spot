@@ -369,6 +369,8 @@ class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
             return_value=raw,
         ):
             snapshot=_fetch_official_bls_snapshot("2026-11-09/2026-11-15")
+        # Fixed historical fixture timestamp: packet test cutoff predates actual test run.
+        snapshot["captured_at"]="2026-11-07T15:01:01Z"
         events=_project_bls_official_subset_to_m9b(snapshot=snapshot)
         self.assertEqual(len(events),1)
         self.assertEqual(events[0]["event_name"],"Consumer Price Index")
