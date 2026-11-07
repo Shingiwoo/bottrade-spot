@@ -1268,6 +1268,10 @@ __all__ = [
 # survey-consensus source, nor a weekly-calendar schedule approval gate.
 def _free_forecast_metric(title: str) -> tuple[str, str] | None:
     name = re.sub(r"\s+", " ", title.lower().strip())
+    # Non-seasonally adjusted CPI levels/variants must not be fused into the
+    # seasonally-adjusted m/m headline metric.
+    if "n.s.a" in name or "non-seasonally" in name or re.search(r"\bnsa\b", name):
+        return None
     core = bool("core" in name or "ex food & energy" in name)
     mom = bool(re.search(r"\b(?:m/m|mom)\b", name))
     yoy = bool(re.search(r"\b(?:y/y|yoy)\b", name))
