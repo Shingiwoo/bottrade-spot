@@ -1,3 +1,21 @@
+## 7 NOV 2026 16:43 WIB — POST-REBOOT M01–M40 OPERATIONAL ROUTING
+
+**Current source** Git main `b5cbfcf2a2300dbac22e1aadbc4a7b37ccb6f2d7`; SentinelX 2026-11-07T09:40–09:43Z; read `docs/ARCHITECTURE.md` newest section. This is docs-only, older 7-Nov post-Ubuntu receipt is superseded **only** for later reboot/current unit states. No additional trading/system services or authority approved.
+
+| Existing owner | Current effective contract | Acceptance boundary |
+|---|---|---|
+| M03–M19/S8 | Binance governed public broker -> discovery -> M08 episodes -> M09 BTC+coin+RS -> one selected FAST/MEDIUM/SWING lane/QIN -> M19 risk veto | BS `ea9bc7cc` active timer, service `activating` sampled (not latest-cycle completion proof); corrected compact flag natural-output acceptance remains separate |
+| M20–M24 | M20 structural TP1 net>=1%, M21 sole READY, M22 fee-aware PAPER-only 60/20/Runner20, M23 one-message Telegram EDIT, M24 BE disconnected | PAPER `e82dba91` last success, separate timer; LIVE OFF, no source change |
+| M25–M27/FRED | Existing Macro/FRED/USDT.D observational sources, weekly M9D activation and Web M37 read-only macro | W45 AVAILABLE/incomplete, Macro roadmap PARTIAL; FRED prior HTTP400/WAIT_SOURCE **not resolved** by post-reboot service idle/success; last trigger before reboot, next scheduled 8 Nov ~06:24 CET. Diagnose original FRED owner and upstream response safely, without network retry or API secret exposure in docs |
+| M37 Web | `web-s3-ui-recovery-a8af9d16-20261101` validated-completed presentation, private Performance, read-only macro | Web HTTP200/`UPDATING` while BS writer; no display signal decision authority, `be_connected=false`; cumulative READY506 not current trades; 2 economic open, Primary4 1/4 |
+| M36 OS/runtime | Ubuntu 26.04.1 / kernel `7.0.0-43-generic` now loaded after boot 7 Nov 16:33:52 WIB; SentinelX 0.23.59, systemd no failed units, networkd-wait-online success | Earlier reboot-required/kern38 report historical; do not reboot healthy host for docs. After independent planned maintenance, validate BS→PAPER ordering without claiming new testing was performed |
+| M36 storage | Existing housekeeping timer, original checksum-protected S8 retention, root ext4 387G/185G used/203G available | Storage above 50% free; Web S4 resource monitoring timer active separately and new-timer hard-freeze reconciliation still open |
+| Cross-cutting | Git checkout detached clean at main baseline `b5cbfcf2...` before docs merge, all trading services use immutable release paths | After docs merge only guarded root git fast-forward; no broad reset/ACL/chmod/restart; no direct order or BE/LIVE path |
+
+**One-fix acceptance:** explicit owner and source validation, positive/negative focused tests, exact-SHA deploy with rollback, read-only production functional/safety proof, updated docs. Do not close FRED on `systemctl status` alone or open new autonomous scheduler. S8 compact native-output receipt, Macro completeness, Capital Rotation STALE, Web S4 timer governance, Web macro file-byte parity and authenticated Performance browser proof remain distinct follow-up items.
+
+---
+
 ## CURRENT — 2 November 2026 09:41 WIB: Macro W45 M9D/M37 follow-up
 
 **Source baseline:** GitHub main f034dbebd09a4d1fca9d63b99e35bdce286d33bd; only two commits after PR #1875 (PR #1876 M9D, PR #1877 M37). VPS inspected read-only 2026-11-02T02:40–02:41Z. This is a new point-in-time documentation snapshot, superseding dated Macro W44/older Nov2 03:19 state below, not changing existing trading owners.
