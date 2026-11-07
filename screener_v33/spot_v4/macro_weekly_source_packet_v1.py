@@ -1267,16 +1267,16 @@ __all__ = [
 # Source-only no-key provider forecast evidence. This is deliberately NOT a
 # survey-consensus source, nor a weekly-calendar schedule approval gate.
 def _free_forecast_metric(title: str) -> tuple[str, str] | None:
-    name = re.sub(r"\\s+", " ", title.lower().strip())
+    name = re.sub(r"\s+", " ", title.lower().strip())
     core = bool("core" in name or "ex food & energy" in name)
-    mom = bool(re.search(r"\\b(?:m/m|mom)\\b", name))
-    yoy = bool(re.search(r"\\b(?:y/y|yoy)\\b", name))
+    mom = bool(re.search(r"\b(?:m/m|mom)\b", name))
+    yoy = bool(re.search(r"\b(?:y/y|yoy)\b", name))
     if "initial jobless claims" in name:
         return "INITIAL_JOBLESS_CLAIMS", "THOUSANDS"
-    if "consumer price index" in name or re.search(r"\\bcpi\\b", name):
+    if "consumer price index" in name or re.search(r"\bcpi\b", name):
         if mom: return ("CORE_CPI_MOM" if core else "CPI_MOM"), "PERCENT"
         if yoy: return ("CORE_CPI_YOY" if core else "CPI_YOY"), "PERCENT"
-    if "producer price index" in name or re.search(r"\\bppi\\b", name):
+    if "producer price index" in name or re.search(r"\bppi\b", name):
         if mom: return ("CORE_PPI_MOM" if core else "PPI_MOM"), "PERCENT"
         if yoy: return ("CORE_PPI_YOY" if core else "PPI_YOY"), "PERCENT"
     return None
@@ -1321,8 +1321,8 @@ def _free_calendar_source_match(
     for row in calendar_events:
         label = str(row.get("event_name") or "").lower()
         matched = (
-            ("consumer price" in label or re.search(r"\\bcpi\\b", label)) if expected == "CPI" else
-            ("producer price" in label or re.search(r"\\bppi\\b", label)) if expected == "PPI" else
+            ("consumer price" in label or re.search(r"\bcpi\b", label)) if expected == "CPI" else
+            ("producer price" in label or re.search(r"\bppi\b", label)) if expected == "PPI" else
             "jobless claims" in label
         )
         if not matched or row.get("verification_status") != "VERIFIED":
@@ -1430,7 +1430,7 @@ def build_free_forecast_evidence(
             raw_period = str(ev.get("period") or "")
             # Period reconciliation is mandatory for monthly inflation; do
             # not silently compare distinct periods or missing period fields.
-            period = raw_period[:7] if re.fullmatch(r"20\\d{2}-\\d{2}(?:-\\d{2}.*)?", raw_period) else ""
+            period = raw_period[:7] if re.fullmatch(r"20\d{2}-\d{2}(?:-\d{2}.*)?", raw_period) else ""
             key = metric, _iso(release), period
             if key in seen_in_provider:
                 duplicate_ids.add(key)
