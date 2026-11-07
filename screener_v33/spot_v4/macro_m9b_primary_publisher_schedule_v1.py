@@ -17,6 +17,7 @@ from screener_v33.spot_v4.macro_m9b_bea_week_discovery_v1 import _week
 
 DOL_URL="https://oui.doleta.gov/unemploy/archive.asp"
 UM_URL="https://www.sca.isr.umich.edu/"
+BLS_ICS_URL="https://www.bls.gov/schedule/news_release/bls.ics"
 NY=ZoneInfo("America/New_York")
 WIB=ZoneInfo("Asia/Jakarta")
 MAX_HTML=260_000
@@ -43,7 +44,7 @@ class _StrictRedirect(HTTPRedirectHandler):
 def _fetch(url:str)->bytes:
     p=urlparse(url)
     host,path=p.hostname,p.path
-    if url not in (DOL_URL,UM_URL):
+    if url not in (DOL_URL,UM_URL,BLS_ICS_URL):
         raise PrimaryScheduleError("PRIMARY_SOURCE_NOT_ALLOWLISTED")
     try:
         with build_opener(_StrictRedirect(host,path)).open(
@@ -215,3 +216,88 @@ def audit_primary_week(*,week_id:str,fetcher=None)->dict:
             "UM_NEXT_RELEASE_OUTSIDE_TARGET_WEEK")):
         result["status"]="PRIMARY_PUBLISHER_DISCOVERY_SUBSET"
     return result
+
+
+def parse_bls_ics_week(raw:bytes,*,week_id:str)->dict:
+    """Official BLS calendar iCalendar subset (never consensus or M9B promotion).
+
+    Accept only agency-owned VEVENT DTSTART;TZID=US-Eastern exact releases.
+    Invalid event/timezone fails closed; dates are projected to WIB, not guessed.
+    """
+    start,end=_week(week_id)
+    if not isinstance(raw,bytes) or not 100<=len(raw)<=MAX_HTML:
+        raise PrimaryScheduleError("BLS_ICS_BODY_SIZE_INVALID")
+    try:
+        text=raw.decode("utf-8")
+    except UnicodeError as ex:
+        raise PrimaryScheduleError("BLS_ICS_UTF8_INVALID") from ex
+    if ("BEGIN:VCALENDAR" not in text or "END:VCALENDAR" not in text
+            or "Bureau of Labor Statistics" not in text
+            or "BEGIN:VEVENT" not in text):
+        raise PrimaryScheduleError("BLS_ICS_PUBLISHER_SCHEMA_INVALID")
+    # RFC5545 line folding is whitespace-prefixed. Preserve value bytes other
+    # than the mandated folding; no calendar semantics inferred from HTML.
+    lines=[]
+    for line in text.replace("\r\n","\n").split("\n"):
+        if line.startswith((" ","\t")) and lines:
+            lines[-1]+=line[1:]
+        else:
+            lines.append(line)
+    events=[];seen=set();active=False;row={}
+    for line in lines:
+        if line=="BEGIN:VEVENT":
+            if active:raise PrimaryScheduleError("BLS_ICS_NESTED_EVENT")
+            active=True;row={}
+        elif line=="END:VEVENT":
+            if not active:raise PrimaryScheduleError("BLS_ICS_END_WITHOUT_START")
+            active=False
+            fields=("UID","SUMMARY","DTSTART;TZID=US-Eastern")
+            if any(not row.get(k) for k in fields):
+                raise PrimaryScheduleError("BLS_ICS_REQUIRED_EVENT_FIELD_MISSING")
+            stamp=row["DTSTART;TZID=US-Eastern"]
+            try:
+                local=datetime.strptime(stamp,"%Y%m%dT%H%M%S").replace(tzinfo=NY)
+            except ValueError as ex:
+                raise PrimaryScheduleError("BLS_ICS_DATE_INVALID") from ex
+            if local.strftime("%Y%m%dT%H%M%S")!=stamp:
+                raise PrimaryScheduleError("BLS_ICS_DATE_AMBIGUOUS")
+            utc=local.astimezone(UTC)
+            if not start<=utc.astimezone(WIB).date()<=end:
+                continue
+            name=row["SUMMARY"].strip()
+            if not 2<=len(name)<=150 or any(ord(ch)<32 for ch in name):
+                raise PrimaryScheduleError("BLS_ICS_EVENT_NAME_INVALID")
+            identity=(row["UID"],stamp)
+            if identity in seen:raise PrimaryScheduleError("BLS_ICS_DUPLICATE_EVENT")
+            seen.add(identity)
+            event=_event(name,local.date(),local.hour,local.minute,
+                         BLS_ICS_URL,"OFFICIAL_BLS_ICS_EXACT_RELEASE",
+                         "PRIMARY_PUBLISHER_EXACT_ET_CLOCK",raw)
+            events.append(event)
+        elif active and ":" in line:
+            k,v=line.split(":",1)
+            if k in ("UID","SUMMARY","DTSTART;TZID=US-Eastern"):
+                if k in row:raise PrimaryScheduleError("BLS_ICS_DUPLICATE_FIELD")
+                row[k]=v
+    if active:raise PrimaryScheduleError("BLS_ICS_EVENT_NOT_CLOSED")
+    return {"status":"BLS_OFFICIAL_ICS_SUBSET","events":sorted(
+                events,key=lambda x:x["scheduled_at_utc"]),
+            "source_sha256":sha256(raw).hexdigest(),
+            "full_us_calendar_verified":False,**AUTH}
+
+
+def audit_bls_week(*,week_id:str,fetcher=None)->dict:
+    """No write/approval, fail closed if the official BLS feed is unavailable."""
+    try:
+        _week(week_id)
+        parsed=parse_bls_ics_week((fetcher or _fetch)(BLS_ICS_URL),week_id=week_id)
+        return {"schema":SCHEMA,"week_id":week_id,**parsed,
+                "m9b_weekly_calendar_promotion":False,
+                "consensus_verified":False,
+                "network_call_count":0 if fetcher else 1}
+    except (PrimaryScheduleError,OSError,ValueError,TypeError):
+        return {"schema":SCHEMA,"week_id":week_id,"status":"WAIT_BLS_SOURCE",
+                "events":[],"source_sha256":None,
+                "full_us_calendar_verified":False,
+                "m9b_weekly_calendar_promotion":False,"consensus_verified":False,
+                "network_call_count":0 if fetcher else 1,**AUTH}
