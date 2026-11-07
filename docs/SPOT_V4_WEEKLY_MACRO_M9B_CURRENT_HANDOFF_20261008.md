@@ -1,5 +1,32 @@
 ## 26-Oct-2026 temporal clarification — operator W44 PARTIAL baseline is now current (not full M9B approval)
 
+## 8 NOV 2026 ~00:18 WIB — M9B W46 first-party DoL+ADP NER Pulse calendar admission (bounded, opt-in, **NOT FULL WEEKLY MACRO**)
+
+**Root cause addressed this step:** The pre-baseline M9B opt-in preview had only the official BLS ICS 3-event subset, missing a **W46 recurring DoL Initial Claims release** and **ADP NER Pulse weekly update** because the old ADP calendar effort treated only monthly Employment Report dates. The official first-party [ADP media announcement dated 27 October](https://mediacenter.adp.com/2026-10-27-ADP-National-Employment-Report-Preliminary-Estimate-for-October-10%2C-2026) explicitly schedules **NER Pulse Tuesday 10 Nov 2026 08:15 ET / 20:15 WIB**. This is *not* the ADP monthly NER release (4 Nov/2 Dec). The official [DoL UI claims schedule](https://oui.doleta.gov/unemploy/claims_arch.asp) gives weekly Thursday 08:30 ET except holiday exceptions: **12 Nov 2026 08:30 ET / 20:30 WIB**. The official [ISM 2026 report schedule](https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/) places November Manufacturing and Services releases on **2 Nov and 4 Nov**, so there are **no regularly scheduled ISM PMI releases in W46 (Nov9–15)**. Note: ISM original URL currently redirects to a JS store shell from VPS; this negative weekly schedule check is **external official web evidence, not a VPS-attested raw ISM source hash**.
+
+**Existing-owner implementation (no new file/module/timer or paid API):**
+- The existing `scripts/spot_v4_macro_weekly_source_packet_v1.py --free-consensus-preview` now also collects the **first-party DoL recurring weekly rule** through the original existing `macro_m9b_primary_publisher_schedule_v1.parse_dol_week`, with HTTPS source hash/time. The DoL release **is rule-derived rather than individually dated**, so M9B calendar row remains `verification_status=PARTIAL`, with `OFFICIAL_RECURRING_RULE_ATTESTED` as precise provenance.
+- The existing CLI accepts **`--adp-official-press-url <URL>` only together with `--free-consensus-preview`**. This accepts only official `https://mediacenter.adp.com/20xx-..-ADP-National-Employment-Report-Preliminary-Estimate-...` prior-release permalinks, strict exact host/no query/no redirect, bounded 220KB/9sec first-party fetch. The parser requires the official next NER Pulse release date **and** explicit 08:15 ET Tuesday timing, validates release within target Monday–Sunday, and rejects URLs dated on/after the predicted release. Official ADP permalink punctuation `%2C` is normalized to an exact same-host comma path before GET. A missing/unavailable or stale ADP press link stays `WAIT_ADP_*`, no invented calendar event. This is a **source link supplied per next week**, not an autonomous ADP press discovery crawler; the existing ChatGPT weekly automation may look up the appropriate official release link before running the opt-in CLI, retaining its own source cutoff.
+- Both new DoL and ADP rows are only **M9B `PARTIAL` pre-baseline schedule candidates**; never claims the US seven-day inventory is `VERIFIED`, M9E `OPERATOR_APPROVED`, survey consensus, actual, M1 published, READY/PAPER or LIVE authority.
+- Existing `--free-evidence-archive` now optionally adds **original raw DoL HTML and ADP press HTML** to BiQuote/ShowMyTrades/BLS in the **same immutable, private, SHA256/content-addressed M9B research child**, preserving captured_at and cutoff, future-capture rejection and no canonical pointers. No new archive root or background writer. Original 3-source preview/archiving remains backward compatible; ADP absent is a visible WAIT row, not a hard crash.
+
+**W46 reproducible pre-baseline no-publish preview** (source links are official, not API keys):
+
+```bash
+cd /home/bottrade-spot-sync
+PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1 \
+ /home/coin_screener_v4_0_0_rc1_1/.venv/bin/python \
+ scripts/spot_v4_macro_weekly_source_packet_v1.py \
+ --week-id 2026-11-09/2026-11-15 --free-consensus-preview \
+ --adp-official-press-url 'https://mediacenter.adp.com/2026-10-27-ADP-National-Employment-Report-Preliminary-Estimate-for-October-10%2C-2026'
+# Only if authorized to keep immutable public bytes: append --free-evidence-archive
+```
+
+**Pre-merge proof:** real VPS read-only candidate W46: BLS `3` (CPI, Real Earnings, PPI), DoL `1` (Thursday Claims), ADP `1` (weekly NER Pulse) = **5 official schedule subset events**. BiQuote and ShowMyTrades forecasts still have CPI MoM **0.3% vs 0.5% conflict**, not resolved by official schedule clock; `weekly_calendar.status=PARTIAL`, `consensus_nowcast_inputs=PARTIAL`, overall preview M9B `WAIT_SOURCE` as other required inputs were intentionally omitted, M1 mutation/publish false. Dedicated private temp-root archive test: original **five** source bytes, five SHA256 matches, ~268658 bytes, mode directory 0700/file 0600; no production state changed by pre-merge canary. **39/39 stdlib tests PASS** (22 existing/new M9B source preview/safety and 17 original primary publisher suite), including spoofed domain/ports, missing ADP URL, invalid Tuesday/clock/dated release, DoL non-individually-listed, future archive rejection. `git diff --check` PASS.
+
+**Still genuinely OPEN:** `SOURCE_COMPLETE=false` is not corrected by an arbitrary boolean; a fully validated seven-day macro inventory requires other primary/secondary calendar coverage (BEA/Census/Fed/Treasury/NY Fed/Michigan, emergency/weekend global), original source completeness and source-specific freshness; survey market consensus must be survey-attested or `FORECAST_PROXY` and CPI conflict handled; authorized weekly M9B→M9C→M9D→M1 natural publish needs separate verification. W45 frozen immutable, no future leak. This code exists in the **Git control-plane checkout**, not independently proven to be imported by immutable Macro runtime service. Do not deploy a second timer or open G1B/LIVE.
+
+
 ## 7 NOV 2026 ~23:30 WIB — POST-MERGE W46 SOURCE ARCHIVE + EXISTING WEEKLY AUTOMATION RECEIPT (PARTIAL)
 
 - **Merge/deploy control-plane:** PR #1892 merged Git commit `f7727f5605c3cb8b4bd6ccab6d1ef3c52b68c8db`, guarded clean detached checkout `/home/bottrade-spot-sync` at same exact SHA. Existing Web source/release, M1/M7, M9E, Unified BS and PAPER source/services remained unchanged. Source-only M9B CLI is available via the **Git source checkout**; this does **not** assert that the immutable running Macro service imported the new source. No new timer/unit.

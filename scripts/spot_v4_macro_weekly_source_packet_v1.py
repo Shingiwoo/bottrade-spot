@@ -8,7 +8,8 @@ from base64 import b64encode, b64decode
 import os
 import stat
 import re
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode, urlparse, unquote
+from html.parser import HTMLParser
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
 import importlib.util
@@ -32,8 +33,9 @@ from screener_v33.spot_v4.macro_m9b_calendar_overlay_bridge_v1 import load_m9e_c
 from screener_v33.spot_v4.macro_m9b_btc_quality_v1 import assess_m9b_btc_sop_quality
 from screener_v33.spot_v4.macro_m9b_bea_week_discovery_v1 import audit_bea_week
 from screener_v33.spot_v4.macro_m9b_primary_publisher_schedule_v1 import (
-    BLS_ICS_URL, _fetch as _fetch_primary_official, parse_bls_ics_week,
-    PrimaryScheduleError,
+    BLS_ICS_URL, DOL_URL, _fetch as _fetch_primary_official,
+    parse_bls_ics_week, parse_dol_week, _text as _official_html_text,
+    _event as _official_release_event, PrimaryScheduleError,
 )
 from screener_v33.spot_v4.macro_m9b_census_fed_week_audit_v1 import audit_census_fed_week
 from screener_v33.spot_v4.macro_m9b_official_calendar_reconciliation_v1 import reconcile_official_week_discovery
@@ -205,10 +207,162 @@ def _project_bls_official_subset_to_m9b(
     return rows
 
 
+
+_ADP_OFFICIAL_HOST = "mediacenter.adp.com"
+_ADP_OFFICIAL_PATH = re.compile(
+    r"/20\d{2}-\d{2}-\d{2}-ADP-National-Employment-Report-Preliminary-Estimate-for-[A-Za-z0-9,%\-]+"
+)
+
+def _fetch_dol_official_week_snapshot(week_id: str) -> dict[str, Any]:
+    """Original DoL Thursday 08:30 ET rule, not individually listed release."""
+    try:
+        raw = _fetch_primary_official(DOL_URL)
+        captured = datetime.now(UTC).isoformat().replace("+00:00","Z")
+        parsed = parse_dol_week(raw, week_id=week_id)
+        return {
+            "status":parsed["status"],"source_url":DOL_URL,
+            "sha256":sha256(raw).hexdigest(),"captured_at":captured,
+            "raw_bytes_b64":b64encode(raw).decode("ascii"),
+            "events":parsed["events"],"individually_listed_week_event":False,
+        }
+    except (PrimaryScheduleError,HTTPError,URLError,TimeoutError,OSError,
+            ValueError,TypeError) as exc:
+        return {"status":"WAIT_DOL_SOURCE","error_type":type(exc).__name__}
+
+
+def _parse_adp_official_pulse_week(
+    *, raw:bytes,week_id:str,source_url:str,
+) -> dict[str, Any]:
+    """Only the next announced NER Pulse, not monthly ADP NER or forecast."""
+    if not isinstance(raw,bytes) or not 500<=len(raw)<=220_000:
+        raise ValueError("ADP_OFFICIAL_BODY_SIZE_INVALID")
+    text=_official_html_text(raw)
+    if ("ADP National Employment Report Preliminary Estimate" not in text
+            or "NER Pulse" not in text
+            or "publishes every Tuesday at 8:15 a.m. ET" not in text):
+        raise ValueError("ADP_PULSE_PUBLISHER_ATTESTATION_INVALID")
+    matched=re.search(
+        r"The next NER Pulse will be released (January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2}), (20\d{2})",
+        text,
+    )
+    if not matched:
+        raise ValueError("ADP_NEXT_PULSE_DATE_UNVERIFIED")
+    release=datetime.strptime(" ".join(matched.groups()),"%B %d %Y").date()
+    first,last=(datetime.fromisoformat(x).date() for x in week_id.split("/"))
+    if (last-first).days!=6 or first.weekday()!=0 or last.weekday()!=6:
+        raise ValueError("ADP_TARGET_WEEK_INVALID")
+    if release.weekday()!=1:
+        raise ValueError("ADP_NOT_TUESDAY")
+    # Source is a prior official ADP press statement: its dated permalink
+    # must predate the announced release date.
+    p=urlparse(source_url)
+    source_date=datetime.fromisoformat(p.path[1:11]).date()
+    if source_date>=release:
+        raise ValueError("ADP_PUBLISHER_SOURCE_NOT_PRERELEASE")
+    if not first<=release<=last:
+        return {"status":"ADP_NEXT_PULSE_OUTSIDE_TARGET_WEEK","events":[],
+                "source_sha256":sha256(raw).hexdigest()}
+    ev=_official_release_event(
+        "ADP National Employment Report NER Pulse (Weekly Preliminary)",
+        release,8,15,source_url,
+        "OFFICIAL_ADP_PRIOR_PRESS_ANNOUNCED_NEXT_PULSE",
+        "PRIMARY_PUBLISHER_NEXT_RELEASE_EXACT_ET_CLOCK",raw,
+    )
+    return {"status":"ADP_OFFICIAL_NEXT_PULSE_SUBSET",
+            "events":[ev],"source_sha256":sha256(raw).hexdigest()}
+
+
+def _fetch_adp_official_pulse_snapshot(week_id:str,source_url:str|None) -> dict[str, Any]:
+    """Explicit bounded official ADP press URL; no hidden/private API scraping."""
+    if not source_url:
+        return {"status":"WAIT_ADP_PRIOR_OFFICIAL_RELEASE_LINK"}
+    p=urlparse(source_url)
+    if (p.scheme!="https" or p.netloc!=_ADP_OFFICIAL_HOST
+            or not _ADP_OFFICIAL_PATH.fullmatch(p.path)
+            or p.query or p.fragment):
+        return {"status":"WAIT_ADP_UNTRUSTED_SOURCE_URL"}
+    # Canonical ADP permalinks decode %2C to a comma. Normalize only
+    # this exact publisher path; reject any path or host expansion.
+    canonical_path=unquote(p.path)
+    if not _ADP_OFFICIAL_PATH.fullmatch(canonical_path):
+        return {"status":"WAIT_ADP_UNTRUSTED_SOURCE_URL"}
+    canonical_url="https://"+_ADP_OFFICIAL_HOST+canonical_path
+    try:
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(canonical_url,headers={"Accept":"text/html",
+                                        "User-Agent":"Mozilla/5.0 (source-evidence/1.0)"}),
+            timeout=9,
+        ) as response:
+            if response.status!=200 or response.geturl()!=canonical_url:
+                raise ValueError("ADP_SOURCE_ORIGIN_INVALID")
+            raw=response.read(220_001)
+        captured=datetime.now(UTC).isoformat().replace("+00:00","Z")
+        parsed=_parse_adp_official_pulse_week(
+            raw=raw,week_id=week_id,source_url=canonical_url,
+        )
+        return {"status":parsed["status"],"source_url":canonical_url,
+                "sha256":sha256(raw).hexdigest(),"captured_at":captured,
+                "raw_bytes_b64":b64encode(raw).decode("ascii"),
+                "events":parsed["events"]}
+    except (HTTPError,URLError,TimeoutError,OSError,ValueError,TypeError,
+            PrimaryScheduleError) as exc:
+        return {"status":"WAIT_ADP_SOURCE","error_type":type(exc).__name__}
+
+
+def _project_additional_official_calendar_subset(
+    *, snapshot: Mapping[str,Any],provider:str,
+) -> list[dict[str,Any]]:
+    """Causal pre-baseline DoL/ADP schedule candidates: always M9B PARTIAL."""
+    allowed={
+        "DOL":("DOL_OFFICIAL_RECURRING_RULE_SUBSET",DOL_URL),
+        "ADP":("ADP_OFFICIAL_NEXT_PULSE_SUBSET",None),
+    }
+    if provider not in allowed:
+        raise ValueError("M9B_OFFICIAL_PROVIDER_NOT_ALLOWED")
+    status,exact_url=allowed[provider]
+    if snapshot.get("status")!=status:
+        return []
+    source_url=str(snapshot.get("source_url") or "")
+    if (exact_url and source_url!=exact_url) or (
+        provider=="ADP" and (
+            urlparse(source_url).hostname!=_ADP_OFFICIAL_HOST
+            or not _ADP_OFFICIAL_PATH.fullmatch(urlparse(source_url).path)
+        )
+    ):
+        raise ValueError("M9B_OFFICIAL_SOURCE_ORIGIN_INVALID")
+    digest=str(snapshot.get("sha256") or "")
+    if not re.fullmatch(r"[0-9a-f]{64}",digest):
+        raise ValueError("M9B_OFFICIAL_SNAPSHOT_SHA_INVALID")
+    asof=snapshot["captured_at"]
+    rows=[]
+    for e in snapshot["events"]:
+        if (e.get("source_url")!=source_url or
+                e.get("source_sha256")!=digest or
+                e.get("approval_status")!="PRIMARY_DISCOVERED_NOT_M9E_APPROVED"):
+            raise ValueError("M9B_OFFICIAL_ROW_UNTRUSTED")
+        label=e["event_name"]
+        released=e["scheduled_at_utc"]
+        uid=sha256((provider+"|"+label+"|"+released).encode()).hexdigest()[:16]
+        rows.append({
+            "event_id":provider+"-OFFICIAL-"+uid,
+            "event_name":label,"event_category":"LABOR","importance":"MEDIUM",
+            "source_schedule":source_url,"schedule_publisher":provider,
+            "scheduled_at_utc":released,"release_time_wib":e["release_time_wib"],
+            "verification_status":"PARTIAL",
+            "official_schedule_verification":"OFFICIAL_NEXT_RELEASE_ATTESTED"
+              if provider=="ADP" else "OFFICIAL_RECURRING_RULE_ATTESTED",
+            "weekly_inventory_verified":False,
+            "schedule_as_of":asof,"retrieved_at":asof,
+            "source_sha256":digest,"consensus":None,"actual":None,
+        })
+    return rows
+
+
 def _archive_free_forecast_snapshots(
     *, state_root: Path, week_id: str, source_cutoff: str,
     snapshots: Mapping[str, Mapping[str, Any]],
     bls_snapshot: Mapping[str, Any],
+    additional_official: Mapping[str, Mapping[str,Any]] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -263,6 +417,25 @@ def _archive_free_forecast_snapshots(
         }
     else:
         archived["BLS"]={"status":"WAIT_BLS_SOURCE"}
+    for name, snap in (additional_official or {}).items():
+        if name not in ("DOL","ADP"):
+            raise ValueError("M9B_ADDITIONAL_OFFICIAL_PROVIDER_INVALID")
+        if not str(snap.get("status") or "").startswith(
+            "DOL_OFFICIAL_" if name=="DOL" else "ADP_OFFICIAL_"
+        ):
+            archived[name]={"status":str(snap.get("status") or "WAIT_SOURCE")}
+            continue
+        blob=b64decode(str(snap["raw_bytes_b64"]),validate=True)
+        if sha256(blob).hexdigest()!=snap.get("sha256"):
+            raise ValueError("M9B_ADDITIONAL_OFFICIAL_SHA_INVALID")
+        at=datetime.fromisoformat(str(snap["captured_at"]).replace("Z","+00:00"))
+        if at.utcoffset() is None or at>cutoff:
+            raise ValueError("M9B_ADDITIONAL_OFFICIAL_FUTURE_CAPTURE")
+        archived[name]={
+            "source_url":snap["source_url"],"captured_at":snap["captured_at"],
+            "sha256":snap["sha256"],"raw_bytes_b64":snap["raw_bytes_b64"],
+            "calendar_inventory_complete":False,
+        }
     envelope={
         "schema":"SPOT_V4_M9B_FREE_PROVIDER_RAW_SNAPSHOT_V1",
         "week_id":week_id,"source_cutoff":source_cutoff,
@@ -329,6 +502,8 @@ def main() -> int:
     parser.add_argument("--institutional", type=Path)
     parser.add_argument("--pre-pricing", type=Path)
     parser.add_argument("--consensus-nowcast", type=Path)
+    parser.add_argument("--adp-official-press-url",
+        help="Official prior ADP NER Pulse press URL; source-only preview, never M1 approval")
     parser.add_argument("--free-evidence-archive", action="store_true",
         help="Opt-in immutable raw provider+BLS snapshot in isolated M9B automation archive")
     parser.add_argument("--free-consensus-preview", action="store_true",
@@ -347,6 +522,8 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
+    if args.adp_official_press_url and not args.free_consensus_preview:
+        parser.error("ADP_OFFICIAL_REQUIRES_FREE_CONSENSUS_PREVIEW")
     if args.free_evidence_archive and not args.free_consensus_preview:
         parser.error("FREE_EVIDENCE_ARCHIVE_REQUIRES_SOURCE_PREVIEW")
     if args.free_consensus_preview:
@@ -380,9 +557,15 @@ def main() -> int:
 
     free_snapshots = None
     bls_snapshot = None
+    dol_snapshot = None
+    adp_snapshot = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
+        dol_snapshot = _fetch_dol_official_week_snapshot(args.week_id)
+        adp_snapshot = _fetch_adp_official_pulse_snapshot(
+            args.week_id,args.adp_official_press_url,
+        )
     # Must be sampled AFTER both provider fetches; no backdating of snapshots.
     generated = args.generated_at or datetime.now(UTC).isoformat().replace("+00:00", "Z")
     fred_audit = None
@@ -503,6 +686,12 @@ def main() -> int:
             calendar_rows = _project_bls_official_subset_to_m9b(
                 snapshot=bls_snapshot or {},
             )
+            calendar_rows += _project_additional_official_calendar_subset(
+                snapshot=dol_snapshot or {},provider="DOL",
+            )
+            calendar_rows += _project_additional_official_calendar_subset(
+                snapshot=adp_snapshot or {},provider="ADP",
+            )
         free_evidence = build_free_forecast_evidence(
             week_id=args.week_id,
             cutoff_at=datetime.fromisoformat(generated.replace("Z","+00:00")),
@@ -539,6 +728,8 @@ def main() -> int:
             state_root=args.state_root,week_id=args.week_id,
             source_cutoff=packet["source_cutoff"],
             snapshots=free_snapshots or {},bls_snapshot=bls_snapshot or {},
+            additional_official={"DOL":dol_snapshot or {},
+                                 "ADP":adp_snapshot or {}},
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -546,6 +737,12 @@ def main() -> int:
             "week_id":args.week_id,
             "source_cutoff":packet["source_cutoff"],
             "provider_snapshots":free_evidence["providers"],
+            "dol_official_source_status":(dol_snapshot or {}).get("status"),
+            "dol_official_source_sha256":(dol_snapshot or {}).get("sha256"),
+            "dol_official_subset_count":len((dol_snapshot or {}).get("events",[])),
+            "adp_official_source_status":(adp_snapshot or {}).get("status"),
+            "adp_official_source_sha256":(adp_snapshot or {}).get("sha256"),
+            "adp_official_subset_count":len((adp_snapshot or {}).get("events",[])),
             "bls_official_source_status":(bls_snapshot or {}).get("status"),
             "bls_official_source_sha256":(bls_snapshot or {}).get("sha256"),
             "bls_official_schedule_subset_count":len((bls_snapshot or {}).get("events",[])),
