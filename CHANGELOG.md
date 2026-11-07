@@ -1,11 +1,10 @@
 ## 2026-11-07 16:43 WIB — Post-Ubuntu/SentinelX runtime architecture synchronization
 
-## 2026-11-07 — M37 S4 monitoring-timer governance reconciliation (docs-only)
+## 2026-11-07 ~20:00 WIB — M37 Web S4 incident exception, restored monitor
 
-- Owner 24-Oct hard freeze prohibits added timers/services even if read-only or later approved. PR #1855 added the separate S4 Web resource monitor timer on 1 Nov; source was byte-exact and sandboxed but still outside the frozen existing-timer inventory.
-- VPS guarded disable **only** `spot-v4-web-s4-resource-guard.timer`: before `active/enabled`, after `inactive/disabled`; unit/service/probe files preserved. Web PID 1168 and S8 transport PID 1174 unchanged; BS/PAPER/Macro/storage-housekeeping timers active. No application deployment, restart, READY/Telegram/BE/LIVE changes.
-- S4 journal resource WARN/CRITICAL and `nobody` systemd advisory remain an observation, not claimed solved. For exact receipts and no-re-enable guidance: `docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md`.
-
+- Owner clarified 24-Oct hard freeze must not block a minimal, non-duplicative response to real storage/memory incidents. The narrow exception is documented in `docs/canonical/CHANGE_CONTROL.md`, without authorizing speculative new modules/services/timers.
+- Earlier S4-only disable was reversed with `systemctl enable --now spot-v4-web-s4-resource-guard.timer`; timer is **active/enabled**, existing oneshot exit0 with JSON `WARN WEB_MEMORY_HIGH`; actual source and unit files byte-identical to Git. No new units/files created.
+- Separate storage-housekeeping timer stays **active**, latest run PASS; Web and S8 transport PIDs unchanged, BS/PAPER/Macro timers active. Disk about 48% used. WARNING on memory and systemd's `nobody` advisory remain open. No code/runtime restart, trading/READY/BE/LIVE changes. Full receipt: `docs/operations/WEB_S4_DISK_MEMORY_OOM_RESOURCE_AUDIT_20261101.md`.
 
 - Git `b5cbfcf2a2300dbac22e1aadbc4a7b37ccb6f2d7` had exactly one new documentation commit since Nov2 (#1878), describing agent update and pre-reboot service audit; no new BS/PAPER trading logic code.
 - Independently verified later VPS state: Ubuntu 26.04.1 LTS, kernel **7.0.0-43-generic** loaded after 2026-11-07 16:33:52 WIB reboot, `reboot-required` absent, systemd failed units0, networkd-wait-online success, SentinelX **0.23.59** ping/capabilities pass. Previous report's kernel38/reboot pending and wait-online failure superseded as current status.
