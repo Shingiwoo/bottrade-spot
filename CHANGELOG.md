@@ -1,3 +1,9 @@
+## 2026-11-07 — No-key macro calendar providers verified against W46 on VPS (research only)
+
+- Reviewed user-proposed BiQuote and live-probed four documented no-key APIs over read-only HTTPS: BiQuote W46 US high 11 events/7 nonnull forecasts; ShowMyTrades USD high/medium 32 events/5 forecasts; Helious HTTP200 but inconsistent 66→14→0 event counts under 1h-delay/free shared credit plan; XOOMAR official-derived schedule 3 events/forecast always null. None was connected to M9B or granted canonical source approval.
+- Critical pre-release CPI MoM Nov10 conflict: BiQuote **0.5%** vs ShowMyTrades **0.3%**. ShowMyTrades did supply Claims Nov12 **195K** that BiQuote lacked. Therefore fusion requires event/period/units mapping and **conflicting or unattributed forecast must never be relabeled verified consensus**. Official BLS schedule remains date authority, no post-cutoff backfill of W45.
+- Free-account candidate: Helious 100 credits/mo vs 50 shared keyless; BusinessQuant 30 calls/day with US official-derived schedule/history but not survey forecast. No credentials required yet for BiQuote/ShowMyTrades and no paid plan approved. Business-use/redistribution permissions of providers other than explicitly-permissive ShowMyTrades require review. Next work: guarded no-new-module existing M9B evidence ingest+cutoff provenance, not flip source_complete. Details: `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-11-07 ~21:35 WIB — M9B official BLS ICS coverage production-source acceptance
 
 - PR #1888 merged and guarded Git source sync to `c44cccc4c8a474be6ad43f4308b4b43f29fa3d34`. Existing native read-only M9B W46 discovery now has **6 candidates**, previous 3; official BLS ICS returned CPI and Real Earnings Nov10 20:30 WIB, PPI Nov13 20:30 WIB, with BLS SHA and status valid.
