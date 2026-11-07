@@ -8,7 +8,7 @@ from base64 import b64encode, b64decode
 import os
 import stat
 import re
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode, urlparse, unquote
 from html.parser import HTMLParser
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
@@ -281,20 +281,26 @@ def _fetch_adp_official_pulse_snapshot(week_id:str,source_url:str|None) -> dict[
             or not _ADP_OFFICIAL_PATH.fullmatch(p.path)
             or p.query or p.fragment or p.username or p.password or p.port):
         return {"status":"WAIT_ADP_UNTRUSTED_SOURCE_URL"}
+    # Canonical ADP permalinks decode %2C to a comma. Normalize only
+    # this exact publisher path; reject any path or host expansion.
+    canonical_path=unquote(p.path)
+    if not _ADP_OFFICIAL_PATH.fullmatch(canonical_path):
+        return {"status":"WAIT_ADP_UNTRUSTED_SOURCE_URL"}
+    canonical_url="https://"+_ADP_OFFICIAL_HOST+canonical_path
     try:
         with build_opener(_NoFreeCalendarRedirect()).open(
-            Request(source_url,headers={"Accept":"text/html",
+            Request(canonical_url,headers={"Accept":"text/html",
                                         "User-Agent":"Mozilla/5.0 (source-evidence/1.0)"}),
             timeout=9,
         ) as response:
-            if response.status!=200 or response.geturl()!=source_url:
+            if response.status!=200 or response.geturl()!=canonical_url:
                 raise ValueError("ADP_SOURCE_ORIGIN_INVALID")
             raw=response.read(220_001)
         captured=datetime.now(UTC).isoformat().replace("+00:00","Z")
         parsed=_parse_adp_official_pulse_week(
-            raw=raw,week_id=week_id,source_url=source_url,
+            raw=raw,week_id=week_id,source_url=canonical_url,
         )
-        return {"status":parsed["status"],"source_url":source_url,
+        return {"status":parsed["status"],"source_url":canonical_url,
                 "sha256":sha256(raw).hexdigest(),"captured_at":captured,
                 "raw_bytes_b64":b64encode(raw).decode("ascii"),
                 "events":parsed["events"]}
