@@ -3,6 +3,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from unittest.mock import patch
+from copy import deepcopy
+
+from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
+    build_free_forecast_evidence, build_weekly_source_packet,
+    validate_weekly_source_packet, MacroWeeklySourceValidationError,
+)
+from scripts.spot_v4_macro_weekly_source_packet_v1 import main as m9b_cli_main
 import unittest
 
 from scripts.spot_v4_macro_m9b_primary_publisher_probe_v1 import discover
@@ -123,6 +130,154 @@ class W43SourceCrosscheckSafetyTests(unittest.TestCase):
         self.assertEqual(out["status"], "WAIT_OFFICIAL_SOURCE_SUBSET")
         self.assertEqual(out["events"], [])
         self.assertFalse(out["m9b_weekly_calendar_promotion"])
+
+
+
+class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
+    """M9B source-only external proxy evidence, never consensus/READY owner."""
+
+    @staticmethod
+    def _snapshots():
+        bq = [
+            {"name":"CPI m/m","time":"2026-11-10T13:30:00Z",
+             "period":"2026-10-01T00:00:00Z","forecast":0.5,
+             "countryCode":"US","unit":"percent","source":"mql5"},
+            {"name":"Core CPI m/m","time":"2026-11-10T13:30:00Z",
+             "period":"2026-10-01T00:00:00Z","forecast":0.2,
+             "countryCode":"US"},
+            {"name":"Core CPI n.s.a. m/m","time":"2026-11-10T13:30:00Z",
+             "period":"2026-10-01T00:00:00Z","forecast":0.8,
+             "countryCode":"US"},
+            {"name":"PPI m/m","time":"2026-11-13T13:30:00Z",
+             "period":"2026-10-01T00:00:00Z","forecast":0.4,
+             "countryCode":"US"},
+            {"name":"Initial Jobless Claims","time":"2026-11-12T13:30:00Z",
+             "period":"2026-11-07T00:00:00Z","forecast":None,
+             "countryCode":"US"},
+        ]
+        smt = {"generated_at":"2026-11-07T14:59:00Z", "events":[
+            {"title":"Consumer Price Index MoM","time":"2026-11-10T13:30:00Z",
+             "period":"2026-10","forecast":"0.3%","currency":"USD"},
+            {"title":"Consumer Price Index ex Food & Energy MoM","time":"2026-11-10T13:30:00Z",
+             "period":"2026-10","forecast":"0.2%","currency":"USD"},
+            {"title":"Producer Price Index MoM","time":"2026-11-13T13:30:00Z",
+             "period":"2026-10","forecast":"0.4%","currency":"USD"},
+            {"title":"Initial Jobless Claims","time":"2026-11-12T13:30:00Z",
+             "period":"2026-11","forecast":"195K","currency":"USD"},
+            {"title":"CPI m/m","time":"2026-11-10T13:30:00Z",
+             "period":"2026-10","forecast":"12%","currency":"EUR"},
+        ]}
+        return {
+            "BIQUOTE":{"source_url":"https://biquote.io/api/calendar",
+                       "sha256":"a"*64,"captured_at":"2026-11-07T15:00:01Z",
+                       "payload":bq},
+            "SHOWMYTRADES":{"source_url":"https://showmytrades.com/api/public/calendar/v1",
+                            "sha256":"b"*64,"captured_at":"2026-11-07T15:00:02Z",
+                            "payload":smt},
+        }
+
+    def _preview(self, snapshots=None, calendar=None):
+        return build_free_forecast_evidence(
+            week_id="2026-11-09/2026-11-15",
+            cutoff_at=datetime(2026,11,7,15,1,tzinfo=UTC),
+            provider_snapshots=snapshots if snapshots is not None else self._snapshots(),
+            official_calendar_events=calendar or [],
+        )
+
+    def test_cpi_conflict_and_claims_fallback_without_consensus_upgrade(self):
+        preview=self._preview()
+        self.assertEqual(preview["status"],"PARTIAL")
+        self.assertFalse(preview["consensus_verified"])
+        self.assertFalse(preview["m9b_calendar_promotion"])
+        self.assertEqual(len(preview["conflicts"]),1)
+        self.assertEqual(preview["conflicts"][0]["metric"],"CPI_MOM")
+        self.assertEqual(preview["conflicts"][0]["values"],["0.3","0.5"])
+        items={x["metric"]:x for x in preview["items"]}
+        self.assertEqual(items["CPI_MOM"]["status"],"FORECAST_CONFLICT")
+        self.assertEqual(items["CPI_MOM"]["survey_consensus"],None)
+        self.assertEqual(items["CORE_CPI_MOM"]["status"],"FORECAST_PROXY_SINGLE_OR_SHARED_UPSTREAM")
+        self.assertEqual(items["INITIAL_JOBLESS_CLAIMS"]["observations"][-1]["normalized_forecast"],"195")
+        self.assertEqual(items["PPI_MOM"]["observations"][-1]["normalized_forecast"],"0.4")
+        self.assertTrue(all(x["official_schedule_status"]=="OFFICIAL_SCHEDULE_UNVERIFIED" for x in preview["items"]))
+        self.assertEqual(preview["decision_authority"],"NONE")
+
+    def test_official_bls_exact_schedule_match_does_not_verify_forecast(self):
+        cal=[{"event_name":"Consumer Price Index","verification_status":"VERIFIED",
+              "source_schedule":"https://www.bls.gov/schedule/news_release/bls.ics",
+              "scheduled_at_utc":"2026-11-10T13:30:00Z"}]
+        p=self._preview(calendar=cal)
+        row=next(x for x in p["items"] if x["metric"]=="CPI_MOM")
+        self.assertEqual(row["official_schedule_status"],"OFFICIAL_SCHEDULE_MATCHED")
+        self.assertEqual(row["status"],"FORECAST_CONFLICT")
+        self.assertIsNone(row["forecast_for_canonical_baseline"])
+
+    def test_official_spoofed_host_or_mismatched_clock_never_matches(self):
+        fake=[{"event_name":"Consumer Price Index","verification_status":"VERIFIED",
+               "source_schedule":"https://bls.gov.evil.example/calendar",
+               "scheduled_at_utc":"2026-11-10T13:30:00Z"}]
+        wrong=[{**fake[0],"source_schedule":"https://www.bls.gov/schedule/news_release/bls.ics",
+               "scheduled_at_utc":"2026-11-10T14:30:00Z"}]
+        self.assertEqual(self._preview(calendar=fake)["items"][1]["official_schedule_status"],
+                         "OFFICIAL_SCHEDULE_UNVERIFIED")
+        c=next(x for x in self._preview(calendar=wrong)["items"] if x["metric"]=="CPI_MOM")
+        self.assertEqual(c["official_schedule_status"],"OFFICIAL_SCHEDULE_MISMATCH")
+
+    def test_backdated_source_or_provider_timestamp_fails_closed(self):
+        a=self._snapshots()
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"FUTURE_OR_MISSING_CAPTURE"):
+            x=deepcopy(a)
+            x["BIQUOTE"]["captured_at"]="2026-11-07T16:00:00Z"
+            self._preview(x)
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"FUTURE_PROVIDER_TIMESTAMP"):
+            x=deepcopy(a)
+            x["SHOWMYTRADES"]["payload"]["generated_at"]="2026-11-08T00:00:00Z"
+            self._preview(x)
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"ORIGIN_INVALID"):
+            x=deepcopy(a)
+            x["BIQUOTE"]["source_url"]="https://biquote.io.attacker.test/api/calendar"
+            self._preview(x)
+
+    def test_provider_missing_or_duplicates_cannot_fake_complete(self):
+        a=self._snapshots()
+        a["BIQUOTE"]={"status":"WAIT_SOURCE","error_type":"HTTPError"}
+        p=self._preview(a)
+        self.assertEqual(p["status"],"PARTIAL")
+        self.assertEqual(p["providers"][0]["status"],"WAIT_SOURCE")
+        self.assertEqual(p["conflicts"],[])
+        p=self._preview({"BIQUOTE":{"status":"WAIT_SOURCE"},
+                         "SHOWMYTRADES":{"status":"WAIT_SOURCE"}})
+        self.assertEqual(p["status"],"REQUIRES_EXTERNAL_VERIFICATION")
+        a=self._snapshots()
+        a["BIQUOTE"]["payload"].append(deepcopy(a["BIQUOTE"]["payload"][0]))
+        row=next(x for x in self._preview(a)["items"] if x["metric"]=="CPI_MOM")
+        self.assertEqual(row["status"],"DUPLICATE_PROVIDER_EVENT")
+        self.assertTrue(any(v.get("duplicate_provider_event") for v in row["observations"]))
+
+    def test_actual_existing_m9b_packet_never_promotes_external_proxy(self):
+        preview=self._preview()
+        packet=build_weekly_source_packet(
+            week_id="2026-11-09/2026-11-15",
+            generated_at="2026-11-07T15:01:00Z",
+            consensus_nowcast_inputs=preview,
+            weekend_events=[],
+        )
+        self.assertEqual(packet["completeness"]["section_status"]["consensus_nowcast_inputs"],"PARTIAL")
+        self.assertNotEqual(packet["completeness"]["gate_status"],"READY_FOR_REASONING")
+        self.assertEqual(packet["consensus_nowcast_inputs"]["conflicts"][0]["metric"],"CPI_MOM")
+        self.assertTrue(validate_weekly_source_packet(packet,require_content_hash=True))
+        self.assertEqual(packet["decision_authority"],"NONE")
+
+    def test_preview_publish_and_backdate_blocked_before_http(self):
+        for extra in (["--publish"],["--output","/tmp/forbidden.json"],
+                      ["--generated-at","2026-11-01T00:00:00Z"]):
+            args=["spot_v4_macro_weekly_source_packet_v1.py",
+                  "--week-id","2026-11-09/2026-11-15","--free-consensus-preview",*extra]
+            with patch("sys.argv",args), patch(
+                 "scripts.spot_v4_macro_weekly_source_packet_v1._fetch_free_calendar_snapshots"
+            ) as fetch:
+                with self.assertRaises(SystemExit):
+                    m9b_cli_main()
+                fetch.assert_not_called()
 
 
 if __name__ == "__main__":
