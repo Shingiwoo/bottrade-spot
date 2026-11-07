@@ -18,7 +18,11 @@ import re
 
 SCHEMA = "SPOT_V4_MACRO_FRED_DAILY_HISTORY_V1"
 ENDPOINT = "https://api.stlouisfed.org/fred/series/observations"
-NY = ZoneInfo("America/New_York")
+# FRED is headquartered in St. Louis (America/Chicago). Around the winter
+# 05:15 UTC timer fire, New York is already on the next calendar day while
+# St. Louis is not; an NY-dated ALFRED vintage is then rejected (HTTP 400).
+# Use the conservative source-local date consistently for request and parsing.
+FRED_VINTAGE_TZ = ZoneInfo("America/Chicago")
 SERIES = {
     "DGS2": {"label":"US_2Y_TREASURY_CONSTANT_MATURITY", "unit":"PERCENT_APY",
              "max_calendar_age_days":7,"lower":-5,"upper":30},
@@ -82,7 +86,7 @@ def normalize_fred_observations(
     if series_id not in SERIES:
         raise FredDailySourceError("SERIES_NOT_ALLOWLISTED")
     spec=SERIES[series_id]
-    vintage=point.astimezone(NY).date()
+    vintage=point.astimezone(FRED_VINTAGE_TZ).date()
     if not isinstance(response,Mapping) or not isinstance(response.get("observations"),list):
         raise FredDailySourceError("FRED_OBSERVATIONS_SCHEMA_INVALID")
     if (response.get("realtime_start") not in (None,vintage.isoformat())
@@ -234,7 +238,7 @@ def fetch_fred_public_daily(
             **AUTHORITY,
         }
     requester=request_fn or _https_fred_json
-    vintage=point.astimezone(NY).date()
+    vintage=point.astimezone(FRED_VINTAGE_TZ).date()
     responses={}
     retrieved={}
     missing=[]
