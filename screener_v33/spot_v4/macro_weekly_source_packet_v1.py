@@ -1373,8 +1373,9 @@ def build_free_forecast_evidence(
     sources: list[dict[str, Any]] = []
     for provider, hostname in expected.items():
         raw = provider_snapshots.get(provider)
-        if not isinstance(raw, Mapping):
-            sources.append({"provider": provider, "status": "WAIT_SOURCE"})
+        if not isinstance(raw, Mapping) or raw.get("status") == "WAIT_SOURCE":
+            sources.append({"provider": provider, "status": "WAIT_SOURCE",
+                            "error_type": raw.get("error_type") if isinstance(raw, Mapping) else None})
             continue
         url = str(raw.get("source_url") or "")
         parsed = urlparse(url)
@@ -1478,7 +1479,9 @@ def build_free_forecast_evidence(
         })
     return {
         "schema":"SPOT_V4_M9B_FREE_CALENDAR_FORECAST_PREVIEW_V1",
-        "status":"PARTIAL",
+        "status":"PARTIAL" if any(
+            src.get("status") == "SOURCE_SNAPSHOT_CAPTURED" for src in sources
+        ) else "REQUIRES_EXTERNAL_VERIFICATION",
         "week_id":week_id,"source_cutoff":_iso(cutoff),
         "source_class":"EXTERNAL_FORECAST_PROXY_NOT_VERIFIED_SURVEY_CONSENSUS",
         "providers":sources,"items":items,"conflicts":conflicts,
