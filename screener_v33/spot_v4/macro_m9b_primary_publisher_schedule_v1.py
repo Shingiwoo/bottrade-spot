@@ -48,8 +48,11 @@ def _fetch(url:str)->bytes:
         raise PrimaryScheduleError("PRIMARY_SOURCE_NOT_ALLOWLISTED")
     try:
         with build_opener(_StrictRedirect(host,path)).open(
-            Request(url,headers={"User-Agent":"WEB-ANALISA/1.0",
-                                 "Accept":"text/html"}),timeout=9
+            Request(url,headers={
+                "User-Agent": ("Mozilla/5.0 (compatible; public-research-bot)"
+                               if url==BLS_ICS_URL else "WEB-ANALISA/1.0"),
+                "Accept":"text/calendar" if url==BLS_ICS_URL else "text/html",
+            }),timeout=9
         ) as resp:
             final=urlparse(resp.geturl())
             if resp.status!=200 or (final.scheme,final.hostname,final.path)!=(
