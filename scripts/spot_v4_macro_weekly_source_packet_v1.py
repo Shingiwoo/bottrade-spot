@@ -1731,6 +1731,213 @@ def _fetch_free_calendar_snapshots(week_id: str) -> dict[str, dict[str, Any]]:
     return out
 
 
+# Original NY Fed economic indicator schedule; only events published by
+# the New York Fed itself are projected into the existing M9B source preview.
+# Other issuers' links are not authoritative primary-source attestations here.
+_NYFED_CAL_BASE = "https://www.newyorkfed.org/research/calendars/"
+_NYFED_OWN_LINKS = {
+    "Survey of Consumer Expectations":
+        "https://www.newyorkfed.org/microeconomics/calendar.html",
+    "Consumer Credit Panel":
+        "https://www.newyorkfed.org/microeconomics/calendar.html",
+    "New York Fed Staff Nowcast":
+        "https://www.newyorkfed.org/research/policy/nowcast#/nowcast",
+}
+_NYFED_CAL_CELL = re.compile(
+    r'<td\\b[^>]*\\bclass="somatdR[^"]*"[^>]*>\\s*<div>\\s*'
+    r'(?P<day>\\d{1,2})(?:\\s*<br\\s*/?>)*\\s*'
+    r'(?:<span class="ts-accordion-content">(?P<body>.*?)</span>)?'
+    r'\\s*</div>\\s*</td>', re.IGNORECASE | re.DOTALL,
+)
+_NYFED_OWN_LABELS = "|".join(re.escape(name) for name in _NYFED_OWN_LINKS)
+_NYFED_TARGET_LABEL = re.compile(
+    r">\\s*(" + _NYFED_OWN_LABELS + r")\\s*</a>", re.IGNORECASE,
+)
+_NYFED_TARGET_RELEASE = re.compile(
+    r'<a\\b[^>]*\\bhref="(?P<href>[^"]+)"[^>]*>\\s*'
+    r'(?P<name>' + _NYFED_OWN_LABELS + r')\\s*</a>\\s*'
+    r'<br\\s*/?>\\s*\\((?P<clock>\\d{1,2}:\\d{2})\\)',
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _nyfed_calendar_week(week_id: str) -> tuple[date, date, str]:
+    try:
+        pieces = week_id.split("/")
+        first, last = (date.fromisoformat(x) for x in pieces)
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("M9B_NYFED_WEEK_INVALID") from exc
+    if (len(pieces) != 2 or first.weekday() != 0
+            or last.weekday() != 6 or (last-first).days != 6):
+        raise ValueError("M9B_NYFED_WEEK_INVALID")
+    # A month-crossing week needs two original month pages and exact parity.
+    # Until supported, fail closed instead of claiming the other month empty.
+    if first.year != last.year or first.month != last.month:
+        raise ValueError("M9B_NYFED_CROSS_MONTH_NOT_AUDITED")
+    if not 2020 <= first.year <= 2099:
+        raise ValueError("M9B_NYFED_YEAR_UNSUPPORTED")
+    return (first, last, _NYFED_CAL_BASE +
+            "i-" + first.strftime("%b").lower() +
+            f"{first.year % 100:02d}.html")
+
+
+def _parse_nyfed_own_week(raw: bytes, *, week_id: str) -> dict[str, Any]:
+    """Strict original calendar date/clock for NYFed-owned releases only."""
+    first, last, source = _nyfed_calendar_week(week_id)
+    if not isinstance(raw, bytes) or not 30_000 <= len(raw) <= 200_000:
+        raise ValueError("M9B_NYFED_ORIGINAL_BYTES_INVALID")
+    page = raw.decode("utf-8", errors="strict")
+    if ("Economic Indicators Calendar" not in page
+            or first.strftime("%B") + " " + str(first.year) not in page):
+        raise ValueError("M9B_NYFED_CALENDAR_MONTH_IDENTITY_INVALID")
+    days = list(_NYFED_CAL_CELL.finditer(page))
+    # Actual source has one dated cell for each weekday, not each weekend.
+    if not 15 <= len(days) <= 25:
+        raise ValueError("M9B_NYFED_CALENDAR_GRID_INVALID")
+    eastern = __import__("zoneinfo").ZoneInfo("America/New_York")
+    wib = __import__("zoneinfo").ZoneInfo("Asia/Jakarta")
+    seen_days: set[int] = set()
+    found: list[dict[str, Any]] = []
+    source_labels = 0
+    parsed_labels = 0
+    for cell in days:
+        day = int(cell.group("day"))
+        try:
+            on = date(first.year, first.month, day)
+        except ValueError as exc:
+            raise ValueError("M9B_NYFED_CALENDAR_DAY_INVALID") from exc
+        if day in seen_days:
+            raise ValueError("M9B_NYFED_DUPLICATE_DAY")
+        seen_days.add(day)
+        section = cell.group("body") or ""
+        source_labels += len(_NYFED_TARGET_LABEL.findall(section))
+        for found_row in _NYFED_TARGET_RELEASE.finditer(section):
+            parsed_labels += 1
+            name = found_row.group("name")
+            href = found_row.group("href")
+            if _NYFED_OWN_LINKS.get(name) != href:
+                raise ValueError("M9B_NYFED_OWN_SERIES_SOURCE_INVALID")
+            try:
+                hour, minute = [int(x) for x in found_row.group("clock").split(":")]
+                if not 7 <= hour <= 17 or not 0 <= minute <= 59:
+                    raise ValueError("M9B_NYFED_OWN_RELEASE_CLOCK_AMBIGUOUS")
+                local = datetime(on.year, on.month, on.day,
+                                 hour, minute, tzinfo=eastern)
+                if local.astimezone(UTC).astimezone(eastern) != local:
+                    raise ValueError("M9B_NYFED_RELEASE_CLOCK_DST_INVALID")
+            except (ValueError, TypeError) as exc:
+                raise ValueError("M9B_NYFED_RELEASE_CLOCK_INVALID") from exc
+            if first <= on <= last:
+                released = local.astimezone(UTC).isoformat()
+                ident = sha256((name + "|" + released).encode()).hexdigest()[:16]
+                found.append({
+                    "discovery_id": "NYFED-" + ident,
+                    "event_name": name,
+                    "event_category": "NYFED_OWN_RELEASE",
+                    "scheduled_at_utc": released,
+                    "release_time_wib": local.astimezone(wib).isoformat(),
+                    "is_weekend_wib": local.astimezone(wib).weekday() >= 5,
+                    "source_schedule": source,
+                    "source_record_url": href,
+                    "time_precision": "NYFED_CALENDAR_EXACT_ET_CLOCK",
+                    "approval_status": "DISCOVERED_NOT_M9E_APPROVED",
+                    "importance": "UNASSESSED",
+                    "consensus": None, "actual": None,
+                })
+    if source_labels != parsed_labels:
+        raise ValueError("M9B_NYFED_OWN_LABEL_TIME_PARITY_INVALID")
+    if len({event["discovery_id"] for event in found}) != len(found):
+        raise ValueError("M9B_NYFED_DUPLICATE_EVENT")
+    found.sort(key=lambda event: (event["scheduled_at_utc"], event["discovery_id"]))
+    return {
+        "status": "NYFED_OWN_RELEASE_CALENDAR_SUBSET",
+        "week_id": week_id,
+        "source_url": source,
+        "month_original_weekday_cells": len(days),
+        "month_nyfed_own_label_count": source_labels,
+        "events": found,
+        "source_scope": "NYFED_SURVEY_CONSUMER_CREDIT_NOWCAST_ONLY",
+        "full_us_calendar_verified": False,
+        "weekend_global_inventory_verified": False,
+        "m9e_approved": False,
+        "decision_authority": "NONE",
+    }
+
+
+def _fetch_nyfed_own_snapshot(week_id: str) -> dict[str, Any]:
+    """Bounded no-redirect exact HTTPS; no effect beyond M9B research preview."""
+    try:
+        _, _, source = _nyfed_calendar_week(week_id)
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(source, headers={
+                "Accept": "text/html",
+                "User-Agent": "Bottrade-Spot-M9B/1.0 (official-calendar-only)",
+            }), timeout=9,
+        ) as response:
+            if (response.status != 200 or response.geturl() != source
+                    or "text/html" not in response.headers.get("Content-Type", "")):
+                raise ValueError("M9B_NYFED_SOURCE_ORIGIN_INVALID")
+            original = response.read(200_001)
+        parsed = _parse_nyfed_own_week(original, week_id=week_id)
+        captured = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        return {
+            **parsed, "sha256": sha256(original).hexdigest(),
+            "captured_at": captured,
+            "raw_bytes_b64": b64encode(original).decode("ascii"),
+        }
+    except (ValueError, TypeError, UnicodeError, HTTPError, URLError,
+            TimeoutError, OSError) as exc:
+        return {"status": "WAIT_NYFED_OWN_ORIGINAL_SOURCE",
+                "error_type": type(exc).__name__,
+                "full_us_calendar_verified": False,
+                "weekend_global_inventory_verified": False}
+
+
+def _project_nyfed_own_subset_to_m9b(
+    *, snapshot: Mapping[str, Any], week_id: str,
+) -> list[dict[str, Any]]:
+    if snapshot.get("status") != "NYFED_OWN_RELEASE_CALENDAR_SUBSET":
+        return []
+    _, _, source = _nyfed_calendar_week(week_id)
+    digest = str(snapshot.get("sha256") or "")
+    if (snapshot.get("source_url") != source
+            or snapshot.get("week_id") != week_id
+            or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+        raise ValueError("M9B_NYFED_SUBSET_PROVENANCE_INVALID")
+    captured = datetime.fromisoformat(
+        str(snapshot.get("captured_at") or "").replace("Z", "+00:00")
+    )
+    if captured.utcoffset() is None:
+        raise ValueError("M9B_NYFED_SUBSET_CAPTURE_INVALID")
+    rows = []
+    for event in snapshot["events"]:
+        if (event.get("source_schedule") != source
+                or event.get("approval_status") != "DISCOVERED_NOT_M9E_APPROVED"
+                or event.get("actual") is not None
+                or event.get("consensus") is not None
+                or event.get("source_record_url") !=
+                _NYFED_OWN_LINKS.get(event.get("event_name"))):
+            raise ValueError("M9B_NYFED_SUBSET_EVENT_UNTRUSTED")
+        name, released = event["event_name"], event["scheduled_at_utc"]
+        uid = sha256(("NYFED|" + name + "|" + released).encode()).hexdigest()[:16]
+        rows.append({
+            "event_id": "NYFED-OFFICIAL-" + uid,
+            "event_name": name, "event_category": "SURVEY_AND_NOWCAST",
+            "importance": "UNASSESSED",
+            "source_schedule": source, "schedule_publisher": "NYFED",
+            "scheduled_at_utc": released, "release_time_wib": event["release_time_wib"],
+            "verification_status": "PARTIAL",
+            "official_schedule_verification": "OFFICIAL_NYFED_OWN_CALENDAR_SUBSET",
+            "weekly_inventory_verified": False,
+            "schedule_as_of": snapshot["captured_at"],
+            "retrieved_at": snapshot["captured_at"],
+            "source_sha256": digest, "consensus": None, "actual": None,
+        })
+    if len({row["event_id"] for row in rows}) != len(rows):
+        raise ValueError("M9B_NYFED_SUBSET_DUPLICATE_EVENT")
+    return rows
+
+
 def _fetch_census_official_week_snapshot(week_id: str) -> dict[str, Any]:
     """Reuse the existing Census original annual schedule; source-only M9B preview."""
     try:
@@ -2036,6 +2243,7 @@ def _archive_free_forecast_snapshots(
     p05_global_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
     p05_treasurydirect_snapshot: Mapping[str, Any] | None = None,
     census_snapshot: Mapping[str, Any] | None = None,
+    nyfed_snapshot: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -2135,6 +2343,45 @@ def _archive_free_forecast_snapshots(
         else:
             archived["TD_ECONOMICS_BLOOMBERG"] = {
                 "status":consensus_reference.get("status","WAIT_SOURCE"),
+            }
+    # Original NY Fed monthly calendar: own survey/nowcast events only.
+    # Re-parse original raw bytes; an online calendar is not a weekly census.
+    if nyfed_snapshot is not None:
+        if nyfed_snapshot.get("status") != "NYFED_OWN_RELEASE_CALENDAR_SUBSET":
+            archived["NYFED_OWN_CALENDAR"] = {
+                "status": nyfed_snapshot.get("status", "WAIT_NYFED_OWN_ORIGINAL_SOURCE"),
+                "full_us_calendar_verified": False,
+                "weekend_global_inventory_verified": False,
+            }
+        else:
+            _, _, url = _nyfed_calendar_week(week_id)
+            if (nyfed_snapshot.get("week_id") != week_id
+                    or nyfed_snapshot.get("source_url") != url):
+                raise ValueError("M9B_NYFED_ARCHIVE_ORIGIN_OR_WEEK_INVALID")
+            raw = b64decode(
+                str(nyfed_snapshot.get("raw_bytes_b64") or ""), validate=True
+            )
+            digest = sha256(raw).hexdigest()
+            if digest != nyfed_snapshot.get("sha256"):
+                raise ValueError("M9B_NYFED_ARCHIVE_SHA_INVALID")
+            captured = datetime.fromisoformat(
+                str(nyfed_snapshot.get("captured_at")).replace("Z", "+00:00")
+            )
+            if captured.utcoffset() is None or captured > cutoff:
+                raise ValueError("M9B_NYFED_ARCHIVE_FUTURE_CAPTURE")
+            validated = _parse_nyfed_own_week(raw, week_id=week_id)
+            if (validated["status"] != nyfed_snapshot.get("status")
+                    or validated["events"] != nyfed_snapshot.get("events")
+                    or validated["month_nyfed_own_label_count"] !=
+                    nyfed_snapshot.get("month_nyfed_own_label_count")):
+                raise ValueError("M9B_NYFED_ARCHIVE_EVENT_PARITY_INVALID")
+            archived["NYFED_OWN_CALENDAR"] = {
+                "source_url": url, "captured_at": nyfed_snapshot["captured_at"],
+                "sha256": digest, "raw_bytes_b64": nyfed_snapshot["raw_bytes_b64"],
+                "source_class": "ORIGINAL_NYFED_OWN_SURVEY_NOWCAST_SUBSET",
+                "full_us_calendar_verified": False,
+                "weekend_global_inventory_verified": False,
+                "m9e_approved": False,
             }
     # Existing Census annual calendar parser, original-byte parity and PIT cutoff.
     # This is source-only M9B evidence and never verifies the whole US calendar.
@@ -2510,6 +2757,7 @@ def main() -> int:
     free_snapshots = None
     bls_snapshot = None
     census_snapshot = None
+    nyfed_snapshot = None
     dol_snapshot = None
     adp_snapshot = None
     td_consensus_snapshot = None
@@ -2522,6 +2770,7 @@ def main() -> int:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
         census_snapshot = _fetch_census_official_week_snapshot(args.week_id)
+        nyfed_snapshot = _fetch_nyfed_own_snapshot(args.week_id)
         fed_board_snapshot = _fetch_fed_board_month_speeches(args.week_id)
         p05_treasury_snapshot = _fetch_p05_official_week_source(
             args.week_id, provider="TREASURY_REFUNDING",
@@ -2674,6 +2923,9 @@ def main() -> int:
             calendar_rows += _project_census_official_subset_to_m9b(
                 snapshot=census_snapshot or {}, week_id=args.week_id,
             )
+            calendar_rows += _project_nyfed_own_subset_to_m9b(
+                snapshot=nyfed_snapshot or {}, week_id=args.week_id,
+            )
             calendar_rows += _project_additional_official_calendar_subset(
                 snapshot=dol_snapshot or {},provider="DOL",
             )
@@ -2746,6 +2998,7 @@ def main() -> int:
             p05_global_snapshots=p05_global_snapshots,
             p05_treasurydirect_snapshot=p05_treasurydirect_snapshot,
             census_snapshot=census_snapshot,
+            nyfed_snapshot=nyfed_snapshot,
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -2767,6 +3020,15 @@ def main() -> int:
             "census_official_source_capture":(census_snapshot or {}).get("captured_at"),
             "census_official_subset_count":len((census_snapshot or {}).get("events",[])),
             "census_official_events":(census_snapshot or {}).get("events",[]),
+            "nyfed_own_source_status":(nyfed_snapshot or {}).get("status"),
+            "nyfed_own_source_sha256":(nyfed_snapshot or {}).get("sha256"),
+            "nyfed_own_source_capture":(nyfed_snapshot or {}).get("captured_at"),
+            "nyfed_own_source_events":(nyfed_snapshot or {}).get("events",[]),
+            "nyfed_own_source_event_count":len((nyfed_snapshot or {}).get("events",[])),
+            "nyfed_own_wib_weekend_event_count":sum(
+                e.get("is_weekend_wib") is True
+                for e in (nyfed_snapshot or {}).get("events",[])
+            ),
             "fed_board_month_source_status":(fed_board_snapshot or {}).get("status"),
             "fed_board_month_source_sha256":(fed_board_snapshot or {}).get("sha256"),
             "fed_board_month_coverage_verified":(fed_board_snapshot or {}).get("month_coverage_verified",False),
@@ -2862,11 +3124,13 @@ def main() -> int:
             },
             "p05_weekly_calendar_coverage_receipt":{
                 "status":"PARTIAL_SOURCES_ONLY",
-                "source_scope":"BLS_DOL_ADP_CENSUS_ECONOMIC_INDICATORS_FED_BOARD_TREASURY_REFUNDING_W46_TREASURYDIRECT_ROLLING_CHINA_NBS_2026_CPI_PPI_SUBSETS",
+                "source_scope":"BLS_DOL_ADP_CENSUS_NYFED_OWN_SURVEY_NOWCAST_FED_BOARD_TREASURY_REFUNDING_TREASURYDIRECT_CHINA_NBS_SUBSETS",
                 "bls_status":(bls_snapshot or {}).get("status","NOT_PROBED"),
                 "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
                 "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
                 "census_status":(census_snapshot or {}).get("status","NOT_PROBED"),
+                "nyfed_own_status":(nyfed_snapshot or {}).get("status","NOT_PROBED"),
+                "nyfed_own_event_count":len((nyfed_snapshot or {}).get("events",[])),
                 "census_official_subset_count":len((census_snapshot or {}).get("events",[])),
                 "fed_board_status":(fed_board_snapshot or {}).get("status","NOT_PROBED"),
                 "fed_board_month_coverage_verified":(fed_board_snapshot or {}).get("month_coverage_verified",False),
