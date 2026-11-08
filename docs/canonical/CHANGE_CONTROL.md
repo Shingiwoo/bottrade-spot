@@ -1,3 +1,15 @@
+## 8 NOV 2026 — OWNER-SCOPED P0-3 LOCAL QWEN M9B RESEARCH EXCEPTION
+
+**Current explicit owner directive, received 8 Nov 2026:** Owner authorizes a **narrow exception** to the 24-Oct absolute existing-only feature freeze **for P0-3 integration of local Qwen3.5 2B into existing M9B source-research preview**, notwithstanding that the original freeze said extensions are prohibited even with approval. This is a current, specific instruction, **not** an open-ended revocation of the frozen system architecture.
+
+**Scope and boundaries:** No new independent trading engine, READY owner, broker/execution path, M9C canonical provider, macro M1 publication gate, systemd timer, HTTP server, database, service, or generic Internet crawler. The existing `scripts/spot_v4_macro_weekly_source_packet_v1.py` is extended to offer **optional** `--qwen-local-advisory` in the source-only `--free-consensus-preview`. The Qwen GGUF and pinned `llama.cpp` binary can be installed persistently at `/var/lib/sentinelx/bottrade-spot-qwen-2b/`, owned by `sentinelx`, not as an always-on daemon. Python first validates fixed-origin raw source hashes, event/period/cutoff, and **NO_MATCH**. No eligible candidate => Qwen not invoked; matching source => Qwen only receives strictly typed values and cannot change the candidate, `survey_consensus_verified`, `source_complete`, `auto_publish_allowed`, M9C/M9D/M1 or trading. Any model error fails closed to WAIT/Qwen advisory unavailable; source packet still conservatively PARTIAL.
+
+**Evidence as of 8 Nov 2026:** Model GGUF SHA256 `20cb277f0967ace47b0b5d5658e5e494a88937f7378b74b5a266496400938f4c`, pinned `llama-cli` executable SHA256 `d6cc36e5fdc2eedd6e052dc7eb1e29d21065331e37e31f57ab2ca4720635dba2`. Isolated native exact source commit `7885a62028d1beba6a3a8b94415c359faec1787f`: 18 relevant test files, **333/333 PASS**, additional real installed-model inference PASS. One-shot full CLI W46 free provider HTTPS, TD raw HTML and Qwen 2B advisory returned CPI 0.3 with `model_invocation_performed=true`, `M9B WAIT_SOURCE`, `survey_consensus_verified=false`, `M1 baseline mutation=false`. Current production app's old 4,858-byte macro M9B script is **not** this exact PR code; no unsafe direct overwrite, no service restart. Source PR review/merge and guarded source checkout parity/activation remain separate deployment gates.
+
+**Rollback/governance:** Disable the optional CLI flag immediately to stop Qwen; old two-provider and TD-only M9B preview semantics are retained. Missing/incorrect model binary or insufficient RAM produce `WAIT_QWEN_*`, do not change forecast or baseline. Existing 24-Oct freeze continues to govern **every other** scope and any attempted new M9C provider; this exception must not be generalized.
+
+---
+
 ## P7/S13 P7.6 FINAL CLOSEOUT — 31 OCTOBER 2026
 
 **Authoritative current status:** `P7_6_DONE / P7_S13_CLOSED / DOCUMENTATION_ONLY / NO_RUNTIME_CHANGE`.
