@@ -467,10 +467,10 @@ def _parse_p05_treasury_w46(raw: bytes, *, week_id: str) -> dict[str, Any]:
     eastern = ZoneInfo("America/New_York")
     wib = ZoneInfo("Asia/Jakarta")
     rows = []
-    for years, label, amount, day in (
-        (3, "note", 58, 9),
-        (10, "note", 42, 10),
-        (30, "bond", 25, 12),
+    for years, label, amount, day, weekday in (
+        (3, "note", 58, 9, "Monday"),
+        (10, "note", 42, 10, "Tuesday"),
+        (30, "bond", 25, 12, "Thursday"),
     ):
         size = re.compile(
             rf"\bA {years}-year {label} in the amount of "
@@ -478,12 +478,12 @@ def _parse_p05_treasury_w46(raw: bytes, *, week_id: str) -> dict[str, Any]:
         )
         pattern = re.compile(
             rf"\bThe {years}-year {label} will be auctioned at "
-            rf"1:00 p\.m\. ET on \w+, November {day}, 2026\."
+            rf"1:00 p\.m\. ET on {weekday}, November {day}, 2026\."
         )
         if len(size.findall(visible)) != 1 or len(pattern.findall(visible)) != 1:
             raise ValueError("P05_TREASURY_AUCTION_SOURCE_ROWS_INCOMPLETE")
         when = datetime(2026, 11, day, 13, 0, tzinfo=eastern)
-        if when.strftime("%A") not in ("Monday", "Tuesday", "Thursday"):
+        if when.strftime("%A") != weekday:
             raise ValueError("P05_TREASURY_AUCTION_CALENDAR_MISMATCH")
         rows.append({
             "event_id": f"TREASURY-W46-{years}Y-NOTE-AUCTION",
