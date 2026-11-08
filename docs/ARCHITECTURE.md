@@ -1,3 +1,11 @@
+## 8 NOV 2026 18:45 WIB — M9B W46 ORIGINAL CENSUS COVERAGE (SOURCE-ONLY; NOT FULL MACRO PUBLISH)
+
+P0 W46 source-preview repaired within the **existing M9B CLI**, reusing the existing original Census economic indicator annual schedule parser. The 2026-11-09 to 2026-11-15 preview now includes two previously omitted Census events (9 Nov Monthly Wholesale Trade, 12 Nov Business Formation Statistics), exact US/Eastern→UTC/WIB, source SHA and optional byte-exact private research archive with negative verification. Targeted VPS tests 66/66 PASS; real isolated W46 candidate archive SHA/event parity PASS. Across projected BLS/DoL/ADP/Census source-only calendar rows the count is 7. Other Fed/Treasury/China source receipts remain distinct and are not proof of a complete global inventory.
+
+**Owner gates unchanged:** M9B calendar/consensus PARTIAL, `WAIT_SOURCE`, M9C/M9D/M1 W46 auto publication unverified, W45 frozen immutable. Production protected Macro script / native weekly-auto flags unchanged by this source-only patch; no READY/PAPER/BE/LIVE changes. Evidence, exact prior source checkout rollback and full scope are in `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`. Git code merge is not production Macro import/deploy.
+
+---
+
 ## 8 NOV 2026 17:40 WIB — LATEST BS ARCHITECTURE AUDIT (DOCS ONLY; VPS SOURCE READ-ONLY)
 
 See docs/operations/BS_GLOBAL_ARCHITECTURE_AUDIT_20261108_1740.md for full canonical owner topology, runtime evidence and next gates. Source baseline before docs PR: GitHub main = VPS detached source HEAD **d4ed590eabe3bcde6d687f45ee9802e5e12701fb** (PR #1908). Immutable executable BS **ea9bc7cc**, PAPER **e82dba91**, Web **web-s3-ui-recovery-a8af9d16-20261101** unchanged. Source checkout is not running executable; do not sync it as part of this documentation audit.

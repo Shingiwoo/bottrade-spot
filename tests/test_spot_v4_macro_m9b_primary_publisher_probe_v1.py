@@ -19,6 +19,7 @@ from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
 from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     main as m9b_cli_main, _archive_free_forecast_snapshots,
     _fetch_official_bls_snapshot, _project_bls_official_subset_to_m9b,
+    _fetch_census_official_week_snapshot, _project_census_official_subset_to_m9b,
     _parse_adp_official_pulse_week, _fetch_adp_official_pulse_snapshot,
     _fetch_dol_official_week_snapshot, _project_additional_official_calendar_subset,
     _fed_board_month_url, _parse_fed_board_month_speeches,
@@ -1696,6 +1697,156 @@ class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     m9b_cli_main()
                 fetch.assert_not_called()
+
+
+class P05CensusOriginalAnnualCalendarPreviewTests(unittest.TestCase):
+    WEEK = "2026-11-09/2026-11-15"
+    URL = "https://www.census.gov/economic-indicators/calendar-listview-2026.html"
+
+    @staticmethod
+    def _original_html():
+        # Existing Census annual parser requires the real table's 4 header
+        # columns and sufficient annual rows; fixture is fully synthetic.
+        rows = [
+            "<tr><th>Indicator</th><th>Release Date</th>"
+            "<th>Time</th><th>Period Covered</th></tr>"
+        ]
+        for day in range(1, 15):
+            rows.append(
+                "<tr><td>Outside W46</td><td>January %d, 2026</td>"
+                "<td>10:00 AM</td><td>December 2025</td></tr>" % day
+            )
+        rows += [
+            "<tr><td>Monthly Wholesale Trade: Sales and Inventories</td>"
+            "<td>November 9, 2026</td><td>10:00 AM</td>"
+            "<td>September 2026</td></tr>",
+            "<tr><td>Business Formation Statistics</td>"
+            "<td>November 12, 2026</td><td>10:00 AM</td>"
+            "<td>October 2026</td></tr>",
+        ]
+        return ("<html><body><table>" + "".join(rows) +
+                "</table></body></html>").encode("utf-8")
+
+    def _snap(self):
+        raw = self._original_html()
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1.fetch_census_schedule",
+            return_value=raw,
+        ):
+            snap = _fetch_census_official_week_snapshot(self.WEEK)
+        self.assertEqual(snap["status"], "CENSUS_OFFICIAL_SCHEDULE_SUBSET")
+        self.assertEqual(snap["sha256"], hashlib.sha256(raw).hexdigest())
+        snap["captured_at"] = "2026-11-08T11:40:00Z"
+        return snap
+
+    def test_w46_two_census_events_causal_partial_and_no_trading_authority(self):
+        snap = self._snap()
+        rows = _project_census_official_subset_to_m9b(
+            snapshot=snap, week_id=self.WEEK,
+        )
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(
+            [row["scheduled_at_utc"] for row in rows],
+            ["2026-11-09T15:00:00+00:00", "2026-11-12T15:00:00+00:00"],
+        )
+        self.assertEqual(rows[0]["release_time_wib"],
+                         "2026-11-09T22:00:00+07:00")
+        for row in rows:
+            self.assertEqual(row["verification_status"], "PARTIAL")
+            self.assertEqual(row["importance"], "UNASSESSED")
+            self.assertIsNone(row["consensus"])
+            self.assertIsNone(row["actual"])
+            self.assertIs(row["weekly_inventory_verified"], False)
+        packet = build_weekly_source_packet(
+            week_id=self.WEEK, generated_at="2026-11-08T11:45:00Z",
+            calendar_events=rows,
+        )
+        self.assertEqual(packet["weekly_calendar"]["status"], "PARTIAL")
+        self.assertNotEqual(packet["completeness"]["gate_status"],
+                            "READY_FOR_REASONING")
+        self.assertTrue(validate_weekly_source_packet(
+            packet, require_content_hash=True,
+        ))
+
+    def test_census_broken_source_fails_wait_without_empty_event_claim(self):
+        with patch(
+            "scripts.spot_v4_macro_weekly_source_packet_v1.fetch_census_schedule",
+            return_value=b"<html>HTTP 200 but no calendar</html>",
+        ):
+            snap = _fetch_census_official_week_snapshot(self.WEEK)
+        self.assertEqual(snap["status"], "WAIT_CENSUS_ORIGINAL_SOURCE")
+        self.assertNotIn("events", snap)
+        self.assertEqual(_project_census_official_subset_to_m9b(
+            snapshot=snap, week_id=self.WEEK,
+        ), [])
+
+    def test_census_wrong_origin_week_unapproved_event_and_duplicate_rejected(self):
+        snap = self._snap()
+        for field, value in [
+            ("source_url", "https://www.census.gov.evil.example/calendar"),
+            ("week_id", "2026-11-16/2026-11-22"),
+            ("sha256", "x"*64),
+        ]:
+            bad = deepcopy(snap)
+            bad[field] = value
+            with self.assertRaisesRegex(ValueError,
+                                        "M9B_CENSUS_SUBSET_PROVENANCE_INVALID"):
+                _project_census_official_subset_to_m9b(
+                    snapshot=bad, week_id=self.WEEK,
+                )
+        bad = deepcopy(snap)
+        bad["events"][0]["actual"] = 1.1
+        with self.assertRaisesRegex(ValueError, "EVENT_UNTRUSTED"):
+            _project_census_official_subset_to_m9b(
+                snapshot=bad, week_id=self.WEEK,
+            )
+        bad = deepcopy(snap)
+        bad["events"].append(deepcopy(bad["events"][0]))
+        with self.assertRaisesRegex(ValueError, "DUPLICATE_EVENT"):
+            _project_census_official_subset_to_m9b(
+                snapshot=bad, week_id=self.WEEK,
+            )
+
+    def test_census_archive_revalidates_raw_bytes_parity_and_cutoff(self):
+        snap = self._snap()
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "automation").mkdir(mode=0o700)
+            args = dict(state_root=root, week_id=self.WEEK,
+                        source_cutoff="2026-11-08T11:41:00Z",
+                        snapshots={}, bls_snapshot={"status": "WAIT_BLS_SOURCE"},
+                        census_snapshot=snap)
+            archived = _archive_free_forecast_snapshots(**args)
+            self.assertEqual(archived["status"], "ARCHIVED_IMMUTABLE")
+            body = json.loads(Path(archived["path"]).read_bytes())
+            row = body["providers"]["CENSUS"]
+            self.assertEqual(row["source_url"], self.URL)
+            self.assertEqual(hashlib.sha256(base64.b64decode(
+                row["raw_bytes_b64"])).hexdigest(), row["sha256"])
+            self.assertIs(row["full_us_calendar_verified"], False)
+            self.assertIs(row["m9e_approved"], False)
+            self.assertFalse(body["calendar_complete"])
+            self.assertFalse(body["survey_consensus_verified"])
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "automation").mkdir(mode=0o700)
+            cases = [
+                ("SHA_INVALID", "sha256", "0"*64),
+                ("EVENT_PARITY_INVALID", "events", []),
+                ("FUTURE_CAPTURE", "captured_at", "2026-11-08T11:50:00Z"),
+                ("ORIGIN_OR_WEEK_INVALID", "source_url",
+                 "https://census.gov.attacker.example/"),
+            ]
+            for code, key, value in cases:
+                bad = deepcopy(snap)
+                bad[key] = value
+                with self.assertRaisesRegex(ValueError, code):
+                    _archive_free_forecast_snapshots(**{
+                        **args, "state_root": root, "census_snapshot": bad,
+                    })
+            self.assertEqual(list(
+                (root / "automation" / "m9b_free_forecast_snapshots_v1").glob("*.json")
+            ), [])
 
 
 if __name__ == "__main__":
