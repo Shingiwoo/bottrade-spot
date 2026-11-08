@@ -1119,6 +1119,7 @@ def _archive_free_forecast_snapshots(
     bls_snapshot: Mapping[str, Any],
     additional_official: Mapping[str, Mapping[str,Any]] | None = None,
     consensus_reference: Mapping[str, Any] | None = None,
+    fed_board_snapshot: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -1218,6 +1219,41 @@ def _archive_free_forecast_snapshots(
         else:
             archived["TD_ECONOMICS_BLOOMBERG"] = {
                 "status":consensus_reference.get("status","WAIT_SOURCE"),
+            }
+    # Existing immutable archive: preserve original Fed-month response bytes
+    # only as an opt-in source-only research record, never M9E promotion.
+    if fed_board_snapshot is not None:
+        if fed_board_snapshot.get("status") == "FED_BOARD_MONTH_SPEECH_AND_HOLIDAY_SUBSET":
+            url = _fed_board_month_url(week_id)
+            if fed_board_snapshot.get("source_url") != url:
+                raise ValueError("M9B_FED_BOARD_MONTH_ARCHIVE_URL_INVALID")
+            original = b64decode(
+                str(fed_board_snapshot.get("raw_bytes_b64") or ""), validate=True,
+            )
+            digest = sha256(original).hexdigest()
+            if digest != fed_board_snapshot.get("sha256"):
+                raise ValueError("M9B_FED_BOARD_MONTH_ARCHIVE_SHA_INVALID")
+            parsed = _parse_fed_board_month_speeches(original, week_id=week_id)
+            if (parsed["events"] != fed_board_snapshot.get("events")
+                    or parsed["holidays"] != fed_board_snapshot.get("holidays")):
+                raise ValueError("M9B_FED_BOARD_MONTH_ARCHIVE_ROWS_INVALID")
+            at = datetime.fromisoformat(
+                str(fed_board_snapshot.get("captured_at")).replace("Z", "+00:00")
+            )
+            if at.utcoffset() is None or at > cutoff:
+                raise ValueError("M9B_FED_BOARD_MONTH_ARCHIVE_FUTURE_CAPTURE")
+            archived["FED_BOARD_MONTH"] = {
+                "source_url": url,
+                "captured_at": fed_board_snapshot["captured_at"],
+                "sha256": digest,
+                "raw_bytes_b64": fed_board_snapshot["raw_bytes_b64"],
+                "source_class": "OFFICIAL_FED_SPEECH_AND_HOLIDAY_SUBSET",
+                "full_weekly_calendar_verified": False,
+                "weekend_global_inventory_verified": False,
+            }
+        else:
+            archived["FED_BOARD_MONTH"] = {
+                "status": fed_board_snapshot.get("status", "WAIT_FED_BOARD_MONTH_SOURCE"),
             }
     envelope={
         "schema":"SPOT_V4_M9B_FREE_PROVIDER_RAW_SNAPSHOT_V1",
@@ -1347,9 +1383,11 @@ def main() -> int:
     dol_snapshot = None
     adp_snapshot = None
     td_consensus_snapshot = None
+    fed_board_snapshot = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
+        fed_board_snapshot = _fetch_fed_board_month_speeches(args.week_id)
         dol_snapshot = _fetch_dol_official_week_snapshot(args.week_id)
         adp_snapshot = _fetch_adp_official_pulse_snapshot(
             args.week_id,args.adp_official_press_url,
@@ -1547,6 +1585,7 @@ def main() -> int:
             additional_official={"DOL":dol_snapshot or {},
                                  "ADP":adp_snapshot or {}},
             consensus_reference=td_consensus_snapshot,
+            fed_board_snapshot=fed_board_snapshot,
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -1563,6 +1602,32 @@ def main() -> int:
             "bls_official_source_status":(bls_snapshot or {}).get("status"),
             "bls_official_source_sha256":(bls_snapshot or {}).get("sha256"),
             "bls_official_schedule_subset_count":len((bls_snapshot or {}).get("events",[])),
+            "fed_board_month_source_status":(fed_board_snapshot or {}).get("status"),
+            "fed_board_month_source_sha256":(fed_board_snapshot or {}).get("sha256"),
+            "fed_board_speeches_subset_count":len((fed_board_snapshot or {}).get("events",[])),
+            "fed_board_speeches_subset":(fed_board_snapshot or {}).get("events",[]),
+            "fed_board_holidays_date_only":(fed_board_snapshot or {}).get("holidays",[]),
+            "p05_weekly_calendar_coverage_receipt":{
+                "status":"PARTIAL_SOURCES_ONLY",
+                "source_scope":"BLS_DOL_ADP_FED_BOARD_MONTH_SPEECH_HOLIDAY_SUBSETS",
+                "bls_status":(bls_snapshot or {}).get("status","NOT_PROBED"),
+                "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
+                "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
+                "fed_board_status":(fed_board_snapshot or {}).get("status","NOT_PROBED"),
+                "not_audited_here":[
+                    "BEA_FULL_WEEK","CENSUS_FULL_WEEK","ISM_FULL_WEEK",
+                    "FED_REGIONAL_SPEECHES","TREASURY_AUCTIONS",
+                    "WEEKEND_OPEC_PLUS","WEEKEND_GEOPOLITICS",
+                    "WEEKEND_TARIFF_TRADE","WEEKEND_EMERGENCY_FED_TREASURY",
+                    "WEEKEND_ENERGY_SUPPLY","WEEKEND_CRYPTO_REGULATION_ETF",
+                ],
+                "full_week_calendar_verified":False,
+                "weekend_global_inventory_verified":False,
+                "unverified_is_not_verified_empty":True,
+                "m9e_calendar_promotion":False,
+                "m1_publish_allowed":False,
+                "decision_authority":"NONE",
+            },
             "m9b_calendar_status":packet["weekly_calendar"]["status"],
             "m9b_calendar_source_subset_count":len(packet["weekly_calendar"]["events"]),
             "m9b_calendar_full_inventory_verified":False,
