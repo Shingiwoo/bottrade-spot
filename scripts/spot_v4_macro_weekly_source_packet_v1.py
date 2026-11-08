@@ -233,6 +233,10 @@ def _reconcile_td_consensus_conflicts(
     week_id = str(evidence["week_id"])
     if url != _td_consensus_reference_url(week_id) or snapshot.get("week_id") != week_id:
         raise ValueError("TD_CONSENSUS_SOURCE_WEEK_OR_ORIGIN_INVALID")
+    # A date embedded in the URL is not independent publisher/survey
+    # attestation, but it MUST agree byte-for-byte with the selected URL.
+    if snapshot.get("publication_date_in_url") != url.split("/")[-2]:
+        raise ValueError("TD_CONSENSUS_PUBLICATION_URL_DATE_MISMATCH")
     raw = b64decode(str(snapshot.get("raw_bytes_b64") or ""), validate=True)
     digest = sha256(raw).hexdigest()
     if digest != snapshot.get("sha256"):
@@ -242,7 +246,8 @@ def _reconcile_td_consensus_conflicts(
         raise ValueError("TD_CONSENSUS_ROWS_NOT_SOURCE_BOUND")
     at = datetime.fromisoformat(str(snapshot["captured_at"]).replace("Z","+00:00"))
     cutoff = datetime.fromisoformat(str(evidence["source_cutoff"]).replace("Z","+00:00"))
-    if at.utcoffset() is None or at > cutoff + timedelta(seconds=1):
+    if (at.utcoffset() is None or cutoff.utcoffset() is None
+            or at > cutoff):
         raise ValueError("TD_CONSENSUS_FUTURE_CAPTURE")
     result.update({
         "status": "SECONDARY_REFERENCE_CAPTURED",
@@ -250,22 +255,39 @@ def _reconcile_td_consensus_conflicts(
         "captured_at": snapshot["captured_at"],
         "publication_date_in_url": snapshot["publication_date_in_url"],
         "source_group": "TD_ECONOMICS_BLOOMBERG",
+        # Source bytes and retrieval are proven; original Bloomberg survey
+        # membership, data-vintage and original survey timing are not.
+        "source_as_of": None,
+        "source_as_of_verified": False,
+        "survey_as_of": None,
+        "survey_as_of_verified": False,
+        "publisher_date_in_url_is_source_as_of": False,
+        "independent_survey_groups_verified": 0,
+        "source_integrity": "ORIGINAL_FETCHED_BYTES_SHA256_VERIFIED",
+        "consensus_provenance_status": "PUBLISHED_SECONDARY_REFERENCE_ONLY",
     })
     from decimal import Decimal
     from zoneinfo import ZoneInfo
     for item in evidence["items"]:
         if item.get("status") != "FORECAST_CONFLICT":
             continue
+        release = datetime.fromisoformat(
+            item["scheduled_at_utc"].replace("Z","+00:00")
+        )
+        if release.utcoffset() is None:
+            raise ValueError("TD_CONSENSUS_RELEASE_TIMEZONE_REQUIRED")
+        # A post-release capture cannot be advertised as *forecast* proof,
+        # even if it matches the correct period and packet-local cutoff.
+        pre_release_ok = at < release and cutoff < release
         observed = [x for x in item.get("observations", [])
                     if x.get("normalized_forecast") is not None]
         same = [x for x in rows
                 if (x["metric"] == item["metric"]
                     and x["period"] == item["period"]
                     and x["release_date_et"] ==
-                    datetime.fromisoformat(item["scheduled_at_utc"].replace("Z","+00:00")).astimezone(
-                        ZoneInfo("America/New_York")).date().isoformat())]
+                    release.astimezone(ZoneInfo("America/New_York")).date().isoformat())]
         matched = []
-        if len(same) == 1:
+        if len(same) == 1 and pre_release_ok and item.get("unit") == same[0]["unit"]:
             value = str(Decimal(same[0]["forecast"]).normalize())
             matched = [x for x in observed if x["normalized_forecast"] == value]
         # Mandatory deterministic pre-model gate: reject an unsupported
@@ -283,7 +305,9 @@ def _reconcile_td_consensus_conflicts(
             "source_research_may_continue": True,
             "reason": (
                 "PUBLISHED_REFERENCE_MATCHES_PROVIDER" if matched else
+                "NOT_PRE_RELEASE_SOURCE" if not pre_release_ok else
                 "NO_MATCHING_SOURCE_EVENT" if len(same) != 1 else
+                "UNIT_MISMATCH" if item.get("unit") != same[0]["unit"] else
                 "NO_PROVIDER_FORECAST_MATCHES_PUBLISHED_REFERENCE"
             ),
         }
@@ -295,6 +319,9 @@ def _reconcile_td_consensus_conflicts(
                 "candidate_value": matched[0]["normalized_forecast"],
                 "unit": item["unit"],
                 "candidate_source_groups": ["TD_ECONOMICS_BLOOMBERG"],
+                "independent_survey_groups_verified": 0,
+                "survey_as_of": None,
+                "survey_as_of_verified": False,
                 "matching_forecast_providers": sorted({x["provider"] for x in matched}),
                 "outlier_pending_review": sorted([
                     {"provider":x["provider"],"value":x["normalized_forecast"]}
@@ -309,6 +336,9 @@ def _reconcile_td_consensus_conflicts(
                 "metric": item["metric"], "period": item["period"],
                 "scheduled_at_utc": item["scheduled_at_utc"],
                 "status": "FORECAST_CONFLICT_UNRESOLVED",
+                "independent_survey_groups_verified": 0,
+                "survey_as_of": None,
+                "survey_as_of_verified": False,
                 "pre_model_consensus_gate": pre_model_gate,
                 "survey_consensus_verified": False,
                 "forecast_for_canonical_baseline": None,
