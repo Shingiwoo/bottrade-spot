@@ -17,6 +17,7 @@ Canonical freeze (`docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.m
 - Beban produksi: Python process terbesar ~2.6 GiB RSS pada audit sebelumnya; ada observasi Web S4 `WEB_MEMORY_HIGH`. `nvidia-smi` dan `ollama` tidak ditemukan; tidak ada bukti inference GPU.
 - `/home/bottrade-spot-sync` Git snapshot HEAD `b716b014`, detached dan clean, tetapi **bukan** executable immutable BS/PAPER/Web release. M9C existing module tersedia di Git; pembacaan tree `screener_v33` lewat identitas SentinelX nonroot dibatasi Unix permission.
 - Tidak aman menjalankan dua model bersamaan pada mesin ini. Tidak boleh mengalokasikan seluruh `MemAvailable` ke AI (headroom scanner/Web/PAPER harus dipertahankan).
+- Probe isolasi tambahan: host menggunakan **cgroup v2** (`cgroup2fs`) dengan controller `cpu` dan `memory` tersedia; `systemd-run`, `prlimit`, `taskset`, `timeout` ditemukan, Docker binary ada; `llama-cli` dan Ollama binary **belum** tersedia. Ini baru membuktikan primitive OS ada, **bukan** izin delegasi cgroup/sudo atau lulus isolasi model. Agent SentinelX adalah user `sentinelx` nonroot.
 - Temuan kapasitas bersifat point-in-time, **bukan** hasil benchmark latency/model atau jaminan stabilitas.
 
 ### Dua model yang akan dibandingkan
