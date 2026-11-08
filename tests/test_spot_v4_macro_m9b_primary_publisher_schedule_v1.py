@@ -577,6 +577,76 @@ class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
         })
         self.assertEqual(report["items"][0]["status"], "MODEL_ADVISORY_REJECTED_BY_PYTHON")
 
+    def test_p04_td_date_claim_must_match_original_url(self):
+        snapshot = _td_fixture()
+        snapshot["publication_date_in_url"] = "2026-11-09"
+        with self.assertRaisesRegex(ValueError, "PUBLICATION_URL_DATE_MISMATCH"):
+            _reconcile_td_consensus_conflicts(_td_evidence_fixture(), snapshot)
+
+    def test_p04_post_release_td_capture_never_becomes_forecast(self):
+        evidence = _td_evidence_fixture()
+        evidence["source_cutoff"] = "2026-11-10T14:10:00Z"
+        snapshot = _td_fixture()
+        snapshot["captured_at"] = "2026-11-10T14:00:00Z"
+        result = _reconcile_td_consensus_conflicts(evidence, snapshot)
+        row = result["items"][0]
+        self.assertEqual(row["status"], "FORECAST_CONFLICT_UNRESOLVED")
+        self.assertEqual(row["pre_model_consensus_gate"]["reason"], "NOT_PRE_RELEASE_SOURCE")
+        self.assertEqual(row["pre_model_consensus_gate"]["status"],
+                         "SKIP_MODEL_CONSENSUS_RECOMMENDATION")
+        self.assertNotIn("candidate_value", row)
+        self.assertFalse(result["auto_publish_allowed"])
+
+    def test_p04_post_release_packet_cutoff_fails_closed_even_when_td_was_early(self):
+        evidence = _td_evidence_fixture()
+        evidence["source_cutoff"] = "2026-11-10T13:30:00Z"
+        result = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        self.assertEqual(result["items"][0]["status"], "FORECAST_CONFLICT_UNRESOLVED")
+        self.assertEqual(result["items"][0]["pre_model_consensus_gate"]["reason"],
+                         "NOT_PRE_RELEASE_SOURCE")
+
+    def test_p04_post_release_candidate_cannot_trigger_qwen(self):
+        evidence = _td_evidence_fixture()
+        evidence["source_cutoff"] = "2026-11-10T14:00:00Z"
+        reconciled = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        called = []
+        result = _qwen_local_consensus_advisory(reconciled, infer=lambda prompt: (
+            called.append(prompt), {"status":"MODEL_JSON_RECEIVED","invoked":True}
+        )[1])
+        self.assertEqual(called, [])
+        self.assertEqual(result["items"][0]["status"], "SKIP_MODEL_CONSENSUS_RECOMMENDATION")
+        self.assertFalse(result["items"][0]["model_invocation_performed"])
+
+    def test_p04_wrong_unit_cannot_masquerade_as_cpi_mom(self):
+        evidence = _td_evidence_fixture()
+        evidence["items"][0]["unit"] = "THOUSANDS"
+        result = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        self.assertEqual(result["items"][0]["status"], "FORECAST_CONFLICT_UNRESOLVED")
+        self.assertEqual(result["items"][0]["pre_model_consensus_gate"]["reason"],
+                         "UNIT_MISMATCH")
+
+    def test_p04_survey_as_of_and_independence_are_unverified_not_inferred(self):
+        snapshot = _td_fixture()
+        snapshot["survey_consensus_verified"] = True
+        snapshot["survey_as_of"] = "2026-11-06T12:00:00Z"
+        evidence = _td_evidence_fixture()
+        result = _reconcile_td_consensus_conflicts(evidence, snapshot)
+        self.assertEqual(result["source_integrity"],
+                         "ORIGINAL_FETCHED_BYTES_SHA256_VERIFIED")
+        self.assertEqual(result["consensus_provenance_status"],
+                         "PUBLISHED_SECONDARY_REFERENCE_ONLY")
+        self.assertIsNone(result["survey_as_of"])
+        self.assertIsNone(result["source_as_of"])
+        self.assertFalse(result["survey_as_of_verified"])
+        self.assertFalse(result["source_as_of_verified"])
+        self.assertFalse(result["publisher_date_in_url_is_source_as_of"])
+        self.assertEqual(result["independent_survey_groups_verified"], 0)
+        candidate = result["items"][0]
+        self.assertEqual(candidate["independent_survey_groups_verified"], 0)
+        self.assertFalse(candidate["survey_as_of_verified"])
+        self.assertIsNone(candidate["forecast_for_canonical_baseline"])
+        self.assertFalse(result["auto_publish_allowed"])
+
     def test_non_td_content_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "HEADER_MISSING"):
             _parse_td_consensus_rows(
