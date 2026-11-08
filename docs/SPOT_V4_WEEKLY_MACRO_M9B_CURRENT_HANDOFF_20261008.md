@@ -1,3 +1,19 @@
+## 8 NOV 2026 — P0-5 NBS 2026 MULTIWEEK PR1907 MERGED AND SOURCE-OPERATOR ACCEPTANCE
+
+**Merged/source-only promotion:** PR #1907 `fix(m9b P0-5): source-verify China NBS 2026 CPI/PPI schedule across weekly windows` merged to GitHub main **f46c6c2cbbefb7754b509bbb6515f77b7938b948**. Guarded clean detached Git source checkout `/home/bottrade-spot-sync` advanced from **f215d43f13d19d4ea1fcf93bf496bee7e379d683** after exact remote SHA/ancestor checks. M9B Git source blob **9ae709d6f4ef2b883f33f2238ddc894cedf8c043**. Historical protected application-release M9B still SHA256 **5a3a8369ca37ff10612619ef7153255c7c57498ecc5fe8bc968d56dc5691f777**, NOT overwritten; no service/timer/BS/PAPER/READY/BE/LIVE/M1 mutation or restart.
+
+**Tests:** Exact feature final code SHA **26dde97eb6c8ba37f15e244b2156b5db20ed70fb** had native tests **18 relevant macro M9B/M9C/M9D files = 380/380 PASS**, targeted original-publisher M9B unit tests **56/56 PASS**. Five new tests cover source original 12-column dates, multiple 2026 weeks, Sunday WIB, corrupted dates/times/header/publisher note, future 2027 unsupported, NBS-specific source subset empty ≠ general empty, and future-week archive SHA/event-parity/cutoff fail-closed.
+
+**Actual post-merge original-publisher source checks on VPS:** Running newly merged source for week 2026-11-16/2026-11-22 gave official `NBS_2026_CPI_PPI_PRELIMINARY_SUBSET`, 0 CPI/PPI only; 2026-12-07/2026-12-13 gave **2 original publisher CPI/PPI schedule rows, 9 Dec 08:30 WIB**, same original published 2026 source SHA256 **45a4555aeb7d3ce2796c4a82b5983d791ff28bbf9374b2cd02ff493fed8d7bc5**; historical 2026-08-03/2026-08-09 gave two **Sunday WIB** inflation releases; cross-year 2026-12-28/2027-01-03 returned `WAIT_P05_CHINA_NBS_SOURCE`. Never infer other NBS releases absent. Future W50 complete M9B CLI is correctly blocked by `FREE_CALENDAR_WINDOW_TOO_FAR` on 8 Nov; original W50 source-only direct fetch plus private temporary `--free-evidence-archive` raw bytes SHA parity passed, without bypassing the CLI horizon policy.
+
+**Actual post-merge M9B CLI checks:** Week 2026-11-16/2026-11-22 source preview CLI exit0 with CPI/PPI subset count0, `M9B WAIT_SOURCE`, `full_week_calendar_verified=false`, `weekend_global_inventory_verified=false`, no publication and no baseline mutation. Legacy W46 2026-11-09/2026-11-15 exit0, original NBS 2 CPI/PPI rows retained, Qwen `MODEL_ADVISORY_MATCHES_PYTHON_ONLY`, same WAIT and no M1 mutation. VPS final check at this point: source clean, systemd failed units 0, OOM kill 0, available memory ~7425 MiB, Qwen processes0. This is source checkout only, not an application-release rollout.
+
+**Weekly automation:** Existing task `6ad5769fda10819180bae442209ef299` remains enabled Sunday **19:00 WIB** unchanged, prompt appended P0-5 NBS 2026 crossweek original schedule instructions. Last observed natural run at prior check **1 Nov 2026**, natural run of this new prompt not yet observed. Future 2027 NBS source requires separately verified original publisher calendar.
+
+**Disposition:** `P0_5_NBS_ANNUAL_2026_CPI_PPI_MULTI_WEEK_SOURCE_PASS / NATIVE_380_PASS / POSTMERGE_W46_W47_PASS / W50_SOURCE_ARCHIVE_PASS / M9B_WAIT_SOURCE / GLOBAL_WEEKEND_UNVERIFIED / M1_NOT_MUTATED`. Outstanding: Treasury and OPEC/FinCEN/OFAC non-W46 official schedules, other China macro releases, Fed regional and full global/weekend catalyst source inventory; P0-4 Bloomberg original survey remains WAIT original PIT. Do not move to P0-6 based on this partial source extension.
+
+---
+
 ## 8 NOV 2026 — P0-5 NBS ANNUAL 2026 INFLATION SOURCE MULTI-WEEK RESEARCH RECEIPT
 
 **Owner:** Existing M9B source-only Python CLI, no new model/provider/daemon/timer or publication rights; bound by SOP `SOP-Weekly-Macro-BTC-v1.4.md` weekend-global `UNVERIFIED != VERIFIED_EMPTY`, cutoff and frozen baseline rules. Prior Git main/VPS operator-source baseline **f215d43f13d19d4ea1fcf93bf496bee7e379d683** is rollback point.
