@@ -1744,19 +1744,19 @@ _NYFED_OWN_LINKS = {
         "https://www.newyorkfed.org/research/policy/nowcast#/nowcast",
 }
 _NYFED_CAL_CELL = re.compile(
-    r'<td\\b[^>]*\\bclass="somatdR[^"]*"[^>]*>\\s*<div>\\s*'
-    r'(?P<day>\\d{1,2})(?:\\s*<br\\s*/?>)*\\s*'
+    r'<td\b[^>]*\bclass="somatdR[^"]*"[^>]*>\s*<div>\s*'
+    r'(?P<day>\d{1,2})(?:\s*<br\s*/?>)*\s*'
     r'(?:<span class="ts-accordion-content">(?P<body>.*?)</span>)?'
-    r'\\s*</div>\\s*</td>', re.IGNORECASE | re.DOTALL,
+    r'\s*</div>\s*</td>', re.IGNORECASE | re.DOTALL,
 )
 _NYFED_OWN_LABELS = "|".join(re.escape(name) for name in _NYFED_OWN_LINKS)
 _NYFED_TARGET_LABEL = re.compile(
-    r">\\s*(" + _NYFED_OWN_LABELS + r")\\s*</a>", re.IGNORECASE,
+    r">\s*(" + _NYFED_OWN_LABELS + r")\s*</a>", re.IGNORECASE,
 )
 _NYFED_TARGET_RELEASE = re.compile(
-    r'<a\\b[^>]*\\bhref="(?P<href>[^"]+)"[^>]*>\\s*'
-    r'(?P<name>' + _NYFED_OWN_LABELS + r')\\s*</a>\\s*'
-    r'<br\\s*/?>\\s*\\((?P<clock>\\d{1,2}:\\d{2})\\)',
+    r'<a\b[^>]*\bhref="(?P<href>[^"]+)"[^>]*>\s*'
+    r'(?P<name>' + _NYFED_OWN_LABELS + r')\s*</a>\s*'
+    r'<br\s*/?>\s*\((?P<clock>\d{1,2}:\d{2})\)',
     re.IGNORECASE | re.DOTALL,
 )
 
