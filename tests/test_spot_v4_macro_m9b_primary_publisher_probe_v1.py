@@ -27,6 +27,9 @@ from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     _parse_p05_treasury_w46, _parse_p05_nbs_w46,
     _parse_p05_nbs_2026_inflation_week,
     _fetch_p05_official_week_source,
+    _parse_p05_treasurydirect_upcoming,
+    _fetch_p05_treasurydirect_upcoming,
+    _P05_TREASURYDIRECT_UPCOMING_URL,
     _parse_p05_global_context, _fetch_p05_global_context_source,
     _P05_GLOBAL_SOURCE_URLS,
 )
@@ -635,6 +638,201 @@ class P05FedBoardCrossMonthEvidenceTests(unittest.TestCase):
             self.assertEqual(fed["status"],"WAIT_FED_BOARD_MONTH_SOURCE")
             self.assertFalse(fed["month_coverage_verified"])
             self.assertFalse(fed["zero_events_verified"])
+
+
+class P05TreasuryDirectRollingOriginalFeedTests(unittest.TestCase):
+    W46="2026-11-09/2026-11-15"
+    W47="2026-11-16/2026-11-22"
+    CAPTURE="2026-11-08T10:00:00Z"
+
+    @classmethod
+    def original_bytes(cls):
+        def row(cusip,term,kind,auction,announce,issue,
+                amount="",clock="",press=""):
+            return {
+                "cusip":cusip,"securityTerm":term,"securityType":kind,
+                "competitiveAuctionCloseDate":auction+"T00:00:00",
+                "announcementDate":announce+"T00:00:00",
+                "issueDate":issue+"T00:00:00",
+                "competitiveAuctionCloseTime":clock,
+                "offeringAmount":str(amount) if amount else "",
+                "treasuryOfferingAnnouncementPressReleaseFileName":press,
+                "updatedTimestamp":"2026-11-06T10:31:45",
+                "extra_official_source_record":"published field subset; original unchanged"
+            }
+        records=[
+            row("91282CRW3","3-Year","Note","2026-11-09","2026-11-04",
+                "2026-11-16","58000000000","01:00 PM","A_20261104_1.pdf"),
+            row("91282CRX1","10-Year","Note","2026-11-10","2026-11-04",
+                "2026-11-16","42000000000","01:00 PM","A_20261104_2.pdf"),
+            row("912810UY2","30-Year","Bond","2026-11-12","2026-11-04",
+                "2026-11-16","25000000000","01:00 PM","A_20261104_3.pdf"),
+            row("912797WB9","13-Week","Bill","2026-11-09","2026-11-05",
+                "2026-11-12","95000000000","11:30 AM","A_20261105_2.pdf"),
+            row("912797UX3","26-Week","Bill","2026-11-09","2026-11-05",
+                "2026-11-12","82000000000","11:30 AM","A_20261105_3.pdf"),
+            row("912797TC1","6-Week","Bill","2026-11-09","2026-11-05",
+                "2026-11-12","100000000000","01:00 PM","A_20261105_1.pdf"),
+            row("912797XH5","17-Week","Bill","2026-11-12","2026-11-10",
+                "2026-11-17"),
+            row("912797WF0","4-Week","Bill","2026-11-12","2026-11-10",
+                "2026-11-17"),
+            row("912797WP8","8-Week","Bill","2026-11-12","2026-11-10",
+                "2026-11-17"),
+            row("912797TV9","13-Week","Bill","2026-11-16","2026-11-12",
+                "2026-11-19"),
+            row("912810UZ9","20-Year","Bond","2026-11-18","2026-11-12",
+                "2026-11-30"),
+        ]
+        return json.dumps(records,sort_keys=True,separators=(",",":")).encode()
+
+    def parsed(self,week=None,raw=None,at=None):
+        return _parse_p05_treasurydirect_upcoming(
+            raw if raw is not None else self.original_bytes(),
+            week_id=week or self.W46,
+            captured_at=at or self.CAPTURE,
+        )
+
+    def test_original_feed_announced_vs_tentative_bid_close_wib(self):
+        r=self.parsed()
+        self.assertEqual(r["status"],"TREASURYDIRECT_UPCOMING_ROLLING_SUBSET")
+        self.assertEqual((r["announced_in_week"],r["tentative_in_week"]),(6,3))
+        self.assertEqual(len(r["events"]),9)
+        note=next(x for x in r["events"] if x["cusip"]=="91282CRW3")
+        self.assertEqual(note["release_time_wib"],"2026-11-10T01:00:00+07:00")
+        self.assertEqual(note["offering_amount_usd"],58000000000)
+        self.assertEqual(note["announcement_status"],
+                         "ANNOUNCED_IN_ORIGINAL_ISSUER_FEED")
+        self.assertEqual(note["time_precision"],"EXACT_ISSUER_COMPETITIVE_BID_CLOSE")
+        bill=next(x for x in r["events"] if x["cusip"]=="912797WB9")
+        self.assertEqual(bill["release_time_wib"],"2026-11-09T23:30:00+07:00")
+        pending=next(x for x in r["events"] if x["cusip"]=="912797XH5")
+        self.assertEqual(pending["announcement_status"],"TENTATIVE_NOT_ANNOUNCED")
+        self.assertEqual(pending["time_precision"],"DATE_ONLY_TENTATIVE")
+        self.assertIsNone(pending["scheduled_at_utc"])
+        self.assertIsNone(pending["release_time_wib"])
+        self.assertIsNone(pending["offering_amount_usd"])
+        self.assertIsNone(pending["is_weekend_wib"])
+        self.assertTrue(all(x["approval_status"]=="DISCOVERED_NOT_M9E_APPROVED"
+                            and x["actual"] is None for x in r["events"]))
+        self.assertFalse(r["full_weekly_calendar_verified"])
+        self.assertFalse(r["whole_week_auction_calendar_verified"])
+        self.assertFalse(r["absence_of_other_auctions_verified"])
+
+    def test_different_weeks_and_unlisted_week_not_verified_empty(self):
+        a=self.parsed(week=self.W47)
+        self.assertEqual((a["announced_in_week"],a["tentative_in_week"]),(0,2))
+        self.assertEqual(len(a["events"]),2)
+        self.assertTrue(all(x["announcement_status"]=="TENTATIVE_NOT_ANNOUNCED"
+                            for x in a["events"]))
+        b=self.parsed(week="2026-11-23/2026-11-29")
+        self.assertEqual(b["events"],[])
+        self.assertTrue(b["no_listed_rows_in_this_snapshot"])
+        self.assertFalse(b["absence_of_other_auctions_verified"])
+        self.assertFalse(b["whole_week_auction_calendar_verified"])
+        self.assertFalse(b["source_complete"])
+
+    def test_reject_tampered_source_dates_amounts_announcement(self):
+        original=json.loads(self.original_bytes())
+        changes=[]
+        tamper=deepcopy(original)
+        tamper[0]["offeringAmount"]="59000000000"
+        tamper[0]["treasuryOfferingAnnouncementPressReleaseFileName"]=""
+        changes.append(tamper)
+        tamper=deepcopy(original)
+        tamper[0]["cusip"]=tamper[1]["cusip"]
+        tamper[0]["competitiveAuctionCloseDate"]=tamper[1]["competitiveAuctionCloseDate"]
+        changes.append(tamper)
+        tamper=deepcopy(original)
+        tamper[0]["announcementDate"]="2026-11-10T00:00:00"
+        changes.append(tamper)
+        tamper=deepcopy(original)
+        tamper[0]["announcementDate"]="2026-11-09T00:00:00"
+        changes.append(tamper)
+        tamper=deepcopy(original)
+        tamper[0]["competitiveAuctionCloseDate"]="2026-11-09"
+        changes.append(tamper)
+        tamper=deepcopy(original)
+        tamper[0]["competitiveAuctionCloseTime"]="25:77 PM"
+        changes.append(tamper)
+        for payload in changes:
+            with self.assertRaisesRegex(ValueError,"P05_TD"):
+                self.parsed(raw=json.dumps(payload).encode())
+
+    def test_reject_wrong_week_bad_json_and_no_trusted_feed(self):
+        raw=self.original_bytes()
+        for bad in (b"[]",b"<html>forged Treasury</html>",
+                    json.dumps({"results":[]}).encode(),raw[:110]):
+            with self.assertRaisesRegex(ValueError,"P05_TD"):
+                self.parsed(raw=bad)
+        for week in ("2026-11-10/2026-11-16","2026-11-09/2026-11-16"):
+            with self.assertRaisesRegex(ValueError,"P05_TD_WEEK_INVALID"):
+                self.parsed(week=week)
+        with self.assertRaisesRegex(ValueError,"P05_TD_FEED_SHAPE_OR_CAPTURE_INVALID"):
+            self.parsed(at="2026-11-08T10:00:00")
+
+    def test_raw_issuer_json_sha_parity_cutoff_and_immutable_archive(self):
+        raw=self.original_bytes()
+        parsed=self.parsed()
+        snap={
+            **parsed,"captured_at":self.CAPTURE,
+            "sha256":hashlib.sha256(raw).hexdigest(),
+            "raw_bytes_b64":base64.b64encode(raw).decode(),
+        }
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"automation").mkdir()
+            kw=dict(state_root=root,week_id=self.W46,
+                    source_cutoff="2026-11-08T10:01:00Z",
+                    snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                    p05_treasurydirect_snapshot=snap)
+            r=_archive_free_forecast_snapshots(**kw)
+            self.assertEqual(r["status"],"ARCHIVED_IMMUTABLE")
+            saved=json.loads(Path(r["path"]).read_bytes())
+            item=saved["providers"]["TREASURYDIRECT_UPCOMING"]
+            self.assertEqual(hashlib.sha256(
+                base64.b64decode(item["raw_bytes_b64"])).hexdigest(),snap["sha256"])
+            self.assertFalse(item["week_calendar_verified"])
+            self.assertFalse(item["no_auctions_verified"])
+            self.assertEqual((item["announced_in_week"],item["tentative_in_week"]),(6,3))
+            self.assertEqual(_archive_free_forecast_snapshots(**kw)["status"],
+                             "ALREADY_ARCHIVED_BYTE_IDENTICAL")
+            corrupt=deepcopy(snap)
+            corrupt["sha256"]="0"*64
+            with self.assertRaisesRegex(ValueError,"P05_TD_ARCHIVE_ORIGINAL_SHA_INVALID"):
+                _archive_free_forecast_snapshots(**{
+                    **kw,"p05_treasurydirect_snapshot":corrupt})
+            corrupt=deepcopy(snap)
+            corrupt["events"][0]["offering_amount_usd"]=42
+            with self.assertRaisesRegex(ValueError,"P05_TD_ARCHIVE_EVENT_PARITY_INVALID"):
+                _archive_free_forecast_snapshots(**{
+                    **kw,"p05_treasurydirect_snapshot":corrupt})
+            corrupt=deepcopy(snap)
+            corrupt["captured_at"]="2026-11-08T10:03:00Z"
+            with self.assertRaisesRegex(ValueError,"P05_TD_ARCHIVE_FUTURE_CAPTURE"):
+                _archive_free_forecast_snapshots(**{
+                    **kw,"p05_treasurydirect_snapshot":corrupt})
+            corrupt=deepcopy(snap)
+            corrupt["source_url"]="https://evil.invalid/auction"
+            with self.assertRaisesRegex(ValueError,"P05_TD_ARCHIVE_ORIGIN_OR_WEEK_INVALID"):
+                _archive_free_forecast_snapshots(**{
+                    **kw,"p05_treasurydirect_snapshot":corrupt})
+
+    def test_wait_archived_as_wait_not_verified_no_auctions(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"automation").mkdir()
+            result=_archive_free_forecast_snapshots(
+                state_root=root,week_id=self.W47,
+                source_cutoff="2026-11-08T10:01:00Z",
+                snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                p05_treasurydirect_snapshot={
+                    "status":"WAIT_P05_TREASURYDIRECT_UPCOMING_SOURCE",
+                },
+            )
+            saved=json.loads(Path(result["path"]).read_bytes())
+            item=saved["providers"]["TREASURYDIRECT_UPCOMING"]
+            self.assertEqual(item["status"],"WAIT_P05_TREASURYDIRECT_UPCOMING_SOURCE")
+            self.assertFalse(item["no_auctions_verified"])
+            self.assertFalse(item["week_calendar_verified"])
 
 
 class P05TreasuryNbsOriginalScheduleTests(unittest.TestCase):
