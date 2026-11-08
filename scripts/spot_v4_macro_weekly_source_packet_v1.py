@@ -612,6 +612,164 @@ def _fetch_p05_official_week_source(
         }
 
 
+# P0-5: bounded official global PRE-WEEK context. This is NOT a verified
+# sweep of all unplanned weekend/global shocks or a canonical M9B event list.
+_P05_GLOBAL_SOURCE_URLS = {
+    "OPEC_PLUS_POLICY": "https://www.opec.org/pr-detail/620-1-november-2026.html",
+    "TREASURY_FINCEN_CRYPTO": "https://home.treasury.gov/news/press-releases/sb0685",
+    "TREASURY_OFAC_SANCTIONS": "https://home.treasury.gov/news/press-releases/sb0686",
+}
+
+
+def _parse_p05_global_context(
+    raw: bytes, *, week_id: str, provider: str,
+) -> dict[str, Any]:
+    """Original official publishing text, without inferring any event time."""
+    _p05_week_gate(week_id)
+    if provider not in _P05_GLOBAL_SOURCE_URLS:
+        raise ValueError("P05_GLOBAL_PROVIDER_NOT_APPROVED")
+    if not isinstance(raw, bytes) or not 6_000 <= len(raw) <= 450_000:
+        raise ValueError("P05_GLOBAL_ORIGINAL_BYTES_INVALID")
+    parser = _P05VisibleTable()
+    parser.feed(raw.decode("utf-8", errors="strict"))
+    visible = " ".join(" ".join(parser.visible).split())
+    url = _P05_GLOBAL_SOURCE_URLS[provider]
+    checks = {
+        "OPEC_PLUS_POLICY": (
+            "Saudi Arabia, Russia, Iraq, Kuwait, Kazakhstan, Algeria, and Oman",
+            "met virtually on 1 November 2026",
+            "maintain September 2026 required production for December 2026",
+            "next meeting will be held on 29 November 2026",
+        ),
+        "TREASURY_FINCEN_CRYPTO": (
+            "Operation Economic Outcast Severs MEXC Global",
+            "November 6, 2026",
+            "Financial Crimes Enforcement Network (FinCEN) issued an order",
+            "effectively cutting off MEXC Global",
+            "U.S. financial system",
+        ),
+        "TREASURY_OFAC_SANCTIONS": (
+            "Operation Economic Outcast Sanctions Eight Canadian Money Services Businesses",
+            "November 6, 2026",
+            "designated eight money services businesses based in Canada",
+            "Iran",
+            "digital assets",
+        ),
+    }[provider]
+    if any(phrase not in visible for phrase in checks):
+        raise ValueError("P05_GLOBAL_PUBLISHER_OR_EVENT_STATEMENT_MISMATCH")
+    def context(event_id: str, name: str, category: str,
+                date: str, relevance: str, result: str,
+                blocking: bool) -> dict[str, Any]:
+        return {
+            "event_id": event_id,
+            "event_name": name,
+            "event_category": category,
+            "scheduled_at": None,
+            "expected_window": date,
+            "time_precision": "OFFICIAL_DATE_ONLY_NO_TIME_ATTESTATION",
+            "reference_week_id": week_id,
+            "relation_to_week": relevance,
+            "importance": "UNASSESSED",
+            "blocking_weekend_event": blocking,
+            "blocking_assessment_status": "REQUIRES_OPERATOR_IMPACT_REVIEW",
+            "verification_status": "OFFICIAL_ORIGINAL_STATEMENT_CAPTURED",
+            "official_result_status": result,
+            "source": url,
+            "source_class": "ORIGINAL_OFFICIAL_PUBLISHER_STATEMENT_CONTEXT_ONLY",
+            "retrieved_at": None,  # attached at time of bounded fetch
+            "actual": None,  # not an economic actual number or trade outcome
+            "m9e_approved": False,
+        }
+    if provider == "OPEC_PLUS_POLICY":
+        events = [
+            context(
+                "OPEC-W46-PREWEEK-NOV1", "OPEC+ seven participants maintain "
+                "December production targets", "OPEC_PLUS_POLICY",
+                "2026-11-01", "PRE_WEEK_CONTEXT",
+                "VERIFIED_OFFICIAL_PUBLISHED_DECISION", True,
+            ),
+            context(
+                "OPEC-W46-FUTURE-NOV29", "OPEC+ seven participants next "
+                "scheduled meeting", "OPEC_PLUS_SCHEDULE",
+                "2026-11-29", "FUTURE_OUTSIDE_TARGET_WEEK",
+                "WAIT_OFFICIAL_FUTURE_MEETING", False,
+            ),
+        ]
+    elif provider == "TREASURY_FINCEN_CRYPTO":
+        events = [context(
+            "FINCEN-W46-PREWEEK-MEXC", "FinCEN action affecting MEXC Global "
+            "US financial system access", "CRYPTO_REGULATORY_FINANCIAL_SANCTIONS",
+            "2026-11-06", "PRE_WEEK_CONTEXT",
+            "VERIFIED_OFFICIAL_PUBLISHED_ACTION", True,
+        )]
+    else:
+        events = [context(
+            "OFAC-W46-PREWEEK-CANADA", "OFAC sanctions eight Canadian "
+            "money services businesses", "GEOPOLITICAL_FINANCIAL_SANCTIONS",
+            "2026-11-06", "PRE_WEEK_CONTEXT",
+            "VERIFIED_OFFICIAL_PUBLISHED_ACTION", True,
+        )]
+    return {
+        "status": "OFFICIAL_GLOBAL_PREWEEK_CONTEXT_SUBSET",
+        "source_url": url,
+        "week_id": week_id,
+        "events": events,
+        "covered_categories": (
+            ["OPEC_PLUS_POLICY_AND_NEXT_MEETING"] if provider == "OPEC_PLUS_POLICY"
+            else ["TREASURY_FINCEN_CRYPTO_SANCTIONS"] if provider ==
+                 "TREASURY_FINCEN_CRYPTO"
+            else ["TREASURY_OFAC_FINANCIAL_SANCTIONS"]
+        ),
+        "within_week_unplanned_events_checked": False,
+        "full_weekly_calendar_verified": False,
+        "weekend_global_inventory_verified": False,
+        "weekend_global_inventory_status": "UNVERIFIED",
+        "source_scope": "PINNED_W46_OFFICIAL_CONTEXT_ONLY",
+        "source_complete": False,
+        "decision_authority": "NONE",
+    }
+
+
+def _fetch_p05_global_context_source(
+    week_id: str, *, provider: str,
+) -> dict[str, Any]:
+    """Fixed original publisher, no redirects, no dynamic URL discovery."""
+    if provider not in _P05_GLOBAL_SOURCE_URLS:
+        raise ValueError("P05_GLOBAL_PROVIDER_NOT_APPROVED")
+    try:
+        _p05_week_gate(week_id)
+        url = _P05_GLOBAL_SOURCE_URLS[provider]
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(url, headers={
+                "Accept": "text/html",
+                "User-Agent": "Bottrade-Spot-M9B-P05/1.0 (global-source-only)",
+            }), timeout=12,
+        ) as response:
+            if response.status != 200 or response.geturl() != url:
+                raise ValueError("P05_GLOBAL_ORIGIN_MISMATCH")
+            raw = response.read(450_001)
+        parsed = _parse_p05_global_context(
+            raw, week_id=week_id, provider=provider,
+        )
+        captured = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        return {
+            **parsed,
+            "sha256": sha256(raw).hexdigest(),
+            "raw_bytes_b64": b64encode(raw).decode("ascii"),
+            "captured_at": captured,
+        }
+    except (ValueError, TypeError, UnicodeError, HTTPError, URLError,
+            TimeoutError, OSError) as exc:
+        return {
+            "status": "WAIT_P05_"+provider+"_SOURCE",
+            "error_type": type(exc).__name__,
+            "weekend_global_inventory_status": "UNVERIFIED",
+            "weekend_global_inventory_verified": False,
+            "full_weekly_calendar_verified": False,
+        }
+
+
 def _fetch_td_consensus_reference(week_id: str) -> dict[str, Any]:
     """Exact host/path HTTPS read after an aggregator disagreement, fail closed."""
     try:
