@@ -1,3 +1,13 @@
+## 8 NOV 2026 — P0-3 QWEN MERGED AND DEPLOYED TO OPERATOR SOURCE CHECKOUT
+
+**Result:** `P0_3_LOCAL_QWEN_PERSISTENT_ASSETS_PASS / M9B_SOURCE_PR1899_MERGED / VERIFIED_OPERATOR_SOURCE_CHECKOUT / ACTUAL_QWEN_INFERENCE_PASS / M1_PUBLICATION_OFF / WEEKLY_NATURAL_PENDING`. PR #1899 merged `a5463b1d19f63413cff469b81d2cf2ce2a8928c0` into main; `/home/bottrade-spot-sync` clean detached checkout promoted from `b716b014` to that exact SHA, script Git blob `66f4c74eac3db5bee4d7d506ee84f709f7b2122d`. Rollback pointer recorded. **No application release, BS/PAPER/Web, systemd service/timer or trading authority changed.**
+
+**Live post-promote smoke:** Executed from `/home/bottrade-spot-sync` with existing Python venv and `--free-consensus-preview --qwen-local-advisory`, exact W46. Exit0; original TD source raw SHA `5f9d9eb128e5a3763ec6a3081bee7ba8c248a665a9d50e0ee132e9cbe037a42a`, result `CPI_MOM 0.3`, local Qwen `model_invocation_performed=true` and `MODEL_ADVISORY_MATCHES_PYTHON_ONLY`. `m9b_gate_status=WAIT_SOURCE`, `survey_consensus_verified=false`, `auto_publish_allowed=false`, `m1_baseline_mutation=false`. Source-only no write, no schedule or live order. Installed private model+CLI persisted in `/var/lib/sentinelx/bottrade-spot-qwen-2b` with pinned hashes. Native 333/333 relevant macro tests PASS before merge.
+
+**Automation:** Existing GPT weekly task Sun 19.00 WIB amended to use the local Qwen-enabled M9B command via approved SentinelX (same task, no new timer). Qwen's result can only corroborate a **Python-matched** original-byte evidence candidate; NO_MATCH skips model and remains unresolved; no model ownership of consensus verification or M1. **Next natural task execution and broader complete-source inventory remain open.** The historical `/home/coin_screener_v4_0_0_rc1_1/app` M9B runtime script remains an older release and was **not** overwritten.
+
+---
+
 ## 8 NOV 2026 — P0-3 PERSISTENT LOCAL QWEN3.5 2B SOURCE-ONLY ADVISORY, NATIVE AND LIVE W46 VERIFIED
 
 **Operator scope:** Scoped owner exception in `docs/canonical/CHANGE_CONTROL.md` permits Qwen3.5 2B source-only research inside M9B despite the earlier hard feature freeze. **No new systemd service/timer, daemon, M9C provider, READY or execution authority.** The model and exact pinned llama.cpp binary were installed persistently, mode 0750/0640, under `/var/lib/sentinelx/bottrade-spot-qwen-2b` (service identity `sentinelx`) using SHA256 validation. Model `qwen3.5:2b-q4_K_M`, digest `20cb277f0967ace47b0b5d5658e5e494a88937f7378b74b5a266496400938f4c`, actual 1,274,396,992 B; `llama-cli` build 12194 digest `d6cc36e5fdc2eedd6e052dc7eb1e29d21065331e37e31f57ab2ca4720635dba2` (package release archive itself separately SHA-pinned). **No auto-download inside M9B code.**
