@@ -1,3 +1,25 @@
+## 8 NOV 2026 — P0-5 GLOBAL PREWEEK CONTEXT PR1905 MERGED AND POST-MERGE VERIFIED
+
+**Code provenance:** PR #1905 `fix(m9b P0-5): original OPEC, FinCEN and OFAC W46 preweek global-context receipts` was **MERGED into GitHub main** at `2e5312cfece9f7e03231f035c2712ccb13230b47`. Git source-only operator checkout `/home/bottrade-spot-sync` was confirmed clean at rollback SHA `3d647abb6a79f80b2513c0a53828f21e1d4f2b32`, fetched exact main, verified ancestry, promoted to merged SHA; clean after with M9B source code Git blob `97e0c7dc3cb1dcffb94ff742e17244b271534bef`. The historical protected application-release script SHA256 remains `5a3a8369ca37ff10612619ef7153255c7c57498ecc5fe8bc968d56dc5691f777`, not overwritten. No new daemon/timer, BS/PAPER/READY/BE/LIVE changes or systemd restarts.
+
+**Native testing:** Exact feature code source SHA `70d6f8cb4d76150a367577753810a7ba9b3f70df`: **46/46 targeted original-source M9B unit tests** and **18 relevant native macro M9B/M9C/M9D files 370/370 PASS**, no failing file. New tests validate raw publisher text, historical vs future event classification, protected SOP `UNVERIFIED` status, attempted spoof in script/comments, bad week/source, and immutable raw evidence replay with SHA, event/timestamp parity and cutoff.
+
+**Original-source proof:** A real W46 one-shot opt-in `--free-consensus-preview --free-evidence-archive --qwen-local-advisory` in private ephemeral `/tmp` state root returned exit0, all three new official original publisher statements decoded and SHA256 matched the immutable archive:
+- `OPEC_PLUS_POLICY` live SHA256 `4c11b5bc27647d1357eb08762079d068e8b451b4eb0aa1716af67ca7c71edcdd`.
+- `TREASURY_FINCEN_CRYPTO` live SHA256 `52535ccc3e10f450c9e67c0d846a104eadfc3169091c4f219421ede57caa5c56`.
+- `TREASURY_OFAC_SANCTIONS` live SHA256 `c9dc37275f3346327f52559868aad336f6696b23c441f218904268a736c260db`.
+These are **capture-specific hashes**, not static expected website bytes. Four context entries included three `PRE_WEEK_CONTEXT` official decisions before W46 and an OPEC future 29 Nov meeting beyond W46. No actual event time fabricated, `retrieved_at` captured UTC. No automatic M9E event approval.
+
+**Post-merge deployed Git source smoke:** Executed approved existing Python venv source-only CLI from exact merged SHA using original OPEC/Treasury/Fed/NBS/BLS publishers and local Qwen. Exit0, 3 new official source statuses `OFFICIAL_GLOBAL_PREWEEK_CONTEXT_SUBSET`, 4 context entries, 3 Treasury auctions, 2 NBS CPI/PPI, 7 Fed speaker entries, Qwen `MODEL_ADVISORY_MATCHES_PYTHON_ONLY`. **Global weekend remains `UNVERIFIED`**, `unplanned_w46_weekend_sources_swept=false`, M9B `WAIT_SOURCE`, weekly packet published false, M1 mutation false. VPS OOM 0, failed systemd units 0, no residual Qwen process.
+
+**Existing weekly ChatGPT automation:** task `6ad5769fda10819180bae442209ef299` enabled, Sunday **19:00 WIB**, same schedule; prompt updated in place to read the new original publisher receipts and label all events correctly, without treating this as a 7-day/7-category weekend sweep or evidence for a different week. First natural execution with this change not yet verified. No new scheduler/service.
+
+**Still OPEN:** This only captures three historically known primary official statements **before** W46 and one meeting after W46. A dynamic original-source **9–15 Nov 2026 weekend** audit with completeness/revision/unknown catalyst coverage has NOT been performed. OPEC emergency production decisions, new oil supply/shipping shocks, sanctions enacted in W46, conflict updates, tariff/trade shocks, emergency Fed/Treasury, financial market crises, crypto ETF regulation/new actions, complete BEA/Census/ISM/Fed regional/other China NBS, and all other unforeseen events remain **UNVERIFIED**. SOP `UNVERIFIED != VERIFIED_EMPTY`; do not claim P0-5 complete or allow automatic M9C/M9D/M1 publication from these receipts alone. P0-4 Bloomberg survey original PIT record independently remains unverified.
+
+**Result:** `P0_5_GLOBAL_ORIGINAL_SOURCE_SUBSET_PASS / PR1905_MERGED / NATIVE_370_PASS / LIVE_QWEN_SOURCE_ONLY_PASS / GLOBAL_WEEKEND_INVENTORY_PARTIAL / M9B_WAIT_SOURCE / M1_NO_MUTATION`.
+
+---
+
 ## 8 NOV 2026 — P0-5 OFFICIAL GLOBAL PRE-WEEK CONTEXT: OPEC+, FINCEN MEXC, OFAC CANADA
 
 **Task and architectural boundary:** Per SOP `SOP-Weekly-Macro-BTC-v1.4.md` §§A–C, global/weekend inventory must distinguish `UNVERIFIED` from `VERIFIED_EMPTY`/ `VERIFIED_WITH_EVENTS`, require official proof, and never infer a Saturday/Sunday absence from a partial source list. Extends the **existing** M9B opt-in `--free-consensus-preview` and `--free-evidence-archive` only. No new independent service, timer, provider, M9E approved calendar, trading/READY authority, canonical publication, autonomous global crawler or unlimited URL fetching. W46-only source receipts fail closed for subsequent weeks until independently source-verified.
