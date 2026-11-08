@@ -213,4 +213,127 @@ class PrimaryPublisherTests(unittest.TestCase):
         self.assertEqual(fail["events"],[])
         self.assertFalse(fail["m9b_weekly_calendar_promotion"])
 
+
+# Reuses the existing M9B read-only source preview owner. Secondary consensus
+# evidence never constitutes original survey approval or a canonical forecast.
+from base64 import b64encode
+from hashlib import sha256
+from scripts.spot_v4_macro_weekly_source_packet_v1 import (
+    _td_consensus_reference_url, _parse_td_consensus_rows,
+    _reconcile_td_consensus_conflicts,
+)
+
+_TD_W46 = "2026-11-09/2026-11-15"
+_TD_HTML = b"""
+<html><body><table>
+<tr><td>Release Date</td><td>Time*</td><td>&nbsp;</td><td>Economic Indicator/Event</td><td>Data for Period</td><td>Units</td><td>Consensus Forecast</td><td>Last Period</td></tr>
+<tr><td>Nov 10</td><td>8:30</td><td></td><td>Consumer Price Index</td><td>Oct</td><td>M/M % Chg.</td><td>0.3</td><td>0.6</td></tr>
+<tr><td>Nov 13</td><td>8:30</td><td></td><td>PPI Final Demand</td><td>Oct</td><td>M/M % Chg.</td><td>0.4</td><td>1.3</td></tr>
+<tr><td>Nov 13</td><td>8:30</td><td></td><td>PPI Ex Food and Energy</td><td>Oct</td><td>M/M % Chg.</td><td>0.3</td><td>0.7</td></tr>
+</table></body></html>
+"""
+
+def _td_fixture():
+    return {
+        "status": "TD_SECONDARY_CONSENSUS_ROWS",
+        "week_id": _TD_W46,
+        "source_url": _td_consensus_reference_url(_TD_W46),
+        "publication_date_in_url": "2026-11-06",
+        "captured_at": "2026-11-08T02:45:00Z",
+        "sha256": sha256(_TD_HTML).hexdigest(),
+        "raw_bytes_b64": b64encode(_TD_HTML).decode("ascii"),
+        "rows": _parse_td_consensus_rows(_TD_HTML, week_id=_TD_W46),
+    }
+
+def _td_evidence_fixture():
+    return {
+        "week_id": _TD_W46, "source_cutoff": "2026-11-08T02:46:00Z",
+        "items": [{
+            "status":"FORECAST_CONFLICT", "metric":"CPI_MOM",
+            "unit":"PERCENT", "period":"2026-10",
+            "scheduled_at_utc":"2026-11-10T13:30:00+00:00",
+            "observations":[
+                {"provider":"BIQUOTE","normalized_forecast":"0.5"},
+                {"provider":"SHOWMYTRADES","normalized_forecast":"0.3"},
+            ],
+        }],
+    }
+
+class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
+    def test_td_friday_url_w46(self):
+        self.assertEqual(
+            _td_consensus_reference_url(_TD_W46),
+            "https://economics.td.com/domains/economics.td.com/documents/reports/bottom-line/tables/2026-11-06/upcoming.htm",
+        )
+
+    def test_td_rejects_non_monday_week(self):
+        with self.assertRaisesRegex(ValueError, "WEEK_INVALID"):
+            _td_consensus_reference_url("2026-11-10/2026-11-16")
+
+    def test_metric_month_unit_rows(self):
+        rows = _parse_td_consensus_rows(_TD_HTML, week_id=_TD_W46)
+        self.assertEqual([(r["metric"],r["period"],r["forecast"]) for r in rows], [
+            ("CPI_MOM","2026-10","0.3"),
+            ("PPI_MOM","2026-10","0.4"),
+            ("CORE_PPI_MOM","2026-10","0.3"),
+        ])
+        self.assertTrue(all(r["consensus_survey_attested"] is False for r in rows))
+
+    def test_cpi_corroborated_candidate_but_not_canonical(self):
+        out = _reconcile_td_consensus_conflicts(_td_evidence_fixture(), _td_fixture())
+        self.assertEqual(out["status"], "SECONDARY_REFERENCE_CAPTURED")
+        self.assertFalse(out["survey_consensus_verified"])
+        self.assertFalse(out["auto_publish_allowed"])
+        case = out["items"][0]
+        self.assertEqual(case["status"], "CORROBORATED_CONSENSUS_CANDIDATE")
+        self.assertEqual(case["candidate_value"], "0.3")
+        self.assertEqual(case["outlier_pending_review"],[
+            {"provider":"BIQUOTE","value":"0.5"},
+        ])
+        self.assertIsNone(case["forecast_for_canonical_baseline"])
+
+    def test_raw_sha_must_match(self):
+        snap = _td_fixture()
+        snap["sha256"] = "0"*64
+        with self.assertRaisesRegex(ValueError, "SHA_INVALID"):
+            _reconcile_td_consensus_conflicts(_td_evidence_fixture(), snap)
+
+    def test_rows_must_be_bound_to_raw_html(self):
+        snap = _td_fixture()
+        snap["rows"][0]["forecast"] = "0.5"
+        with self.assertRaisesRegex(ValueError, "NOT_SOURCE_BOUND"):
+            _reconcile_td_consensus_conflicts(_td_evidence_fixture(), snap)
+
+    def test_post_cutoff_source_rejected(self):
+        snap = _td_fixture()
+        snap["captured_at"] = "2026-11-09T00:00:00Z"
+        with self.assertRaisesRegex(ValueError, "FUTURE_CAPTURE"):
+            _reconcile_td_consensus_conflicts(_td_evidence_fixture(), snap)
+
+    def test_other_period_does_not_corroborate(self):
+        e = _td_evidence_fixture()
+        e["items"][0]["period"] = "2026-09"
+        out = _reconcile_td_consensus_conflicts(e, _td_fixture())
+        self.assertEqual(out["items"][0]["status"], "FORECAST_CONFLICT_UNRESOLVED")
+
+    def test_unavailable_reference_keeps_wait(self):
+        out = _reconcile_td_consensus_conflicts(
+            _td_evidence_fixture(), {"status":"WAIT_TD_CONSENSUS_REFERENCE"},
+        )
+        self.assertEqual(out["status"], "WAIT_CONSENSUS_REFERENCE")
+        self.assertEqual(out["items"], [])
+
+    def test_wrong_source_origin_is_not_admitted(self):
+        snap = _td_fixture()
+        snap["source_url"] = "https://example.net/upcoming.htm"
+        with self.assertRaisesRegex(ValueError, "ORIGIN_INVALID"):
+            _reconcile_td_consensus_conflicts(_td_evidence_fixture(), snap)
+
+    def test_non_td_content_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "HEADER_MISSING"):
+            _parse_td_consensus_rows(
+                b"x"*450, week_id=_TD_W46,
+            )
+
+
 if __name__=="__main__":unittest.main()
