@@ -1,3 +1,11 @@
+## 8 NOV 2026 ~19:26 WIB — P0 W46 NY FED ORIGINAL SOURCE-ONLY COVERAGE
+
+The existing M9B preview was missing first-party New York Fed own release dates. Existing M9B CLI now reads the original NY Fed `i-nov26.html` economic calendar **only in source-only opt-in preview**, extracting the three NYFed-owned releases for W46 (SCE Nov9, Consumer Credit Panel Nov10 and Staff Nowcast Nov13 ET→Nov14 00:45 WIB). The official calendar also links to many non-NYFed publishers, which remain non-primary and are not duplicated. BLS3/DoL1/ADP1/Census2+NYFed3 = **10 projected source-only calendar rows** in isolated candidate preview; `WEEKEND_WIB` on NYFed Staff Nowcast is evidence of timezone coverage, not of global weekend completeness.
+
+Existing M9B immutable raw-evidence archive is reused with exact original HTML/URL/SHA/reparse/cutoff, no new subsystem; dedicated positive+negative 70/70 PASS and live temporary real-source canary PASS on reviewed candidate SHA `336bf985418c5bb9a4f7a6d4dfbf02e382c7454e`. **M9B remains PARTIAL/WAIT_SOURCE** due to missing total seven-day US/global/weekend and original survey PIT. M9C→M9D→M1 W46 auto-publication not proven, W45 immutable, no M21/READY/PAPER/Telegram/BE/LIVE authority. See `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md` for producer receipts and protected application release boundary.
+
+---
+
 ## 8 NOV 2026 ~19:10 WIB — W46 CENSUS M9B SOURCE SYNC VERIFIED (NOT AUTO-PUBLISH)
 
 PR #1912 code for the existing M9B Census original-publisher calendar source-only subset is now **merged and synchronized to the VPS detached Git source checkout** at `0deb810172cc68a5f7b88ff7fb243ff8511796cc`, clean. Exact 66/66 focused tests pass; post-switch live W46 source-preview finds Census2 and BLS3/DoL1/ADP1 = 7 projected M9B calendar rows. The protected historical Macro application CLI was **not** overwritten; existing M1 baseline and summary hashes did not change. The last active baseline is W45, while W46 M9B still `PARTIAL/WAIT_SOURCE`, forecast-survey PIT and global/weekend inventory unverified, and M9C/M9D/M1 production auto-publication unproven. No weekly-auto flag, READY/PAPER/BE/LIVE change. Rollback point for source checkout only is `d4ed590eabe3bcde6d687f45ee9802e5e12701fb`. Exact receipt is recorded in `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
