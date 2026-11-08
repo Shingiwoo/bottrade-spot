@@ -20,6 +20,8 @@ from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     main as m9b_cli_main, _archive_free_forecast_snapshots,
     _fetch_official_bls_snapshot, _project_bls_official_subset_to_m9b,
     _fetch_census_official_week_snapshot, _project_census_official_subset_to_m9b,
+    _parse_nyfed_own_week, _fetch_nyfed_own_snapshot,
+    _project_nyfed_own_subset_to_m9b,
     _parse_adp_official_pulse_week, _fetch_adp_official_pulse_snapshot,
     _fetch_dol_official_week_snapshot, _project_additional_official_calendar_subset,
     _fed_board_month_url, _parse_fed_board_month_speeches,
@@ -1847,6 +1849,184 @@ class P05CensusOriginalAnnualCalendarPreviewTests(unittest.TestCase):
             self.assertEqual(list(
                 (root / "automation" / "m9b_free_forecast_snapshots_v1").glob("*.json")
             ), [])
+
+
+class P05NYFedOwnOriginalCalendarSafetyTests(unittest.TestCase):
+    WEEK = "2026-11-09/2026-11-15"
+    URL = "https://www.newyorkfed.org/research/calendars/i-nov26.html"
+
+    @staticmethod
+    def fixture():
+        # Source's native weekday grid; independent, entirely synthetic bytes.
+        from datetime import timedelta
+        days = []
+        for n in range(1, 31):
+            d = date(2026, 11, n)
+            if d.weekday() >= 5:
+                continue
+            row = {
+                9: [("Survey of Consumer Expectations", "11:00",
+                     "https://www.newyorkfed.org/microeconomics/calendar.html")],
+                10: [("Consumer Credit Panel", "11:00",
+                      "https://www.newyorkfed.org/microeconomics/calendar.html")],
+                13: [("New York Fed Staff Nowcast", "12:45",
+                      "https://www.newyorkfed.org/research/policy/nowcast#/nowcast")],
+            }.get(n, [])
+            fragments = "".join(
+                f'<a href="{uri}" target="_NEW">{name}</a>'
+                f'<br/>({clock})<br/><br/>'
+                for name, clock, uri in row
+            )
+            inner = (f'<br/><br/><span class="ts-accordion-content">'
+                     f'{fragments}</span>') if fragments else ""
+            days.append(
+                f'<td width="104" height="80" class="somatdR dirColL">'
+                f'<div>{n:02d}{inner}</div></td>'
+            )
+        html = (
+            "<html><title>Economic Indicators Calendar - November 2026</title>"
+            "<body>" + "<p>Official monthly economic calendar details.</p>"*950
+            + "<table><tr>" + "</tr><tr>".join(days) + "</tr></table>"
+            + "</body></html>"
+        )
+        return html.encode("utf-8")
+
+    def snapshot(self):
+        raw = self.fixture()
+        parsed = _parse_nyfed_own_week(raw, week_id=self.WEEK)
+        parsed.update({
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "captured_at": "2026-11-08T12:18:00Z",
+            "raw_bytes_b64": base64.b64encode(raw).decode(),
+        })
+        return parsed
+
+    def test_original_nyfed_three_own_events_causal_utc_wib(self):
+        snap = self.snapshot()
+        self.assertEqual(snap["status"], "NYFED_OWN_RELEASE_CALENDAR_SUBSET")
+        self.assertEqual(len(snap["events"]), 3)
+        self.assertEqual(
+            [e["scheduled_at_utc"] for e in snap["events"]],
+            ["2026-11-09T16:00:00+00:00",
+             "2026-11-10T16:00:00+00:00",
+             "2026-11-13T17:45:00+00:00"],
+        )
+        self.assertEqual(snap["events"][2]["release_time_wib"],
+                         "2026-11-14T00:45:00+07:00")
+        self.assertEqual([e["is_weekend_wib"] for e in snap["events"]],
+                         [False, False, True])
+        self.assertTrue(all(e["consensus"] is None and e["actual"] is None
+                            for e in snap["events"]))
+        self.assertFalse(snap["full_us_calendar_verified"])
+        self.assertFalse(snap["weekend_global_inventory_verified"])
+        rows = _project_nyfed_own_subset_to_m9b(
+            snapshot=snap, week_id=self.WEEK,
+        )
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(all(e["importance"] == "UNASSESSED" and
+                            e["verification_status"] == "PARTIAL" and
+                            e["weekly_inventory_verified"] is False
+                            for e in rows))
+        packet = build_weekly_source_packet(
+            week_id=self.WEEK,
+            generated_at="2026-11-08T12:19:00Z",
+            calendar_events=rows,
+        )
+        self.assertEqual(packet["weekly_calendar"]["status"], "PARTIAL")
+        self.assertNotEqual(packet["completeness"]["gate_status"],
+                            "READY_FOR_REASONING")
+        self.assertTrue(validate_weekly_source_packet(
+            packet, require_content_hash=True,
+        ))
+
+    def test_nyfed_cross_month_and_corrupted_html_fail_closed(self):
+        with self.assertRaisesRegex(ValueError, "CROSS_MONTH_NOT_AUDITED"):
+            _parse_nyfed_own_week(
+                self.fixture(), week_id="2026-11-30/2026-12-06",
+            )
+        raw = self.fixture()
+        wrong_date = raw.replace(b"November 2026", b"October 2026", 1)
+        with self.assertRaisesRegex(ValueError, "MONTH_IDENTITY_INVALID"):
+            _parse_nyfed_own_week(wrong_date, week_id=self.WEEK)
+        wrong_link = raw.replace(
+            b"https://www.newyorkfed.org/microeconomics/calendar.html",
+            b"https://nyfed.attacker.example/microeconomics/calendar.html", 1,
+        )
+        with self.assertRaisesRegex(ValueError, "OWN_SERIES_SOURCE_INVALID"):
+            _parse_nyfed_own_week(wrong_link, week_id=self.WEEK)
+        wrong_clock = raw.replace(b"(11:00)", b"(23:00)", 1)
+        with self.assertRaisesRegex(ValueError, "RELEASE_CLOCK_INVALID"):
+            _parse_nyfed_own_week(wrong_clock, week_id=self.WEEK)
+        missing_clock = raw.replace(b"(11:00)", b"no release clock", 1)
+        with self.assertRaisesRegex(ValueError, "LABEL_TIME_PARITY_INVALID"):
+            _parse_nyfed_own_week(missing_clock, week_id=self.WEEK)
+        self.assertFalse(_project_nyfed_own_subset_to_m9b(
+            snapshot={"status": "WAIT_NYFED_OWN_ORIGINAL_SOURCE"},
+            week_id=self.WEEK,
+        ))
+
+    def test_nyfed_projection_rejects_forged_approval_and_source(self):
+        base = self.snapshot()
+        for field, value in (
+            ("sha256", "not-a-hash"),
+            ("source_url", "https://newyorkfed.evil.test/calendar"),
+            ("week_id", "2026-11-16/2026-11-22"),
+        ):
+            bad = deepcopy(base)
+            bad[field] = value
+            with self.assertRaisesRegex(ValueError, "SUBSET_PROVENANCE_INVALID"):
+                _project_nyfed_own_subset_to_m9b(
+                    snapshot=bad, week_id=self.WEEK,
+                )
+        forged = deepcopy(base)
+        forged["events"][0]["approval_status"] = "M9E_APPROVED"
+        with self.assertRaisesRegex(ValueError, "EVENT_UNTRUSTED"):
+            _project_nyfed_own_subset_to_m9b(
+                snapshot=forged, week_id=self.WEEK,
+            )
+
+    def test_nyfed_original_archive_immutable_parity_and_future_capture(self):
+        snap = self.snapshot()
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root/"automation").mkdir(mode=0o700)
+            args = dict(state_root=root, week_id=self.WEEK,
+                        source_cutoff="2026-11-08T12:19:00Z",
+                        snapshots={}, bls_snapshot={"status": "WAIT_BLS_SOURCE"},
+                        nyfed_snapshot=snap)
+            result = _archive_free_forecast_snapshots(**args)
+            self.assertEqual(result["status"], "ARCHIVED_IMMUTABLE")
+            body = Path(result["path"]).read_bytes()
+            self.assertEqual(hashlib.sha256(body).hexdigest(), result["sha256"])
+            j = json.loads(body)
+            entry = j["providers"]["NYFED_OWN_CALENDAR"]
+            original = base64.b64decode(entry["raw_bytes_b64"])
+            self.assertEqual(hashlib.sha256(original).hexdigest(), entry["sha256"])
+            self.assertEqual(
+                _parse_nyfed_own_week(original,week_id=self.WEEK)["events"],
+                snap["events"],
+            )
+            self.assertFalse(entry["full_us_calendar_verified"])
+            self.assertFalse(entry["weekend_global_inventory_verified"])
+            self.assertFalse(j["calendar_complete"])
+            self.assertFalse(j["survey_consensus_verified"])
+        for key, value, code in (
+            ("sha256", "0"*64, "ARCHIVE_SHA_INVALID"),
+            ("events", [], "ARCHIVE_EVENT_PARITY_INVALID"),
+            ("source_url", "https://nyfed.attacker.test/", "ARCHIVE_ORIGIN_OR_WEEK_INVALID"),
+            ("captured_at", "2026-11-08T12:25:00Z", "ARCHIVE_FUTURE_CAPTURE"),
+        ):
+            with TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root/"automation").mkdir(mode=0o700)
+                bad = deepcopy(snap)
+                bad[key] = value
+                with self.assertRaisesRegex(ValueError, code):
+                    _archive_free_forecast_snapshots(**{
+                        **args, "state_root": root, "nyfed_snapshot": bad,
+                    })
+                evidence = root/"automation"/"m9b_free_forecast_snapshots_v1"
+                self.assertFalse(evidence.exists() and list(evidence.glob("*.json")))
 
 
 if __name__ == "__main__":
