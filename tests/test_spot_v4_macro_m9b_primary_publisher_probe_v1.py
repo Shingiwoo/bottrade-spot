@@ -25,6 +25,8 @@ from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     _fetch_fed_board_month_speeches,
     _parse_p05_treasury_w46, _parse_p05_nbs_w46,
     _fetch_p05_official_week_source,
+    _parse_p05_global_context, _fetch_p05_global_context_source,
+    _P05_GLOBAL_SOURCE_URLS,
 )
 import unittest
 
@@ -610,6 +612,216 @@ class P05TreasuryNbsOriginalScheduleTests(unittest.TestCase):
             self.assertFalse(packet["weekend_global_inventory_verified"])
             self.assertEqual(packet["decision_authority"],"NONE")
             self.assertFalse(packet["m9e_approved"])
+
+class P05OriginalGlobalPreWeekContextTests(unittest.TestCase):
+    WEEK = "2026-11-09/2026-11-15"
+    CASES = {
+        "OPEC_PLUS_POLICY": (
+            "Saudi Arabia, Russia, Iraq, Kuwait, Kazakhstan, Algeria, and Oman "
+            "reaffirm commitment to market stability. "
+            "Saudi Arabia, Russia, Iraq, Kuwait, Kazakhstan, Algeria, and Oman "
+            "met virtually on 1 November 2026 to discuss oil. "
+            "They decided to maintain September 2026 required production for "
+            "December 2026 as detailed in the table. "
+            "The next meeting will be held on 29 November 2026.",
+        ),
+        "TREASURY_FINCEN_CRYPTO": (
+            "Operation Economic Outcast Severs MEXC Global's Access "
+            "to the U.S. Financial System. November 6, 2026. "
+            "The Financial Crimes Enforcement Network (FinCEN) issued an order "
+            "effectively cutting off MEXC Global's access to the "
+            "U.S. financial system.",
+        ),
+        "TREASURY_OFAC_SANCTIONS": (
+            "Operation Economic Outcast Sanctions Eight Canadian Money Services "
+            "Businesses Enabling Iranian Regime. November 6, 2026. "
+            "Treasury designated eight money services businesses based in Canada "
+            "that help Iran and facilitate digital assets.",
+        ),
+    }
+
+    @classmethod
+    def fixture(cls, provider):
+        content=cls.CASES[provider]
+        return ("<html><body><h1>Official Publisher Statement</h1>"
+                +f"<main><p>{content}</p></main>"
+                +"<p>Copyright: Official issuer public press.</p>"*250
+                +"</body></html>").encode()
+
+    def test_three_real_official_publisher_text_fixtures_are_source_only(self):
+        for provider in self.CASES:
+            parsed=_parse_p05_global_context(
+                self.fixture(provider),week_id=self.WEEK,provider=provider)
+            self.assertEqual(parsed["status"],"OFFICIAL_GLOBAL_PREWEEK_CONTEXT_SUBSET")
+            self.assertEqual(parsed["source_url"],_P05_GLOBAL_SOURCE_URLS[provider])
+            self.assertEqual(len(parsed["events"]),
+                             2 if provider=="OPEC_PLUS_POLICY" else 1)
+            self.assertEqual(parsed["weekend_global_inventory_status"],"UNVERIFIED")
+            self.assertFalse(parsed["weekend_global_inventory_verified"])
+            self.assertFalse(parsed["within_week_unplanned_events_checked"])
+            self.assertFalse(parsed["source_complete"])
+            self.assertFalse(parsed["full_weekly_calendar_verified"])
+            self.assertEqual(parsed["decision_authority"],"NONE")
+            for item in parsed["events"]:
+                self.assertIsNone(item["scheduled_at"])
+                self.assertEqual(item["time_precision"],
+                                 "OFFICIAL_DATE_ONLY_NO_TIME_ATTESTATION")
+                self.assertEqual(item["importance"],"UNASSESSED")
+                self.assertFalse(item["m9e_approved"])
+                self.assertIsNone(item["actual"])
+                self.assertEqual(item["source"],_P05_GLOBAL_SOURCE_URLS[provider])
+                self.assertIn(item["official_result_status"],
+                              ("VERIFIED","WAIT_OFFICIAL"))
+
+    def test_preweek_opec_and_treasury_results_not_in_w46_calendar(self):
+        grouped={}
+        for provider in self.CASES:
+            grouped[provider]=_parse_p05_global_context(
+                self.fixture(provider),week_id=self.WEEK,provider=provider)
+        opec=grouped["OPEC_PLUS_POLICY"]["events"]
+        self.assertEqual(opec[0]["relation_to_week"],"PRE_WEEK_CONTEXT")
+        self.assertEqual(opec[0]["expected_window"],"2026-11-01")
+        self.assertTrue(opec[0]["blocking_weekend_event"])
+        self.assertEqual(opec[0]["official_result_status"],"VERIFIED")
+        self.assertEqual(opec[1]["relation_to_week"],"FUTURE_OUTSIDE_TARGET_WEEK")
+        self.assertEqual(opec[1]["expected_window"],"2026-11-29")
+        self.assertFalse(opec[1]["blocking_weekend_event"])
+        self.assertEqual(opec[1]["official_result_status"],"WAIT_OFFICIAL")
+        self.assertEqual(
+            grouped["TREASURY_FINCEN_CRYPTO"]["events"][0]["expected_window"],
+            "2026-11-06",
+        )
+        self.assertEqual(
+            grouped["TREASURY_OFAC_SANCTIONS"]["events"][0]["expected_window"],
+            "2026-11-06",
+        )
+
+    def test_wrong_week_or_unknown_publisher_fails_closed(self):
+        for provider in self.CASES:
+            with self.assertRaisesRegex(ValueError,"WEEK_NOT_AUDITED"):
+                _parse_p05_global_context(
+                    self.fixture(provider),week_id="2026-11-16/2026-11-22",
+                    provider=provider,
+                )
+            snap=_fetch_p05_global_context_source(
+                "2026-11-16/2026-11-22",provider=provider)
+            self.assertEqual(snap["status"],"WAIT_P05_"+provider+"_SOURCE")
+            self.assertEqual(snap["weekend_global_inventory_status"],"UNVERIFIED")
+        with self.assertRaisesRegex(ValueError,"PROVIDER_NOT_APPROVED"):
+            _parse_p05_global_context(
+                self.fixture("OPEC_PLUS_POLICY"),week_id=self.WEEK,
+                provider="UNKNOWN_PUBLIC_SITE",
+            )
+
+    def test_false_official_content_and_hidden_injection_fail_closed(self):
+        targets={
+            "OPEC_PLUS_POLICY": (
+                "next meeting will be held on 29 November 2026",
+                "next meeting will be held on 8 November 2026",
+            ),
+            "TREASURY_FINCEN_CRYPTO": (
+                "November 6, 2026", "November 8, 2026",
+            ),
+            "TREASURY_OFAC_SANCTIONS": (
+                "designated eight money services businesses based in Canada",
+                "designated nine money services businesses based in Canada",
+            ),
+        }
+        for provider, (old, replacement) in targets.items():
+            original=self.fixture(provider)
+            altered=original.replace(old.encode(),replacement.encode())
+            with self.assertRaisesRegex(ValueError,"STATEMENT_MISMATCH"):
+                _parse_p05_global_context(
+                    altered,week_id=self.WEEK,provider=provider,
+                )
+            # Reintroducing the exact phrase only into JS or comments never
+            # substitutes for an original visible publisher statement.
+            spoofed=altered.replace(b"</body>",
+                b"<script>"+old.encode()+b"</script><!--"+old.encode()
+                +b"--></body>")
+            with self.assertRaisesRegex(ValueError,"STATEMENT_MISMATCH"):
+                _parse_p05_global_context(
+                    spoofed,week_id=self.WEEK,provider=provider,
+                )
+
+    def test_immutable_original_sha_cutoff_event_replay_parity(self):
+        sources={}
+        for provider in self.CASES:
+            raw=self.fixture(provider)
+            stamp="2026-11-08T07:00:00Z"
+            parsed=_parse_p05_global_context(raw,week_id=self.WEEK,
+                                              provider=provider)
+            sources[provider]={
+                **parsed,"captured_at":stamp,
+                "events":[{**e,"retrieved_at":stamp}
+                          for e in parsed["events"]],
+                "sha256":hashlib.sha256(raw).hexdigest(),
+                "raw_bytes_b64":base64.b64encode(raw).decode(),
+            }
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"automation").mkdir(mode=0o700)
+            base=dict(state_root=root,week_id=self.WEEK,
+                      source_cutoff="2026-11-08T07:01:00Z",
+                      snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                      p05_global_snapshots=sources)
+            archived=_archive_free_forecast_snapshots(**base)
+            self.assertEqual(archived["status"],"ARCHIVED_IMMUTABLE")
+            doc=json.loads(Path(archived["path"]).read_bytes())
+            for key,snap in sources.items():
+                self.assertEqual(
+                    hashlib.sha256(base64.b64decode(
+                        doc["providers"][key]["raw_bytes_b64"])).hexdigest(),
+                    snap["sha256"],
+                )
+                self.assertEqual(
+                    doc["providers"][key]["weekend_global_inventory_status"],
+                    "UNVERIFIED",
+                )
+            self.assertEqual(
+                _archive_free_forecast_snapshots(**base)["status"],
+                "ALREADY_ARCHIVED_BYTE_IDENTICAL",
+            )
+            bad=deepcopy(sources)
+            bad["OPEC_PLUS_POLICY"]["sha256"]="0"*64
+            with self.assertRaisesRegex(ValueError,"ORIGINAL_SHA_INVALID"):
+                _archive_free_forecast_snapshots(
+                    **{**base,"p05_global_snapshots":bad})
+            bad=deepcopy(sources)
+            bad["TREASURY_FINCEN_CRYPTO"]["events"][0][
+                "official_result_status"]="WAIT_OFFICIAL"
+            with self.assertRaisesRegex(ValueError,"EVENT_PARITY_INVALID"):
+                _archive_free_forecast_snapshots(
+                    **{**base,"p05_global_snapshots":bad})
+            bad=deepcopy(sources)
+            bad["TREASURY_OFAC_SANCTIONS"]["captured_at"] = (
+                "2026-11-08T07:02:00Z"
+            )
+            with self.assertRaisesRegex(ValueError,"FUTURE_CAPTURE"):
+                _archive_free_forecast_snapshots(
+                    **{**base,"p05_global_snapshots":bad})
+            bad=deepcopy(sources)
+            bad["OPEC_PLUS_POLICY"]["source_url"]="https://unknown.example"
+            with self.assertRaisesRegex(ValueError,"ORIGIN_OR_WEEK_INVALID"):
+                _archive_free_forecast_snapshots(
+                    **{**base,"p05_global_snapshots":bad})
+
+    def test_wait_sources_never_claim_sweep_verified_or_empty(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"automation").mkdir(mode=0o700)
+            result=_archive_free_forecast_snapshots(
+                state_root=root,week_id=self.WEEK,
+                source_cutoff="2026-11-08T07:01:00Z",
+                snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                p05_global_snapshots={
+                    "OPEC_PLUS_POLICY":{"status":"WAIT_P05_OPEC_PLUS_POLICY_SOURCE"},
+                },
+            )
+            archived=json.loads(Path(result["path"]).read_bytes())
+            self.assertEqual(archived["providers"]["OPEC_PLUS_POLICY"][
+                "weekend_global_inventory_status"],"UNVERIFIED")
+            self.assertFalse(archived["calendar_complete"])
+            self.assertFalse(archived["m9b_published"])
+
 
 class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
     """M9B source-only external proxy evidence, never consensus/READY owner."""
