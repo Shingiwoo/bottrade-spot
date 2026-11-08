@@ -687,13 +687,13 @@ def _parse_p05_global_context(
                 "OPEC-W46-PREWEEK-NOV1", "OPEC+ seven participants maintain "
                 "December production targets", "OPEC_PLUS_POLICY",
                 "2026-11-01", "PRE_WEEK_CONTEXT",
-                "VERIFIED_OFFICIAL_PUBLISHED_DECISION", True,
+                "VERIFIED", True,
             ),
             context(
                 "OPEC-W46-FUTURE-NOV29", "OPEC+ seven participants next "
                 "scheduled meeting", "OPEC_PLUS_SCHEDULE",
                 "2026-11-29", "FUTURE_OUTSIDE_TARGET_WEEK",
-                "WAIT_OFFICIAL_FUTURE_MEETING", False,
+                "WAIT_OFFICIAL", False,
             ),
         ]
     elif provider == "TREASURY_FINCEN_CRYPTO":
@@ -701,14 +701,14 @@ def _parse_p05_global_context(
             "FINCEN-W46-PREWEEK-MEXC", "FinCEN action affecting MEXC Global "
             "US financial system access", "CRYPTO_REGULATORY_FINANCIAL_SANCTIONS",
             "2026-11-06", "PRE_WEEK_CONTEXT",
-            "VERIFIED_OFFICIAL_PUBLISHED_ACTION", True,
+            "VERIFIED", True,
         )]
     else:
         events = [context(
             "OFAC-W46-PREWEEK-CANADA", "OFAC sanctions eight Canadian "
             "money services businesses", "GEOPOLITICAL_FINANCIAL_SANCTIONS",
             "2026-11-06", "PRE_WEEK_CONTEXT",
-            "VERIFIED_OFFICIAL_PUBLISHED_ACTION", True,
+            "VERIFIED", True,
         )]
     return {
         "status": "OFFICIAL_GLOBAL_PREWEEK_CONTEXT_SUBSET",
@@ -755,6 +755,10 @@ def _fetch_p05_global_context_source(
         captured = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         return {
             **parsed,
+            "events": [
+                {**event, "retrieved_at": captured}
+                for event in parsed["events"]
+            ],
             "sha256": sha256(raw).hexdigest(),
             "raw_bytes_b64": b64encode(raw).decode("ascii"),
             "captured_at": captured,
