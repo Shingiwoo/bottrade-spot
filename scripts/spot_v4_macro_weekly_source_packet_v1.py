@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 from base64 import b64encode, b64decode
 import os
@@ -228,20 +228,37 @@ def _parse_td_consensus_rows(raw: bytes, *, week_id: str) -> list[dict[str, Any]
 _FED_BOARD_MONTH_BASE = "https://www.federalreserve.gov/newsevents/"
 
 
-def _fed_board_month_url(week_id: str) -> str:
+def _fed_board_month_sources_for_week(week_id: str) -> list[tuple[date, str]]:
+    """Return all official calendar months touched by a strict Mon–Sun week."""
     try:
-        left, right = (datetime.fromisoformat(value) for value in week_id.split("/"))
+        parts = week_id.split("/")
+        if len(parts) != 2:
+            raise ValueError("wrong number of week boundaries")
+        first, last = (date.fromisoformat(part) for part in parts)
     except (ValueError, TypeError, AttributeError) as exc:
         raise ValueError("FED_BOARD_WEEK_INVALID") from exc
-    if (right-left).days != 6 or left.weekday() != 0 or right.weekday() != 6:
+    if (last-first).days != 6 or first.weekday() != 0 or last.weekday() != 6:
         raise ValueError("FED_BOARD_WEEK_INVALID")
-    if (left.year, left.month) != (right.year, right.month):
+    months = [first.replace(day=1)]
+    if (first.year,first.month) != (last.year,last.month):
+        months.append(last.replace(day=1))
+    return [
+        (anchor, _FED_BOARD_MONTH_BASE+
+         f"{anchor.year}-{anchor.strftime('%B').lower()}.htm")
+        for anchor in months
+    ]
+
+
+def _fed_board_month_url(week_id: str) -> str:
+    """Legacy single-month helper. Never silently pick one cross-month page."""
+    sources = _fed_board_month_sources_for_week(week_id)
+    if len(sources) != 1:
         raise ValueError("FED_BOARD_CROSS_MONTH_REQUIRES_MULTIPLE_SOURCES")
-    return _FED_BOARD_MONTH_BASE + f"{left.year}-{left.strftime('%B').lower()}.htm"
+    return sources[0][1]
 
 
 def _parse_fed_board_month_speeches(
-    raw: bytes, *, week_id: str,
+    raw: bytes, *, week_id: str, month_anchor: date | None = None,
 ) -> dict[str, Any]:
     """Evidence only. Reject truncated/malformed publisher HTML as incomplete."""
     from html import unescape
@@ -249,10 +266,20 @@ def _parse_fed_board_month_speeches(
 
     if not isinstance(raw, bytes) or not 3_000 <= len(raw) <= 350_000:
         raise ValueError("FED_BOARD_MONTH_BYTES_INVALID")
-    url = _fed_board_month_url(week_id)
-    first, last = (datetime.fromisoformat(v).date() for v in week_id.split("/"))
+    sources = _fed_board_month_sources_for_week(week_id)
+    if month_anchor is None:
+        if len(sources) != 1:
+            raise ValueError("FED_BOARD_CROSS_MONTH_REQUIRES_MULTIPLE_SOURCES")
+        month_anchor, url = sources[0]
+    else:
+        matches = [(anchor, url) for anchor, url in sources
+                   if month_anchor == anchor]
+        if len(matches) != 1:
+            raise ValueError("FED_BOARD_MONTH_NOT_IN_REQUESTED_WEEK")
+        _, url = matches[0]
+    first, last = (date.fromisoformat(v) for v in week_id.split("/"))
     page = raw.decode("utf-8", errors="strict")
-    expected_title = f"Calendar: {first.strftime('%B')} {first.year}"
+    expected_title = f"Calendar: {month_anchor.strftime('%B')} {month_anchor.year}"
     if expected_title not in page or "cal-nojs" not in page:
         raise ValueError("FED_BOARD_MONTH_TITLE_OR_CALENDAR_INVALID")
     # Only the official static no-JS calendar. Ignore scripts/comments that
@@ -293,7 +320,7 @@ def _parse_fed_board_month_speeches(
         raw_time = match.group("time").strip().replace("a.m.", "AM").replace("p.m.", "PM")
         try:
             naive = datetime.strptime(
-                f"{first.year}-{first.month:02d}-{day:02d} {raw_time}",
+                f"{month_anchor.year}-{month_anchor.month:02d}-{day:02d} {raw_time}",
                 "%Y-%m-%d %I:%M %p",
             )
         except ValueError as exc:
@@ -335,7 +362,8 @@ def _parse_fed_board_month_speeches(
     holidays = []
     for match in holidays_found:
         try:
-            date = datetime(first.year, first.month, int(match.group("day"))).date()
+            date = datetime(month_anchor.year, month_anchor.month,
+                            int(match.group("day"))).date()
         except ValueError as exc:
             raise ValueError("FED_BOARD_HOLIDAY_DAY_INVALID") from exc
         if first <= date <= last:
@@ -365,32 +393,124 @@ def _parse_fed_board_month_speeches(
     }
 
 
+def _assemble_fed_board_month_snapshots(
+    week_id: str, snapshots: list[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """No multi-month promotion unless ALL original month bytes verify."""
+    months = _fed_board_month_sources_for_week(week_id)
+    if len(snapshots) != len(months):
+        raise ValueError("FED_BOARD_CROSS_MONTH_SOURCES_INCOMPLETE")
+    combined_events: list[dict[str, Any]] = []
+    combined_holidays: list[dict[str, Any]] = []
+    digests: dict[str, str] = {}
+    for (anchor, url), snapshot in zip(months, snapshots):
+        if (snapshot.get("status") != "FED_BOARD_MONTH_SPEECH_AND_HOLIDAY_SUBSET"
+                or snapshot.get("source_url") != url
+                or snapshot.get("week_id") != week_id):
+            raise ValueError("FED_BOARD_CROSS_MONTH_STATUS_OR_ORIGIN_INVALID")
+        original = b64decode(str(snapshot.get("raw_bytes_b64") or ""), validate=True)
+        digest = sha256(original).hexdigest()
+        if digest != snapshot.get("sha256"):
+            raise ValueError("FED_BOARD_CROSS_MONTH_ORIGINAL_SHA_INVALID")
+        rechecked = _parse_fed_board_month_speeches(
+            original, week_id=week_id, month_anchor=anchor,
+        )
+        if (rechecked["events"] != snapshot.get("events")
+                or rechecked["holidays"] != snapshot.get("holidays")):
+            raise ValueError("FED_BOARD_CROSS_MONTH_SOURCE_ROWS_INVALID")
+        at = datetime.fromisoformat(
+            str(snapshot.get("captured_at")).replace("Z", "+00:00")
+        )
+        if at.utcoffset() is None:
+            raise ValueError("FED_BOARD_CROSS_MONTH_CAPTURE_TZ_REQUIRED")
+        digests[anchor.isoformat()[:7]] = digest
+        combined_events.extend(rechecked["events"])
+        combined_holidays.extend(rechecked["holidays"])
+    if (len({event["discovery_id"] for event in combined_events})
+            != len(combined_events)):
+        raise ValueError("FED_BOARD_CROSS_MONTH_DUPLICATE_EVENT")
+    combined_events.sort(key=lambda event: (
+        event["scheduled_at_utc"], event["discovery_id"],
+    ))
+    combined_holidays.sort(key=lambda h: (
+        h["release_date_us_eastern"], h["event_name"],
+    ))
+    return {
+        "status": ("FED_BOARD_MONTH_SPEECH_AND_HOLIDAY_SUBSET"
+                   if len(months) == 1
+                   else "FED_BOARD_CROSS_MONTH_SPEECH_AND_HOLIDAY_SUBSET"),
+        "week_id": week_id,
+        "source_urls": [url for _, url in months],
+        "events": combined_events,
+        "holidays": combined_holidays,
+        "monthly_original_sha256": digests,
+        "monthly_snapshots": snapshots,
+        "source_scope": "OFFICIAL_FED_BOARD_SPEECH_HOLIDAY_SUBSET_ONLY",
+        "full_fed_calendar_verified": False,
+        "full_weekly_calendar_verified": False,
+        "weekend_global_inventory_verified": False,
+        "m9b_calendar_promotion": False,
+        "decision_authority": "NONE",
+    }
+
+
 def _fetch_fed_board_month_speeches(week_id: str) -> dict[str, Any]:
-    """Original-byte SHA-bound, exact-origin, read-only Federal Reserve Board."""
+    """Exact origin, up to two real publisher months, no empty-on-failure."""
+    snapshots: list[dict[str, Any]] = []
+    source_audits: list[dict[str, Any]] = []
     try:
-        url = _fed_board_month_url(week_id)
-        with build_opener(_NoFreeCalendarRedirect()).open(
-            Request(url, headers={
-                "Accept": "text/html",
-                "User-Agent": "Bottrade-Spot-M9B-P05/1.0 (source-only Fed calendar)",
-            }), timeout=10,
-        ) as response:
-            if response.status != 200 or response.geturl() != url:
-                raise ValueError("FED_BOARD_MONTH_ORIGIN_INVALID")
-            raw = response.read(350_001)
-        parsed = _parse_fed_board_month_speeches(raw, week_id=week_id)
+        for anchor, url in _fed_board_month_sources_for_week(week_id):
+            with build_opener(_NoFreeCalendarRedirect()).open(
+                Request(url, headers={
+                    "Accept": "text/html",
+                    "User-Agent": "Bottrade-Spot-M9B-P05/1.0 (source-only Fed calendar)",
+                }), timeout=10,
+            ) as response:
+                if response.status != 200 or response.geturl() != url:
+                    raise ValueError("FED_BOARD_MONTH_ORIGIN_INVALID")
+                raw = response.read(350_001)
+            parsed = _parse_fed_board_month_speeches(
+                raw, week_id=week_id, month_anchor=anchor,
+            )
+            captured = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+            snapshots.append({
+                **parsed,
+                "captured_at": captured,
+                "sha256": sha256(raw).hexdigest(),
+                "raw_bytes_b64": b64encode(raw).decode("ascii"),
+            })
+            source_audits.append({
+                "source_url": url, "source_month": anchor.isoformat()[:7],
+                "status": "SOURCE_ORIGINAL_MONTH_VERIFIED",
+                "sha256": sha256(raw).hexdigest(),
+                "captured_at": captured,
+            })
+        if len(snapshots) == 1:
+            return {
+                **snapshots[0],
+                "month_source_audits": source_audits,
+                "month_coverage_verified": True,
+            }
         return {
-            **parsed,
-            "captured_at": datetime.now(UTC).isoformat().replace("+00:00","Z"),
-            "sha256": sha256(raw).hexdigest(),
-            "raw_bytes_b64": b64encode(raw).decode("ascii"),
+            **_assemble_fed_board_month_snapshots(week_id, snapshots),
+            "month_source_audits": source_audits,
+            "month_coverage_verified": True,
         }
     except (ValueError, TypeError, HTTPError, URLError, TimeoutError,
             OSError, UnicodeError) as exc:
-        return {"status": "WAIT_FED_BOARD_MONTH_SOURCE",
-                "error_type": type(exc).__name__,
-                "full_weekly_calendar_verified": False,
-                "weekend_global_inventory_verified": False}
+        expected = _fed_board_month_sources_for_week(week_id)
+        return {
+            "status": "WAIT_FED_BOARD_MONTH_SOURCE",
+            "reason": str(exc)[:160],
+            "error_type": type(exc).__name__,
+            "required_months": [anchor.isoformat()[:7] for anchor,_ in expected],
+            "month_source_audits": source_audits,
+            "month_coverage_verified": False,
+            "missing_month_or_incomplete_original_source": True,
+            "zero_events_verified": False,
+            "full_weekly_calendar_verified": False,
+            "weekend_global_inventory_verified": False,
+        }
 
 
 # P0-5 W46: fixed, original-publisher, bounded schedule subsets.
