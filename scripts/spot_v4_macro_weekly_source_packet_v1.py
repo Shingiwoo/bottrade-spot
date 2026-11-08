@@ -222,6 +222,175 @@ def _parse_td_consensus_rows(raw: bytes, *, week_id: str) -> list[dict[str, Any]
     return rows
 
 
+# P0-5 source-only inventory expansion: Federal Reserve Board calendar
+# SPEECHES + HOLIDAYS. This is not the FOMC meeting-minutes calendar and
+# never confers weekly/global-catalyst completeness or M9E approval.
+_FED_BOARD_MONTH_BASE = "https://www.federalreserve.gov/newsevents/"
+
+
+def _fed_board_month_url(week_id: str) -> str:
+    try:
+        left, right = (datetime.fromisoformat(value) for value in week_id.split("/"))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("FED_BOARD_WEEK_INVALID") from exc
+    if (right-left).days != 6 or left.weekday() != 0 or right.weekday() != 6:
+        raise ValueError("FED_BOARD_WEEK_INVALID")
+    if (left.year, left.month) != (right.year, right.month):
+        raise ValueError("FED_BOARD_CROSS_MONTH_REQUIRES_MULTIPLE_SOURCES")
+    return _FED_BOARD_MONTH_BASE + f"{left.year}-{left.strftime('%B').lower()}.htm"
+
+
+def _parse_fed_board_month_speeches(
+    raw: bytes, *, week_id: str,
+) -> dict[str, Any]:
+    """Evidence only. Reject truncated/malformed publisher HTML as incomplete."""
+    from html import unescape
+    from zoneinfo import ZoneInfo
+
+    if not isinstance(raw, bytes) or not 3_000 <= len(raw) <= 350_000:
+        raise ValueError("FED_BOARD_MONTH_BYTES_INVALID")
+    url = _fed_board_month_url(week_id)
+    first, last = (datetime.fromisoformat(v).date() for v in week_id.split("/"))
+    page = raw.decode("utf-8", errors="strict")
+    expected_title = f"Calendar: {first.strftime('%B')} {first.year}"
+    if expected_title not in page or "cal-nojs" not in page:
+        raise ValueError("FED_BOARD_MONTH_TITLE_OR_CALENDAR_INVALID")
+    # Only the official static no-JS calendar. Ignore scripts/comments that
+    # could otherwise create phantom speech entries in a regex extraction.
+    page = re.sub(r"(?is)<script\b[^>]*>.*?</script>", "", page)
+    page = re.sub(r"(?is)<style\b[^>]*>.*?</style>", "", page)
+    page = re.sub(r"(?s)<!--.*?-->", "", page)
+    headings = {}
+    for match in re.finditer(
+        r'<h4 class="col-md-12">\s*(Speeches|FOMC Meetings|Other)\s*</h4>',
+        page,
+    ):
+        if match.group(1) in headings:
+            raise ValueError("FED_BOARD_MONTH_DUPLICATE_SECTION")
+        headings[match.group(1)] = match
+    if not all(name in headings for name in ("Speeches", "FOMC Meetings", "Other")):
+        raise ValueError("FED_BOARD_MONTH_REQUIRED_SECTIONS_MISSING")
+    speeches = page[headings["Speeches"].end():headings["FOMC Meetings"].start()]
+    if not 100 < len(speeches) < 120_000:
+        raise ValueError("FED_BOARD_SPEECHES_SECTION_INVALID")
+    event_pattern = re.compile(
+        r'<div class="col-xs-2">\s*<p>(?P<time>[^<]{1,64})</p>\s*</div>'
+        r'\s*<div class="col-xs-7">\s*<p>'
+        r'(?P<name>(?:Speech|Discussion)\s*-\s*[^<]{4,180})</p>'
+        r'.{0,3500}?<div class="col-xs-3">\s*<p>(?P<day>\d{1,2})</p>',
+        re.DOTALL,
+    )
+    found = list(event_pattern.finditer(speeches))
+    labelled = len(re.findall(r"<p>\s*(?:Speech|Discussion)\s*-\s*", speeches))
+    if len(found) != labelled:
+        raise ValueError("FED_BOARD_SPEECH_DATE_OR_TIME_UNMATCHED")
+    events = []
+    seen = set()
+    eastern = ZoneInfo("America/New_York")
+    wib = ZoneInfo("Asia/Jakarta")
+    for match in found:
+        day = int(match.group("day"))
+        raw_time = match.group("time").strip().replace("a.m.", "AM").replace("p.m.", "PM")
+        try:
+            naive = datetime.strptime(
+                f"{first.year}-{first.month:02d}-{day:02d} {raw_time}",
+                "%Y-%m-%d %I:%M %p",
+            )
+        except ValueError as exc:
+            raise ValueError("FED_BOARD_SPEECH_TIME_INVALID") from exc
+        when = naive.replace(tzinfo=eastern)
+        name = " ".join(unescape(match.group("name")).split())
+        if not re.fullmatch(r"(?:Speech|Discussion) - [\w .'\-,]{4,180}", name):
+            raise ValueError("FED_BOARD_SPEECH_NAME_INVALID")
+        if not first <= when.date() <= last:
+            continue
+        identity = sha256((name+"|"+when.isoformat()).encode()).hexdigest()[:18]
+        if identity in seen:
+            raise ValueError("FED_BOARD_DUPLICATE_SPEECH")
+        seen.add(identity)
+        events.append({
+            "discovery_id": "FED-BOARD-SPEECH-"+identity,
+            "event_name": name,
+            "event_category": "FED_SPEECH_OR_DISCUSSION",
+            "scheduled_at_utc": when.astimezone(UTC).isoformat(),
+            "release_time_wib": when.astimezone(wib).isoformat(),
+            "source_schedule": url,
+            "time_precision": "EXACT_OFFICIAL_FED_BOARD_LOCAL_TIME",
+            "approval_status": "DISCOVERED_NOT_M9E_APPROVED",
+            "importance": "UNASSESSED",
+            "consensus": None, "actual": None,
+        })
+    other = page[headings["Other"].end():]
+    holiday_pattern = re.compile(
+        r'<div class="col-xs-7">\s*<p>Holiday - (?P<name>[^<]{3,90})</p>'
+        r'.{0,1900}?<div class="col-xs-3">\s*<p>(?P<day>\d{1,2})</p>',
+        re.DOTALL,
+    )
+    holidays_found = list(holiday_pattern.finditer(other))
+    holiday_labels = len(re.findall(r"<p>\s*Holiday - ", other))
+    if len(holidays_found) != holiday_labels:
+        raise ValueError("FED_BOARD_HOLIDAY_DATE_UNMATCHED")
+    holidays = []
+    for match in holidays_found:
+        try:
+            date = datetime(first.year, first.month, int(match.group("day"))).date()
+        except ValueError as exc:
+            raise ValueError("FED_BOARD_HOLIDAY_DAY_INVALID") from exc
+        if first <= date <= last:
+            holidays.append({
+                "event_name": "Holiday - "+" ".join(unescape(match.group("name")).split()),
+                "release_date_us_eastern": date.isoformat(),
+                "scheduled_at_utc": None,
+                "time_precision": "OFFICIAL_DATE_ONLY_NO_RELEASE_TIME",
+                "source_schedule": url,
+                "approval_status": "DISCOVERED_NOT_M9E_APPROVED",
+            })
+    events.sort(key=lambda x: (x["scheduled_at_utc"],x["discovery_id"]))
+    holidays.sort(key=lambda x: (x["release_date_us_eastern"],x["event_name"]))
+    return {
+        "status": "FED_BOARD_MONTH_SPEECH_AND_HOLIDAY_SUBSET",
+        "week_id": week_id,
+        "source_url": url,
+        "events": events,
+        "holidays": holidays,
+        "publisher_speech_labels_in_month": labelled,
+        "publisher_holiday_labels_in_month": holiday_labels,
+        "full_fed_calendar_verified": False,
+        "full_weekly_calendar_verified": False,
+        "weekend_global_inventory_verified": False,
+        "m9b_calendar_promotion": False,
+        "decision_authority": "NONE",
+    }
+
+
+def _fetch_fed_board_month_speeches(week_id: str) -> dict[str, Any]:
+    """Original-byte SHA-bound, exact-origin, read-only Federal Reserve Board."""
+    try:
+        url = _fed_board_month_url(week_id)
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(url, headers={
+                "Accept": "text/html",
+                "User-Agent": "Bottrade-Spot-M9B-P05/1.0 (source-only Fed calendar)",
+            }), timeout=10,
+        ) as response:
+            if response.status != 200 or response.geturl() != url:
+                raise ValueError("FED_BOARD_MONTH_ORIGIN_INVALID")
+            raw = response.read(350_001)
+        parsed = _parse_fed_board_month_speeches(raw, week_id=week_id)
+        return {
+            **parsed,
+            "captured_at": datetime.now(UTC).isoformat().replace("+00:00","Z"),
+            "sha256": sha256(raw).hexdigest(),
+            "raw_bytes_b64": b64encode(raw).decode("ascii"),
+        }
+    except (ValueError, TypeError, HTTPError, URLError, TimeoutError,
+            OSError, UnicodeError) as exc:
+        return {"status": "WAIT_FED_BOARD_MONTH_SOURCE",
+                "error_type": type(exc).__name__,
+                "full_weekly_calendar_verified": False,
+                "weekend_global_inventory_verified": False}
+
+
 def _fetch_td_consensus_reference(week_id: str) -> dict[str, Any]:
     """Exact host/path HTTPS read after an aggregator disagreement, fail closed."""
     try:
