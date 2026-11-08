@@ -502,6 +502,16 @@ def _fetch_fed_board_month_speeches(week_id: str) -> dict[str, Any]:
             expected = _fed_board_month_sources_for_week(week_id)
         except ValueError:
             expected = []
+        if "url" in locals() and not any(
+            item.get("source_url") == url for item in source_audits
+        ):
+            source_audits.append({
+                "source_url": url,
+                "source_month": anchor.isoformat()[:7],
+                "status": "WAIT_ORIGINAL_MONTH_SOURCE",
+                "error_type": type(exc).__name__,
+                "reason": str(exc)[:150],
+            })
         return {
             "status": "WAIT_FED_BOARD_MONTH_SOURCE",
             "reason": str(exc)[:160],
@@ -2262,10 +2272,11 @@ def main() -> int:
             "fed_board_month_coverage_verified":(fed_board_snapshot or {}).get("month_coverage_verified",False),
             "fed_board_month_original_sha256_by_month":(fed_board_snapshot or {}).get("monthly_original_sha256",{}),
             "fed_board_month_source_audits":(fed_board_snapshot or {}).get("month_source_audits",[]),
-            "fed_board_zero_events_verified":(
+            "fed_board_snapshot_zero_speeches":(
                 bool((fed_board_snapshot or {}).get("month_coverage_verified"))
                 and len((fed_board_snapshot or {}).get("events",[])) == 0
             ),
+            "fed_board_snapshot_is_complete_global_inventory":False,
             "fed_board_speeches_subset_count":len((fed_board_snapshot or {}).get("events",[])),
             "fed_board_speeches_subset":(fed_board_snapshot or {}).get("events",[]),
             "fed_board_wib_weekend_speech_count":sum(
