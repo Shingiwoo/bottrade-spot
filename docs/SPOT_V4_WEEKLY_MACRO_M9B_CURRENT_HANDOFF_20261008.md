@@ -1,3 +1,15 @@
+## 8 NOV 2026 — P0-4 ORIGINAL-FOOTER LINEAGE PROMOTION VERIFIED
+
+**Merged / source-promoted:** PR #1901 `fix(m9b P0-4): verify visible TD source lineage and classify independent house forecast` merged into main **`e1ca1c61593b2780fb5bd22f819c1f8d2a3463ac`**. The guarded Git source checkout `/home/bottrade-spot-sync` was verified clean at previous `a85884bb663f7a8a7961814db6de21d997b951f9`, then advanced to the exact merged commit; source blob `9cccd4357863670e642e8c3726d2b6c4eeb90ee2`. The previous source SHA is recorded as rollback. No modification to protected older application release, systemd timer, production M9C/M9D/M1, READY/PAPER/BE/LIVE, or services.
+
+**Native tests:** Exact feature-branch source tests **18 relevant files, 347/347 PASS**; direct native test module M9B original publisher/lineage **54/54 PASS**. The three additional tests prove visible original TD footer, rejection of missing attributed source and Qwen skip, and refusal to accept forged footer placed in HTML comments or scripts.
+
+**Real pre-release and post-merge test:** Bounded direct TD HTTPS body (32,822 original bytes SHA256 `5f9d9eb128e5a3763ec6a3081bee7ba8c248a665a9d50e0ee132e9cbe037a42a`) has a visible `Source: Bloomberg, TD Economics.` credit. Running the final source-checkout CLI `--free-consensus-preview --qwen-local-advisory` on W46 after merge returned exit0 and `source_footer_attribution_verified=true`, `source_lineage_class=SECONDARY_MIXED_ATTRIBUTION_FOOTER_ONLY`, secondary CPI 0.3 corroborated, Qwen invoked and `MODEL_ADVISORY_MATCHES_PYTHON_ONLY`. `independent_survey_groups_verified=0`, `survey_consensus_verified=false`, `M9B WAIT_SOURCE`, `m1_baseline_mutation=false`, `auto_publish_allowed=false`. Systemd failed 0, OOM 0, four major timers active; no model process left running.
+
+**Source lineage classification:** Same-week U.S. Bank Economic Research Group own first-party house forecast dated 6 Nov 2026 says CPI October headline MoM **0.4%** (original complete 222,461-byte HTML SHA256 `658bb9aae33e3d98e102c02cdf3d64c8f4bdb0b686fa49076f00f0f9629dd994`). This is a different **house forecast** from TD's secondary **consensus 0.3%**, *not* independent proof of the Bloomberg survey; do not count Bloomberg quotations in two bank sites as two survey groups. The rolling U.S. Bank URL may change after the observed snapshot. Primary Bloomberg original PIT survey publication, methodology, sample and item-level source-as-of remain UNKNOWN and **P0-4 PARTIAL**. No market consensus is canonically verified, no auto-publish.
+
+---
+
 ## 8 NOV 2026 — P0-4 SOURCE-LINEAGE CLAIM AUDIT: TD FOOTER VS INDEPENDENT U.S. BANK HOUSE FORECAST
 
 **Purpose and source of truth:** Guard original survey lineage separately from original downloaded-body SHA256; distinguish **published secondary consensus** vs **first-party institutional house forecast** vs **original Bloomberg survey record** (not obtained). This memo is a source-only audit under SOP Weekly Macro BTC v1.4. DO NOT infer `source_complete=true`, `survey_as_of_verified=true`, independent survey groups or M1/READY permission.
