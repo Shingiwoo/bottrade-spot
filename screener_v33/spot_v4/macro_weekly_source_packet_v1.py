@@ -1368,6 +1368,7 @@ def build_free_forecast_evidence(
         raise MacroWeeklySourceValidationError(errors)
     cutoff = cutoff_at.astimezone(UTC)
     from base64 import b64decode
+    from binascii import Error as Base64DecodeError
     from hashlib import sha256
     from decimal import Decimal
     expected = {
@@ -1392,7 +1393,7 @@ def build_free_forecast_evidence(
         # immutable source archive CLI option was not supplied.
         try:
             original = b64decode(str(raw.get("raw_bytes_b64") or ""), validate=True)
-        except (ValueError, TypeError) as exc:
+        except (ValueError, TypeError, Base64DecodeError) as exc:
             raise MacroWeeklySourceValidationError(
                 (f"free_forecast.{provider}:ORIGINAL_BYTES_INVALID",)
             ) from exc
