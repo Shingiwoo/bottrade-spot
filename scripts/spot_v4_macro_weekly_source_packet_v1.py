@@ -1946,6 +1946,7 @@ def _archive_free_forecast_snapshots(
     fed_board_snapshot: Mapping[str, Any] | None = None,
     p05_official_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
     p05_global_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
+    p05_treasurydirect_snapshot: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -2168,6 +2169,48 @@ def _archive_free_forecast_snapshots(
             "week_calendar_verified": False,
             "weekend_global_inventory_verified": False,
         }
+    # Original TreasuryDirect rolling issuer JSON is a separate evidence-only
+    # provider. It never certifies the complete week's auction schedule.
+    if p05_treasurydirect_snapshot is not None:
+        td=p05_treasurydirect_snapshot
+        if td.get("status")!="TREASURYDIRECT_UPCOMING_ROLLING_SUBSET":
+            archived["TREASURYDIRECT_UPCOMING"]={
+                "status":str(td.get("status") or "WAIT_P05_TREASURYDIRECT_UPCOMING_SOURCE"),
+                "week_calendar_verified":False,
+                "no_auctions_verified":False,
+            }
+        else:
+            if (td.get("week_id")!=week_id
+                    or td.get("source_url")!=_P05_TREASURYDIRECT_UPCOMING_URL):
+                raise ValueError("P05_TD_ARCHIVE_ORIGIN_OR_WEEK_INVALID")
+            original=b64decode(str(td.get("raw_bytes_b64") or ""),validate=True)
+            digest=sha256(original).hexdigest()
+            if digest!=td.get("sha256"):
+                raise ValueError("P05_TD_ARCHIVE_ORIGINAL_SHA_INVALID")
+            at=datetime.fromisoformat(str(td.get("captured_at")).replace("Z","+00:00"))
+            if at.utcoffset() is None or at>cutoff:
+                raise ValueError("P05_TD_ARCHIVE_FUTURE_CAPTURE")
+            parsed=_parse_p05_treasurydirect_upcoming(
+                original,week_id=week_id,captured_at=td["captured_at"],
+            )
+            if (parsed["events"]!=td.get("events")
+                    or parsed["announced_in_week"]!=td.get("announced_in_week")
+                    or parsed["tentative_in_week"]!=td.get("tentative_in_week")
+                    or parsed["rolling_feed_total_rows"]!=td.get("rolling_feed_total_rows")):
+                raise ValueError("P05_TD_ARCHIVE_EVENT_PARITY_INVALID")
+            archived["TREASURYDIRECT_UPCOMING"]={
+                "status":"TREASURYDIRECT_UPCOMING_ROLLING_SUBSET",
+                "source_url":_P05_TREASURYDIRECT_UPCOMING_URL,
+                "captured_at":td["captured_at"],
+                "sha256":digest,
+                "raw_bytes_b64":td["raw_bytes_b64"],
+                "source_class":"OFFICIAL_ROLLING_TREASURY_AUCTIONS_NOT_EXHAUSTIVE",
+                "announced_in_week":parsed["announced_in_week"],
+                "tentative_in_week":parsed["tentative_in_week"],
+                "week_calendar_verified":False,
+                "no_auctions_verified":False,
+                "weekend_global_inventory_verified":False,
+            }
     # Pre-week official global context stays outside the canonical weekend
     # inventory and cannot mark a week as VERIFIED_EMPTY/WITH_EVENTS.
     for provider, snap in (p05_global_snapshots or {}).items():
@@ -2342,6 +2385,7 @@ def main() -> int:
     td_consensus_snapshot = None
     fed_board_snapshot = None
     p05_treasury_snapshot = None
+    p05_treasurydirect_snapshot = None
     p05_nbs_snapshot = None
     p05_global_snapshots = None
     if args.free_consensus_preview:
@@ -2350,6 +2394,9 @@ def main() -> int:
         fed_board_snapshot = _fetch_fed_board_month_speeches(args.week_id)
         p05_treasury_snapshot = _fetch_p05_official_week_source(
             args.week_id, provider="TREASURY_REFUNDING",
+        )
+        p05_treasurydirect_snapshot = _fetch_p05_treasurydirect_upcoming(
+            args.week_id,
         )
         p05_nbs_snapshot = _fetch_p05_official_week_source(
             args.week_id, provider="CHINA_NBS",
@@ -2563,6 +2610,7 @@ def main() -> int:
                 "CHINA_NBS":p05_nbs_snapshot or {},
             },
             p05_global_snapshots=p05_global_snapshots,
+            p05_treasurydirect_snapshot=p05_treasurydirect_snapshot,
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -2603,6 +2651,24 @@ def main() -> int:
             "p05_treasury_source_status":(p05_treasury_snapshot or {}).get("status"),
             "p05_treasury_source_sha256":(p05_treasury_snapshot or {}).get("sha256"),
             "p05_treasury_events":(p05_treasury_snapshot or {}).get("events",[]),
+            "p05_treasurydirect_source_status":(p05_treasurydirect_snapshot or {}).get("status"),
+            "p05_treasurydirect_source_sha256":(p05_treasurydirect_snapshot or {}).get("sha256"),
+            "p05_treasurydirect_source_capture":(p05_treasurydirect_snapshot or {}).get("captured_at"),
+            "p05_treasurydirect_auction_events":(p05_treasurydirect_snapshot or {}).get("events",[]),
+            "p05_treasurydirect_coverage_receipt":{
+                "status":(p05_treasurydirect_snapshot or {}).get("status"),
+                "source_scope":"ROLLING_UPCOMING_FEED_ANNOUNCED_AND_TENTATIVE",
+                "publisher_feed_row_count":(p05_treasurydirect_snapshot or {}).get("rolling_feed_total_rows"),
+                "announced_in_week":(p05_treasurydirect_snapshot or {}).get("announced_in_week"),
+                "tentative_in_week":(p05_treasurydirect_snapshot or {}).get("tentative_in_week"),
+                "no_listed_rows_in_this_snapshot":(p05_treasurydirect_snapshot or {}).get("no_listed_rows_in_this_snapshot"),
+                "absence_of_other_auctions_verified":False,
+                "whole_week_auction_calendar_verified":False,
+                "weekend_global_inventory_verified":False,
+                "m9e_approved":False,
+                "m1_publish_allowed":False,
+                "decision_authority":"NONE",
+            },
             "p05_nbs_source_status":(p05_nbs_snapshot or {}).get("status"),
             "p05_nbs_source_sha256":(p05_nbs_snapshot or {}).get("sha256"),
             "p05_nbs_events":(p05_nbs_snapshot or {}).get("events",[]),
@@ -2656,7 +2722,7 @@ def main() -> int:
             },
             "p05_weekly_calendar_coverage_receipt":{
                 "status":"PARTIAL_SOURCES_ONLY",
-                "source_scope":"BLS_DOL_ADP_FED_BOARD_TREASURY_REFUNDING_W46_CHINA_NBS_2026_CPI_PPI_SUBSETS",
+                "source_scope":"BLS_DOL_ADP_FED_BOARD_TREASURY_REFUNDING_W46_TREASURYDIRECT_ROLLING_CHINA_NBS_2026_CPI_PPI_SUBSETS",
                 "bls_status":(bls_snapshot or {}).get("status","NOT_PROBED"),
                 "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
                 "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
@@ -2664,6 +2730,9 @@ def main() -> int:
                 "fed_board_month_coverage_verified":(fed_board_snapshot or {}).get("month_coverage_verified",False),
                 "fed_board_months_audited":(fed_board_snapshot or {}).get("month_source_audits",[]),
                 "treasury_refunding_source_status":(p05_treasury_snapshot or {}).get("status","NOT_PROBED"),
+                "treasurydirect_rolling_source_status":(p05_treasurydirect_snapshot or {}).get("status","NOT_PROBED"),
+                "treasurydirect_rolling_announced_count":(p05_treasurydirect_snapshot or {}).get("announced_in_week",0),
+                "treasurydirect_rolling_tentative_count":(p05_treasurydirect_snapshot or {}).get("tentative_in_week",0),
                 "china_nbs_source_status":(p05_nbs_snapshot or {}).get("status","NOT_PROBED"),
                 "global_source_statuses":{
                     name:snap.get("status","WAIT_P05_GLOBAL_SOURCE")
@@ -2680,7 +2749,7 @@ def main() -> int:
                 "nbs_other_inflation_and_macro_calendar_covered":False,
                 "not_audited_here":[
                     "BEA_FULL_WEEK","CENSUS_FULL_WEEK","ISM_FULL_WEEK",
-                    "FED_REGIONAL_SPEECHES","TREASURY_ALL_OTHER_AUCTIONS",
+                    "FED_REGIONAL_SPEECHES","TREASURY_UNANNOUNCED_OUTSIDE_ROLLING_FEED",
                     "WEEKEND_OPEC_PLUS_EMERGENCY_DECISIONS","WEEKEND_GEOPOLITICS",
                     "WEEKEND_TARIFF_TRADE","WEEKEND_EMERGENCY_FED_TREASURY",
                     "WEEKEND_ENERGY_SUPPLY","WEEKEND_NEW_CRYPTO_REGULATORY_ACTIONS",
