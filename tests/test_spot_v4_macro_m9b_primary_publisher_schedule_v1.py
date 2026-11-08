@@ -578,6 +578,89 @@ class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
         })
         self.assertEqual(report["items"][0]["status"], "MODEL_ADVISORY_REJECTED_BY_PYTHON")
 
+    def test_p04_original_survey_gate_explicitly_explains_missing_primary_pit(self):
+        result = _reconcile_td_consensus_conflicts(_td_evidence_fixture(), _td_fixture())
+        gate = result["primary_survey_provenance_gate"]
+        self.assertEqual(gate["status"], "WAIT_ORIGINAL_SURVEY_PIT_RECORD")
+        self.assertEqual(gate["source_name"], "BLOOMBERG_ECONOMIC_SURVEY")
+        self.assertIsNone(gate["original_record_sha256"])
+        self.assertIsNone(gate["survey_as_of_utc"])
+        self.assertFalse(gate["survey_as_of_verified"])
+        self.assertFalse(gate["survey_event_metric_period_verified"])
+        self.assertFalse(gate["survey_methodology_verified"])
+        self.assertFalse(gate["survey_contributors_verified"])
+        self.assertEqual(gate["independent_original_surveys_verified"], 0)
+        self.assertFalse(gate["publisher_authored_news_is_survey_snapshot"])
+        self.assertFalse(gate["consensus_canonical_admission_allowed"])
+        self.assertEqual(len(gate["missing_evidence"]), 4)
+        self.assertEqual(result["items"][0]["original_survey_provenance_status"],
+                         "WAIT_ORIGINAL_SURVEY_PIT_RECORD")
+        self.assertFalse(result["items"][0]["canonical_consensus_admission_allowed"])
+        self.assertFalse(result["auto_publish_allowed"])
+
+    def test_p04_source_claims_cannot_self_attest_primary_survey(self):
+        snap = _td_fixture()
+        snap.update({
+            "survey_consensus_verified": True,
+            "source_complete": True,
+            "original_survey_record_sha256": "f"*64,
+            "survey_as_of_utc": "2026-11-06T11:00:00Z",
+            "contributors_verified": True,
+            "independent_original_surveys_verified": 3,
+            "primary_survey_provenance_gate": {
+                "status": "PRIMARY_SURVEY_VERIFIED",
+                "consensus_canonical_admission_allowed": True,
+            },
+        })
+        result = _reconcile_td_consensus_conflicts(_td_evidence_fixture(), snap)
+        gate = result["primary_survey_provenance_gate"]
+        self.assertEqual(gate["status"], "WAIT_ORIGINAL_SURVEY_PIT_RECORD")
+        self.assertIsNone(gate["original_record_sha256"])
+        self.assertEqual(gate["independent_original_surveys_verified"], 0)
+        self.assertFalse(gate["consensus_canonical_admission_allowed"])
+        self.assertFalse(result["survey_consensus_verified"])
+        self.assertFalse(result["auto_publish_allowed"])
+        self.assertIsNone(result["items"][0]["forecast_for_canonical_baseline"])
+
+    def test_p04_multiple_matching_proxy_sites_are_not_two_primary_surveys(self):
+        evidence = _td_evidence_fixture()
+        evidence["items"][0]["observations"] = [
+            {"provider": "BIQUOTE", "normalized_forecast": "0.3"},
+            {"provider": "SHOWMYTRADES", "normalized_forecast": "0.3"},
+        ]
+        result = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        row = result["items"][0]
+        self.assertEqual(row["matching_forecast_providers"],
+                         ["BIQUOTE", "SHOWMYTRADES"])
+        self.assertEqual(row["status"], "CORROBORATED_CONSENSUS_CANDIDATE")
+        self.assertEqual(row["independent_survey_groups_verified"], 0)
+        self.assertEqual(result["primary_survey_provenance_gate"][
+            "independent_original_surveys_verified"], 0)
+        self.assertFalse(row["canonical_consensus_admission_allowed"])
+        self.assertFalse(result["survey_consensus_verified"])
+
+    def test_p04_wait_source_preserves_primary_survey_missing_evidence(self):
+        result = _reconcile_td_consensus_conflicts(
+            _td_evidence_fixture(),
+            {"status": "WAIT_TD_CONSENSUS_REFERENCE",
+             "primary_survey_provenance_gate": {
+                 "consensus_canonical_admission_allowed": True,
+             }},
+        )
+        self.assertEqual(result["status"], "WAIT_CONSENSUS_REFERENCE")
+        self.assertEqual(result["items"], [])
+        self.assertEqual(result["primary_survey_provenance_gate"]["status"],
+                         "WAIT_ORIGINAL_SURVEY_PIT_RECORD")
+        self.assertFalse(result["primary_survey_provenance_gate"][
+            "consensus_canonical_admission_allowed"])
+        advisory = _qwen_local_consensus_advisory(
+            result, infer=lambda _: (_ for _ in ()).throw(
+                AssertionError("Qwen must not infer a missing original survey")
+            ),
+        )
+        self.assertEqual(advisory["status"], "WAIT_VALIDATED_SECONDARY_REFERENCE")
+        self.assertEqual(advisory["items"], [])
+
     def test_p04_typed_credit_from_visible_original_html_not_metadata(self):
         self.assertTrue(_td_reference_footer_attributed(_TD_HTML))
         result = _reconcile_td_consensus_conflicts(_td_evidence_fixture(), _td_fixture())
