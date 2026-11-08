@@ -1504,6 +1504,7 @@ def _archive_free_forecast_snapshots(
     consensus_reference: Mapping[str, Any] | None = None,
     fed_board_snapshot: Mapping[str, Any] | None = None,
     p05_official_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
+    p05_global_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -1684,6 +1685,50 @@ def _archive_free_forecast_snapshots(
             "week_calendar_verified": False,
             "weekend_global_inventory_verified": False,
         }
+    # Pre-week official global context stays outside the canonical weekend
+    # inventory and cannot mark a week as VERIFIED_EMPTY/WITH_EVENTS.
+    for provider, snap in (p05_global_snapshots or {}).items():
+        if provider not in _P05_GLOBAL_SOURCE_URLS:
+            raise ValueError("P05_GLOBAL_ARCHIVE_PROVIDER_INVALID")
+        if snap.get("status") != "OFFICIAL_GLOBAL_PREWEEK_CONTEXT_SUBSET":
+            archived[provider] = {
+                "status": str(snap.get("status") or "WAIT_P05_GLOBAL_SOURCE"),
+                "weekend_global_inventory_status": "UNVERIFIED",
+            }
+            continue
+        url = _P05_GLOBAL_SOURCE_URLS[provider]
+        if snap.get("source_url") != url or snap.get("week_id") != week_id:
+            raise ValueError("P05_GLOBAL_ARCHIVE_ORIGIN_OR_WEEK_INVALID")
+        original = b64decode(
+            str(snap.get("raw_bytes_b64") or ""), validate=True,
+        )
+        digest = sha256(original).hexdigest()
+        if digest != snap.get("sha256"):
+            raise ValueError("P05_GLOBAL_ARCHIVE_ORIGINAL_SHA_INVALID")
+        parsed = _parse_p05_global_context(
+            original, week_id=week_id, provider=provider,
+        )
+        at = datetime.fromisoformat(
+            str(snap.get("captured_at")).replace("Z", "+00:00"),
+        )
+        if at.utcoffset() is None or at > cutoff:
+            raise ValueError("P05_GLOBAL_ARCHIVE_FUTURE_CAPTURE")
+        reconstructed = [
+            {**event, "retrieved_at": snap["captured_at"]}
+            for event in parsed["events"]
+        ]
+        if reconstructed != snap.get("events"):
+            raise ValueError("P05_GLOBAL_ARCHIVE_EVENT_PARITY_INVALID")
+        archived[provider] = {
+            "source_url": url,
+            "captured_at": snap["captured_at"],
+            "sha256": digest,
+            "raw_bytes_b64": snap["raw_bytes_b64"],
+            "source_class": "OFFICIAL_GLOBAL_PREWEEK_CONTEXT_NOT_WEEKLY_CENSUS",
+            "weekend_global_inventory_status": "UNVERIFIED",
+            "weekend_global_inventory_verified": False,
+            "m9e_approved": False,
+        }
     envelope={
         "schema":"SPOT_V4_M9B_FREE_PROVIDER_RAW_SNAPSHOT_V1",
         "week_id":week_id,"source_cutoff":source_cutoff,
@@ -1815,6 +1860,7 @@ def main() -> int:
     fed_board_snapshot = None
     p05_treasury_snapshot = None
     p05_nbs_snapshot = None
+    p05_global_snapshots = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
@@ -1825,6 +1871,12 @@ def main() -> int:
         p05_nbs_snapshot = _fetch_p05_official_week_source(
             args.week_id, provider="CHINA_NBS",
         )
+        p05_global_snapshots = {
+            provider: _fetch_p05_global_context_source(
+                args.week_id, provider=provider,
+            )
+            for provider in _P05_GLOBAL_SOURCE_URLS
+        }
         dol_snapshot = _fetch_dol_official_week_snapshot(args.week_id)
         adp_snapshot = _fetch_adp_official_pulse_snapshot(
             args.week_id,args.adp_official_press_url,
@@ -2027,6 +2079,7 @@ def main() -> int:
                 "TREASURY_REFUNDING":p05_treasury_snapshot or {},
                 "CHINA_NBS":p05_nbs_snapshot or {},
             },
+            p05_global_snapshots=p05_global_snapshots,
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -2062,6 +2115,37 @@ def main() -> int:
             "p05_nbs_source_status":(p05_nbs_snapshot or {}).get("status"),
             "p05_nbs_source_sha256":(p05_nbs_snapshot or {}).get("sha256"),
             "p05_nbs_events":(p05_nbs_snapshot or {}).get("events",[]),
+            "p05_global_official_source_receipts":{
+                name: {
+                    "status":snap.get("status"),
+                    "source_url":snap.get("source_url"),
+                    "sha256":snap.get("sha256"),
+                    "captured_at":snap.get("captured_at"),
+                    "events_count":len(snap.get("events",[])),
+                }
+                for name, snap in (p05_global_snapshots or {}).items()
+            },
+            "p05_weekend_global_context_inventory":{
+                "status":"UNVERIFIED",
+                "source_scope":"OFFICIAL_PINNED_PREWEEK_CONTEXT_W46_ONLY",
+                "source_event_categories_reviewed":[
+                    "OPEC_PLUS_PRODUCTION_DECISION_AND_NEXT_MEETING",
+                    "US_FINCEN_CRYPTO_SANCTIONS_PREWEEK",
+                    "US_OFAC_FINANCIAL_SANCTIONS_PREWEEK",
+                ],
+                "events":[
+                    event
+                    for snap in (p05_global_snapshots or {}).values()
+                    for event in snap.get("events",[])
+                ],
+                "unplanned_w46_weekend_sources_swept":False,
+                "all_global_categories_verified":False,
+                "weekend_global_inventory_verified":False,
+                "not_verified_empty":True,
+                "m9e_approved":False,
+                "m1_publish_allowed":False,
+                "decision_authority":"NONE",
+            },
             "p05_weekly_calendar_coverage_receipt":{
                 "status":"PARTIAL_SOURCES_ONLY",
                 "source_scope":"BLS_DOL_ADP_FED_BOARD_TREASURY_REFUNDING_W46_CHINA_NBS_W46_SUBSETS",
@@ -2071,15 +2155,20 @@ def main() -> int:
                 "fed_board_status":(fed_board_snapshot or {}).get("status","NOT_PROBED"),
                 "treasury_refunding_source_status":(p05_treasury_snapshot or {}).get("status","NOT_PROBED"),
                 "china_nbs_source_status":(p05_nbs_snapshot or {}).get("status","NOT_PROBED"),
+                "global_source_statuses":{
+                    name:snap.get("status","WAIT_P05_GLOBAL_SOURCE")
+                    for name,snap in (p05_global_snapshots or {}).items()
+                },
                 "treasury_refunding_event_count":len((p05_treasury_snapshot or {}).get("events",[])),
                 "china_nbs_event_count":len((p05_nbs_snapshot or {}).get("events",[])),
                 "nbs_annual_schedule_preliminary":True,
                 "not_audited_here":[
                     "BEA_FULL_WEEK","CENSUS_FULL_WEEK","ISM_FULL_WEEK",
                     "FED_REGIONAL_SPEECHES","TREASURY_ALL_OTHER_AUCTIONS",
-                    "WEEKEND_OPEC_PLUS","WEEKEND_GEOPOLITICS",
+                    "WEEKEND_OPEC_PLUS_EMERGENCY_DECISIONS","WEEKEND_GEOPOLITICS",
                     "WEEKEND_TARIFF_TRADE","WEEKEND_EMERGENCY_FED_TREASURY",
-                    "WEEKEND_ENERGY_SUPPLY","WEEKEND_CRYPTO_REGULATION_ETF",
+                    "WEEKEND_ENERGY_SUPPLY","WEEKEND_NEW_CRYPTO_REGULATORY_ACTIONS",
+                    "WEEKEND_NEW_FINANCIAL_SANCTIONS","WEEKEND_ETF_DECISIONS",
                     "CHINA_NBS_OTHER_EVENTS_AND_SCHEDULE_REVISIONS",
                 ],
                 "full_week_calendar_verified":False,
