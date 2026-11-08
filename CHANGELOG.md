@@ -1,3 +1,11 @@
+## 8 NOV 2026 19:44 WIB — BS architecture, natural W46 partial (docs only)
+
+- Git main/VPS source before docs update `0aa1fce90540f28bf0f646bf0a8011a25d8052a0`; BS/PAPER executable unchanged, M21 sole READY, BE/LIVE OFF. Weekly GPT task ran 19:20–19:24 WIB **OPERATOR PARTIAL**, report and receipt SHA verified, NOT_CANONICAL_M1, M9B WAIT_SOURCE/M9C blocked/M9D blocked/M1 NOT_PUBLISHED.
+- Census2 + NYFed3 source-only BLS3/DoL1/ADP1 preview = 10 PARTIAL calendar rows, not canonical. Do not mix source cutoff with previous 14-provider operator archive; source code checkout != protected Macro runtime.
+- BS/PAPER timers healthy; latest Web read model READY525 cumulative, PAPER open2, BE false; Capital Rotation UI STALE; W45 remains PARTIAL. See `docs/operations/BS_GLOBAL_ARCHITECTURE_AUDIT_20261108_1944.md`. No Web UI or VPS runtime changes.
+
+---
+
 ## 2026-11-08 — M9B W46 NYFed first-party source subset (P0 source only)
 
 - Existing `scripts/spot_v4_macro_weekly_source_packet_v1.py` opt-in `--free-consensus-preview` now captures 3 New York Fed-owned calendar releases using original publisher month HTML, strict origin/event/date/clock proof, byte-exact immutable source-only archive, and timezone-aware Saturday WIB recognition; 10 projected BLS/DoL/ADP/Census/NYFed event rows in live **isolated candidate** W46.
