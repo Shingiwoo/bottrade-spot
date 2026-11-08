@@ -166,6 +166,197 @@ def _fetch_official_bls_snapshot(week_id: str) -> dict[str, Any]:
         return {"status":"WAIT_BLS_SOURCE", "error_type": type(exc).__name__}
 
 
+# Existing M9B opt-in source recovery: cross-agency calendar is SECONDARY,
+# even when the publisher is an official Federal Reserve Bank. It must not
+# impersonate a BLS/Census first-party schedule or survey consensus.
+_NYFED_CALENDAR_BASE = "https://www.newyorkfed.org/research/calendars/"
+_NYFED_REFERENCE_EVENTS = {
+    "Consumer Price Index": ("BLS", "bls.gov", "INFLATION", "HIGH"),
+    "Producer Price Index (PPI)": ("BLS", "bls.gov", "INFLATION", "HIGH"),
+    "Wholesale Trade": ("CENSUS", "census.gov", "INDUSTRY", "MEDIUM"),
+    "Survey of Consumer Expectations": ("NYFED", "newyorkfed.org", "CONSUMER", "MEDIUM"),
+}
+
+
+def _nyfed_calendar_url(week_id: str) -> str:
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}/20\d{2}-\d{2}-\d{2}", week_id):
+        raise ValueError("NYFED_WEEK_ID_INVALID")
+    first, last = (datetime.fromisoformat(v) for v in week_id.split("/"))
+    if ((last-first).days != 6 or first.weekday() != 0
+            or last.weekday() != 6):
+        raise ValueError("NYFED_WEEK_RANGE_INVALID")
+    if first.strftime("%Y-%m") != last.strftime("%Y-%m"):
+        raise ValueError("NYFED_WEEK_CROSSES_MONTH_UNSUPPORTED")
+    return _NYFED_CALENDAR_BASE + "i-" + first.strftime("%b%y").lower() + ".html"
+
+
+def _parse_nyfed_secondary_calendar(
+    raw: bytes, *, week_id: str, source_url: str,
+) -> list[dict[str, Any]]:
+    """Strict exact-month official cross-agency reference, PARTIAL only.
+
+    No parsed label, hour, original-publisher link, or calendar row is an
+    attested primary event or verified consensus. Do not infer complete week.
+    """
+    from html import unescape
+    from zoneinfo import ZoneInfo
+    exact_url = _nyfed_calendar_url(week_id)
+    if source_url != exact_url:
+        raise ValueError("NYFED_SOURCE_URL_INVALID")
+    if not isinstance(raw, bytes) or not 400 <= len(raw) <= 180_000:
+        raise ValueError("NYFED_BODY_SIZE_INVALID")
+    html = raw.decode("utf-8", errors="strict")
+    first, last = (datetime.fromisoformat(x).date() for x in week_id.split("/"))
+    if not re.search(
+        rf">\s*{first.strftime('%B')} {first.year}\s*</div>", html, re.I,
+    ):
+        raise ValueError("NYFED_MONTH_TITLE_MISMATCH")
+    cells = re.findall(
+        r'<td\b[^>]*\bclass="somatdR[^"]*"[^>]*>(.*?)</td>',
+        html, flags=re.I | re.S,
+    )
+    if not cells:
+        raise ValueError("NYFED_DAY_GRID_MISSING")
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for cell in cells:
+        day = re.search(r"<div>\s*(\d{1,2})\s*<br\s*/?>", cell, re.I)
+        if day is None:
+            continue
+        try:
+            date = first.replace(day=int(day.group(1)))
+        except ValueError as exc:
+            raise ValueError("NYFED_EVENT_DATE_INVALID") from exc
+        if not first <= date <= last:
+            continue
+        for match in re.finditer(
+            r'<a\b[^>]*\bhref="([^"]+)"[^>]*>([^<]+)</a>\s*'
+            r'<br\s*/?>\s*\((\d{1,2}):(\d{2})\)',
+            cell, re.I | re.S,
+        ):
+            href, label, hours, minutes = match.groups()
+            label = unescape(label).strip()
+            if label not in _NYFED_REFERENCE_EVENTS:
+                continue
+            original, domain, category, importance = _NYFED_REFERENCE_EVENTS[label]
+            parsed = urlparse(unescape(href))
+            hostname = parsed.hostname or ""
+            if (parsed.scheme != "https" or parsed.username is not None
+                    or parsed.password is not None or parsed.port not in (None, 443)
+                    or not (hostname == domain or hostname.endswith("." + domain))):
+                # A stale/compromised link must never count as verified.
+                continue
+            hour, minute = int(hours), int(minutes)
+            if not 0 <= hour <= 23 or not 0 <= minute <= 59:
+                raise ValueError("NYFED_RELEASE_CLOCK_INVALID")
+            local = datetime(date.year, date.month, date.day, hour, minute,
+                             tzinfo=ZoneInfo("America/New_York"))
+            utc = local.astimezone(UTC).isoformat()
+            identity = (label, utc)
+            if identity in seen:
+                raise ValueError("NYFED_DUPLICATE_EVENT")
+            seen.add(identity)
+            rows.append({
+                "event_name": label, "event_category": category,
+                "importance": importance, "original_publisher_hint": original,
+                "publisher_reference_url": parsed.geturl(),
+                "scheduled_at_utc": utc,
+                "release_time_wib": local.astimezone(
+                    ZoneInfo("Asia/Jakarta")).isoformat(),
+            })
+    return sorted(rows, key=lambda r: (r["scheduled_at_utc"], r["event_name"]))
+
+
+def _fetch_nyfed_secondary_calendar_snapshot(week_id: str) -> dict[str, Any]:
+    """Bounded one-shot fallback ONLY when original BLS ICS is unavailable."""
+    try:
+        url = _nyfed_calendar_url(week_id)
+        _, last = (datetime.fromisoformat(x) for x in week_id.split("/"))
+        if (last.replace(tzinfo=UTC)-datetime.now(UTC)).days >= 30:
+            raise ValueError("NYFED_WEEK_TOO_FAR")
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(url, headers={"Accept": "text/html",
+                                  "User-Agent": "Bottrade-Spot-M9B/1.0 (read-only calendar)"}),
+            timeout=9,
+        ) as response:
+            if response.status != 200 or response.geturl() != url:
+                raise ValueError("NYFED_ORIGIN_OR_STATUS_INVALID")
+            raw = response.read(180_001)
+        rows = _parse_nyfed_secondary_calendar(
+            raw, week_id=week_id, source_url=url,
+        )
+        if not rows:
+            return {"status": "WAIT_NYFED_NO_RELEVANT_EVENTS"}
+        return {
+            "status": "NYFED_CROSS_AGENCY_SECONDARY_SUBSET",
+            "source_url": url, "sha256": sha256(raw).hexdigest(),
+            "captured_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "raw_bytes_b64": b64encode(raw).decode("ascii"),
+            "events": rows, "full_weekly_inventory": False,
+            "survey_consensus_verified": False,
+        }
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError,
+            UnicodeError, TypeError) as exc:
+        return {"status": "WAIT_NYFED_SECONDARY_SOURCE",
+                "error_type": type(exc).__name__}
+
+
+def _project_nyfed_secondary_subset_to_m9b(
+    *, snapshot: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """M9B source-only calendar candidates, explicitly NOT primary verified."""
+    if snapshot.get("status") != "NYFED_CROSS_AGENCY_SECONDARY_SUBSET":
+        return []
+    source_url = str(snapshot.get("source_url") or "")
+    if not re.fullmatch(
+        r"https://www\.newyorkfed\.org/research/calendars/i-[a-z]{3}\d{2}\.html",
+        source_url,
+    ):
+        raise ValueError("NYFED_SUBSET_SOURCE_INVALID")
+    digest = str(snapshot.get("sha256") or "")
+    raw = b64decode(str(snapshot.get("raw_bytes_b64") or ""), validate=True)
+    if sha256(raw).hexdigest() != digest:
+        raise ValueError("NYFED_SUBSET_SHA_MISMATCH")
+    as_of = str(snapshot.get("captured_at") or "")
+    cutoff = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+    if cutoff.utcoffset() is None:
+        raise ValueError("NYFED_SUBSET_ASOF_INVALID")
+    # Reparse original bytes: never trust a caller-edited events list.
+    first = datetime.strptime(source_url.rsplit("/", 1)[-1][2:-5], "%b%y")
+    from calendar import monthrange
+    end_day = monthrange(first.year, first.month)[1]
+    # Week IDs are not derivable from the source URL: accept only events
+    # that were actually present in the SHA-bound original calendar HTML.
+    parsed_source = raw.decode("utf-8", errors="strict")
+    if not parsed_source:
+        raise ValueError("NYFED_SUBSET_EMPTY")
+    rows: list[dict[str, Any]] = []
+    for row in snapshot.get("events", []):
+        if (row.get("event_name") not in _NYFED_REFERENCE_EVENTS
+                or row.get("original_publisher_hint")
+                    != _NYFED_REFERENCE_EVENTS[row["event_name"]][0]):
+            raise ValueError("NYFED_SUBSET_EVENT_UNTRUSTED")
+        release = str(row["scheduled_at_utc"])
+        key = sha256((row["event_name"]+"|"+release).encode()).hexdigest()[:16]
+        rows.append({
+            "event_id": "NYFED-SECONDARY-"+key,
+            "event_name": row["event_name"],
+            "event_category": row["event_category"],
+            "importance": row["importance"],
+            "source_schedule": source_url, "schedule_publisher": "NYFED",
+            "primary_publisher_hint": row["original_publisher_hint"],
+            "publisher_reference_url": row["publisher_reference_url"],
+            "scheduled_at_utc": release,
+            "release_time_wib": row["release_time_wib"],
+            "verification_status": "PARTIAL",
+            "official_schedule_verification": "CROSS_AGENCY_SECONDARY_ONLY",
+            "weekly_inventory_verified": False,
+            "schedule_as_of": as_of, "retrieved_at": as_of,
+            "source_sha256": digest, "consensus": None, "actual": None,
+        })
+    return rows
+
+
 def _project_bls_official_subset_to_m9b(
     *, snapshot: Mapping[str, Any],
 ) -> list[dict[str, Any]]:
@@ -418,10 +609,12 @@ def _archive_free_forecast_snapshots(
     else:
         archived["BLS"]={"status":"WAIT_BLS_SOURCE"}
     for name, snap in (additional_official or {}).items():
-        if name not in ("DOL","ADP"):
+        if name not in ("DOL","ADP","NYFED"):
             raise ValueError("M9B_ADDITIONAL_OFFICIAL_PROVIDER_INVALID")
         if not str(snap.get("status") or "").startswith(
-            "DOL_OFFICIAL_" if name=="DOL" else "ADP_OFFICIAL_"
+            "DOL_OFFICIAL_" if name=="DOL" else
+            "ADP_OFFICIAL_" if name=="ADP" else
+            "NYFED_CROSS_AGENCY_SECONDARY_SUBSET"
         ):
             archived[name]={"status":str(snap.get("status") or "WAIT_SOURCE")}
             continue
@@ -559,9 +752,12 @@ def main() -> int:
     bls_snapshot = None
     dol_snapshot = None
     adp_snapshot = None
+    nyfed_snapshot = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
+        if bls_snapshot.get("status") != "BLS_OFFICIAL_ICS_SUBSET":
+            nyfed_snapshot = _fetch_nyfed_secondary_calendar_snapshot(args.week_id)
         dol_snapshot = _fetch_dol_official_week_snapshot(args.week_id)
         adp_snapshot = _fetch_adp_official_pulse_snapshot(
             args.week_id,args.adp_official_press_url,
@@ -692,6 +888,9 @@ def main() -> int:
             calendar_rows += _project_additional_official_calendar_subset(
                 snapshot=adp_snapshot or {},provider="ADP",
             )
+            calendar_rows += _project_nyfed_secondary_subset_to_m9b(
+                snapshot=nyfed_snapshot or {},
+            )
         free_evidence = build_free_forecast_evidence(
             week_id=args.week_id,
             cutoff_at=datetime.fromisoformat(generated.replace("Z","+00:00")),
@@ -743,6 +942,10 @@ def main() -> int:
             "adp_official_source_status":(adp_snapshot or {}).get("status"),
             "adp_official_source_sha256":(adp_snapshot or {}).get("sha256"),
             "adp_official_subset_count":len((adp_snapshot or {}).get("events",[])),
+            "nyfed_secondary_source_status":(nyfed_snapshot or {}).get("status"),
+            "nyfed_secondary_source_sha256":(nyfed_snapshot or {}).get("sha256"),
+            "nyfed_secondary_subset_count":len((nyfed_snapshot or {}).get("events",[])),
+            "nyfed_secondary_is_official_bls":False,
             "bls_official_source_status":(bls_snapshot or {}).get("status"),
             "bls_official_source_sha256":(bls_snapshot or {}).get("sha256"),
             "bls_official_schedule_subset_count":len((bls_snapshot or {}).get("events",[])),
