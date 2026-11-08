@@ -526,8 +526,9 @@ def _fetch_fed_board_month_speeches(week_id: str) -> dict[str, Any]:
         }
 
 
-# P0-5 W46: fixed, original-publisher, bounded schedule subsets.
-# Not a general Treasury/NBS crawler or certified full economic calendar.
+# P0-5: Treasury refunding has W46-only evidence. China NBS supports
+# CPI/PPI for valid 2026 weeks via its original annual preliminary schedule.
+# Neither is a complete national/global economic calendar.
 _P05_W46 = "2026-11-09/2026-11-15"
 _P05_TREASURY_URL = "https://home.treasury.gov/news/press-releases/sb0678"
 _P05_NBS_URL = ("https://www.stats.gov.cn/english/PressRelease/"
@@ -2465,7 +2466,7 @@ def main() -> int:
             },
             "p05_weekly_calendar_coverage_receipt":{
                 "status":"PARTIAL_SOURCES_ONLY",
-                "source_scope":"BLS_DOL_ADP_FED_BOARD_TREASURY_REFUNDING_W46_CHINA_NBS_W46_SUBSETS",
+                "source_scope":"BLS_DOL_ADP_FED_BOARD_TREASURY_REFUNDING_W46_CHINA_NBS_2026_CPI_PPI_SUBSETS",
                 "bls_status":(bls_snapshot or {}).get("status","NOT_PROBED"),
                 "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
                 "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
@@ -2481,7 +2482,11 @@ def main() -> int:
                 "treasury_refunding_event_count":len((p05_treasury_snapshot or {}).get("events",[])),
                 "china_nbs_event_count":len((p05_nbs_snapshot or {}).get("events",[])),
                 "nbs_annual_schedule_preliminary":True,
-                "nbs_2026_inflation_subset_cross_week_supported":True,
+                "nbs_2026_inflation_subset_cross_week_supported":(
+                    (p05_nbs_snapshot or {}).get("status")
+                    in ("NBS_W46_CPI_PPI_PRELIMINARY_SUBSET",
+                        "NBS_2026_CPI_PPI_PRELIMINARY_SUBSET")
+                ),
                 "nbs_other_inflation_and_macro_calendar_covered":False,
                 "not_audited_here":[
                     "BEA_FULL_WEEK","CENSUS_FULL_WEEK","ISM_FULL_WEEK",
