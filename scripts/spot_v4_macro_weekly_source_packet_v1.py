@@ -87,6 +87,213 @@ def _collect_btc_packet() -> dict[str, Any]:
 
 # The existing M9B CLI may read *two* documented no-key provider endpoints,
 # but only in opt-in preview mode. Never use these forecasts as M1 consensus.
+# Secondary economic consensus: reusable existing M9B opt-in preview owner.
+# This does NOT constitute original Bloomberg-survey PIT attestation.
+_TD_BASE = "https://economics.td.com/domains/economics.td.com/documents/reports/bottom-line/tables/"
+
+class _TdConsensusRows(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows = []
+        self.row = None
+        self.cell = None
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        elif tag == "td" and self.row is not None:
+            self.cell = []
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+    def handle_endtag(self, tag):
+        if tag == "td" and self.cell is not None:
+            self.row.append(" ".join(" ".join(self.cell).split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+
+
+def _td_consensus_reference_url(week_id: str) -> str:
+    try:
+        first, last = (datetime.fromisoformat(v) for v in week_id.split("/"))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("TD_REFERENCE_WEEK_INVALID") from exc
+    if (last - first).days != 6 or first.weekday() != 0 or last.weekday() != 6:
+        raise ValueError("TD_REFERENCE_WEEK_INVALID")
+    # Friday before the Monday target; do not seek post-release revisions.
+    date = (first - timedelta(days=3)).date().isoformat()
+    return _TD_BASE + date + "/upcoming.htm"
+
+
+def _parse_td_consensus_rows(raw: bytes, *, week_id: str) -> list[dict[str, Any]]:
+    """Extract ONLY supported macro indicator + month + forecast, never actual."""
+    if not isinstance(raw, bytes) or not 400 <= len(raw) <= 100_000:
+        raise ValueError("TD_REFERENCE_BODY_INVALID")
+    text = raw.decode("cp1252", errors="strict")
+    if ("Consensus Forecast" not in text or "Data for Period" not in text
+            or "Economic Indicator/Event" not in text):
+        raise ValueError("TD_REFERENCE_HEADER_MISSING")
+    parsed = _TdConsensusRows()
+    parsed.feed(text)
+    first, last = (datetime.fromisoformat(v).date() for v in week_id.split("/"))
+    rows = []
+    seen = set()
+    for cells in parsed.rows:
+        if len(cells) < 8 or not cells[0].startswith(("Jan ", "Feb ", "Mar ", "Apr ", "May ", "Jun ", "Jul ", "Aug ", "Sep ", "Oct ", "Nov ", "Dec ")):
+            continue
+        label, kind, period_txt, forecast = cells[3], cells[5], cells[4], cells[6]
+        if kind != "M/M % Chg.":
+            continue
+        metric = {
+            "Consumer Price Index": "CPI_MOM",
+            "PPI Final Demand": "PPI_MOM",
+            "PPI Ex Food and Energy": "CORE_PPI_MOM",
+        }.get(label)
+        if metric is None:
+            continue
+        date = None
+        for year in (first.year, last.year):
+            try:
+                trial = datetime.strptime(cells[0]+" "+str(year), "%b %d %Y").date()
+                if first <= trial <= last:
+                    date = trial
+                    break
+            except ValueError:
+                continue
+        if date is None:
+            continue
+        try:
+            month = datetime.strptime(period_txt+" "+str(date.year), "%b %Y")
+        except ValueError:
+            continue
+        year = date.year - 1 if month.month > date.month else date.year
+        period = f"{year}-{month.month:02d}"
+        if not re.fullmatch(r"[+-]?\d{1,3}(?:\.\d{1,3})?", forecast):
+            continue
+        key = (metric, period, date.isoformat())
+        if key in seen:
+            raise ValueError("TD_REFERENCE_DUPLICATE")
+        seen.add(key)
+        rows.append({
+            "metric": metric, "period": period,
+            "release_date_et": date.isoformat(),
+            "forecast": forecast, "unit": "PERCENT",
+            "source_class": "PUBLISHED_SECONDARY_CONSENSUS_REFERENCE",
+            "consensus_survey_attested": False,
+        })
+    return rows
+
+
+def _fetch_td_consensus_reference(week_id: str) -> dict[str, Any]:
+    """Exact host/path HTTPS read after an aggregator disagreement, fail closed."""
+    try:
+        url = _td_consensus_reference_url(week_id)
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(url, headers={
+                "Accept": "text/html",
+                "User-Agent": "Bottrade-Spot-M9B/1.0 (read-only consensus reference)",
+            }), timeout=9,
+        ) as response:
+            if response.status != 200 or response.geturl() != url:
+                raise ValueError("TD_REFERENCE_ORIGIN_INVALID")
+            raw = response.read(100_001)
+        rows = _parse_td_consensus_rows(raw, week_id=week_id)
+        if not rows:
+            return {"status": "WAIT_TD_NO_MATCHING_CONSENSUS_ROWS"}
+        return {
+            "status": "TD_SECONDARY_CONSENSUS_ROWS",
+            "week_id": week_id, "source_url": url,
+            "publication_date_in_url": url.split("/")[-2],
+            "captured_at": datetime.now(UTC).isoformat().replace("+00:00","Z"),
+            "sha256": sha256(raw).hexdigest(),
+            "raw_bytes_b64": b64encode(raw).decode("ascii"),
+            "rows": rows, "survey_consensus_verified": False,
+        }
+    except (ValueError, TypeError, HTTPError, URLError, TimeoutError,
+            OSError, UnicodeError) as exc:
+        return {"status": "WAIT_TD_CONSENSUS_REFERENCE",
+                "error_type": type(exc).__name__}
+
+
+def _reconcile_td_consensus_conflicts(
+    evidence: Mapping[str, Any], snapshot: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Additional original-byte-bound, per-event candidate; never canonical."""
+    result = {
+        "status": "WAIT_CONSENSUS_REFERENCE",
+        "source_class": "SECONDARY_PUBLISHED_CONSENSUS_NOT_SURVEY_ATTESTED",
+        "survey_consensus_verified": False, "auto_publish_allowed": False,
+        "resolution_by_website_vote": False, "items": [],
+    }
+    if snapshot.get("status") != "TD_SECONDARY_CONSENSUS_ROWS":
+        result["source_status"] = snapshot.get("status", "WAIT_SOURCE")
+        return result
+    url = str(snapshot.get("source_url") or "")
+    week_id = str(evidence["week_id"])
+    if url != _td_consensus_reference_url(week_id) or snapshot.get("week_id") != week_id:
+        raise ValueError("TD_CONSENSUS_SOURCE_WEEK_OR_ORIGIN_INVALID")
+    raw = b64decode(str(snapshot.get("raw_bytes_b64") or ""), validate=True)
+    digest = sha256(raw).hexdigest()
+    if digest != snapshot.get("sha256"):
+        raise ValueError("TD_CONSENSUS_SHA_INVALID")
+    rows = _parse_td_consensus_rows(raw, week_id=week_id)
+    if rows != snapshot.get("rows"):
+        raise ValueError("TD_CONSENSUS_ROWS_NOT_SOURCE_BOUND")
+    at = datetime.fromisoformat(str(snapshot["captured_at"]).replace("Z","+00:00"))
+    cutoff = datetime.fromisoformat(str(evidence["source_cutoff"]).replace("Z","+00:00"))
+    if at.utcoffset() is None or at > cutoff + timedelta(seconds=1):
+        raise ValueError("TD_CONSENSUS_FUTURE_CAPTURE")
+    result.update({
+        "status": "SECONDARY_REFERENCE_CAPTURED",
+        "source_url": url, "source_sha256": digest,
+        "captured_at": snapshot["captured_at"],
+        "publication_date_in_url": snapshot["publication_date_in_url"],
+        "source_group": "TD_ECONOMICS_BLOOMBERG",
+    })
+    from decimal import Decimal
+    for item in evidence["items"]:
+        if item.get("status") != "FORECAST_CONFLICT":
+            continue
+        observed = [x for x in item.get("observations", [])
+                    if x.get("normalized_forecast") is not None]
+        same = [x for x in rows
+                if (x["metric"] == item["metric"]
+                    and x["period"] == item["period"]
+                    and x["release_date_et"] ==
+                    datetime.fromisoformat(item["scheduled_at_utc"].replace("Z","+00:00")).astimezone(
+                        __import__("zoneinfo").ZoneInfo("America/New_York")).date().isoformat())]
+        matched = []
+        if len(same) == 1:
+            value = str(Decimal(same[0]["forecast"]).normalize())
+            matched = [x for x in observed if x["normalized_forecast"] == value]
+        if matched:
+            result["items"].append({
+                "metric": item["metric"], "period": item["period"],
+                "scheduled_at_utc": item["scheduled_at_utc"],
+                "status": "CORROBORATED_CONSENSUS_CANDIDATE",
+                "candidate_value": matched[0]["normalized_forecast"],
+                "unit": item["unit"],
+                "candidate_source_groups": ["TD_ECONOMICS_BLOOMBERG"],
+                "matching_forecast_providers": sorted({x["provider"] for x in matched}),
+                "outlier_pending_review": sorted([
+                    {"provider":x["provider"],"value":x["normalized_forecast"]}
+                    for x in observed if x not in matched
+                ], key=lambda x:x["provider"]),
+                "survey_consensus_verified": False,
+                "forecast_for_canonical_baseline": None,
+            })
+        else:
+            result["items"].append({
+                "metric": item["metric"], "period": item["period"],
+                "scheduled_at_utc": item["scheduled_at_utc"],
+                "status": "FORECAST_CONFLICT_UNRESOLVED",
+                "survey_consensus_verified": False,
+                "forecast_for_canonical_baseline": None,
+            })
+    return result
+
+
 class _NoFreeCalendarRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, url):
         raise ValueError("FREE_CALENDAR_UNTRUSTED_REDIRECT")
@@ -679,6 +886,8 @@ def main() -> int:
             btc_packet,as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
         )
     free_evidence = None
+    td_consensus_snapshot = None
+    td_reconciliation = None
     if args.free_consensus_preview:
         # Only a source-only subset: even fully official BLS dates are NOT a
         # verified complete US seven-day economic calendar.
@@ -704,6 +913,14 @@ def main() -> int:
                 for event in (bls_snapshot or {}).get("events",[])
             ]),
         )
+    if args.free_consensus_preview and free_evidence and free_evidence["conflicts"]:
+        td_consensus_snapshot = _fetch_td_consensus_reference(args.week_id)
+        td_reconciliation = _reconcile_td_consensus_conflicts(
+            free_evidence, td_consensus_snapshot,
+        )
+        # Informational evidence only: preserve M9B PARTIAL and original
+        # FORECAST_CONFLICT observations; never create survey consensus.
+        free_evidence["secondary_consensus_reconciliation"] = td_reconciliation
     packet = build_weekly_source_packet(
         week_id=args.week_id,
         generated_at=generated,
@@ -752,6 +969,7 @@ def main() -> int:
             "raw_evidence_archive":archive,
             "forecast_events":free_evidence["items"],
             "forecast_conflicts":free_evidence["conflicts"],
+            "secondary_consensus_reconciliation":td_reconciliation,
             "m9b_consensus_status":packet["completeness"]["section_status"]["consensus_nowcast_inputs"],
             "m9b_gate_status":packet["completeness"]["gate_status"],
             "m9b_packet_id":packet["packet_id"],
