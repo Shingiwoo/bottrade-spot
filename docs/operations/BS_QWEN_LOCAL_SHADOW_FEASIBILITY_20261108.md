@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT — Qwen Lokal: Feasibility, Cakupan, dan Shadow Acceptance
 
 **Tanggal:** 2026-11-08 WIB  
-**Status:** RESEARCH/DESIGN_ONLY — NOT_INSTALLED / NOT_BENCHMARKED / NOT_CONNECTED / NOT_PROMOTED  
+**Status:** RESEARCH/DESIGN_ONLY — ONE_SHOT_BENCHMARKED / NOT_INSTALLED / NOT_CONNECTED / NOT_PROMOTED  
 **Target:** `Shingiwoo/bottrade-spot`; VPS `vmi3305168`.  
 **Otoritas:** NONE; tidak mengubah M21 READY, M22 PAPER, M23 Telegram, M37 Web, M24 BE, atau LIVE.
 
@@ -93,8 +93,8 @@ Batas fundamental: `LANE != STRATEGY != SETUP != ENTRY POLICY != EXIT PROFILE`. 
 ## 5. Immediate status dan langkah tersisa
 
 - **DONE (this session):** Git M9C/M9A/canonical contracts reviewed; SOP Library located; VPS RAM/CPU/swap/disk probe; exact Qwen tags + API and Binance market documentation reviewed; proposed shadow-only use-case matrix documented.
-- **NOT DONE:** tidak mengunduh atau menjalankan kedua model, tidak mengukur inference runtime, tidak menulis executor, tidak membuka provider allowlist M9C, tidak menginstal Ollama/llama.cpp, tidak membuat timer/service, tidak mengaktifkan scheduler atau publish; tidak mengubah trading authority.
-- **Next bounded implementation only after change-control review:** read-only baseline collection plus isolated one-shot Qwen3.5 2B Q4 benchmark first; stop if resource headroom fails; Qwen3 4B comparison only after pass. No simultaneous load.
+- **INITIAL DRAFT status (superseded by §8):** model download/inference was initially not yet executed. The later **one-shot benchmark** is complete; permanent installation, production M9C executor/provider connection, timer/service, publication and trading changes remain NOT DONE.
+- **Next bounded work after §8 empirical receipt:** evaluate independent non-copying reasoning and source-recovery on frozen M9B snapshots, then review exact M9C provider contract and operator-approved isolated resource execution. No simultaneous load, no automatic source promotion.
 
 
 ## 6. NEW — Source-recovery research 8 Nov 2026 (VPS HTTPS proofs, NOT automatic admission)
@@ -157,3 +157,65 @@ No unrestricted browser shell / speculative Google snippets are promoted to M9B;
 - Docker CLI exists but Docker socket not connected (`unix:///var/run/docker.sock`).
 - For **single-shot nonservice benchmark** an OS-enforced `prlimit --as=...` virtual-memory ceiling, `prlimit --cpu=...`, `taskset` CPU affinity, `nice`, and a watchdog aborting on low `MemAvailable` can be tested. This is **less isolation than a dedicated cgroup service**, with accounting limitations, and is NOT a recommendation to activate ongoing Qwen inference on production.
 - Any future production failover requires operator-authorized systemd/cgroup resource isolation, a rollback plan, exact M9C provider contract review and natural BS/PAPER regression before activation.
+
+
+## 8. VERIFIED empirical one-shot CPU benchmark — 2026-11-08 01:01–01:08 UTC (08:01–08:08 WIB)
+
+All tests used the existing SentinelX agent account `sentinelx`, **transient `/tmp` directories cleaned after execution**; Git/worktree, existing BS/PAPER processes, services/timers/config and M9B/M1 pointers were not modified. Runtime was a temporary official `llama.cpp` Ubuntu x64 CPU prebuilt `b12194` (build commit `e9a2a44fe`), binary archive 23.1 MB SHA256 `e9f5d440127b13de3975718066ac80f29f9669cd7de651aefff3c40e6688b59e`. Ollama daemon/service was **NOT installed**.
+
+Both official Ollama Registry model **text-model blobs** were downloaded, SHA256 verified, separately loaded; 2B vision projector (separate 671.4 MB component) was not used. Hence this is text-only inference feasibility, not multimodal vision acceptance.
+
+### A. Exact model receipts and first pass
+
+| Metric | Qwen3.5 2B `qwen3.5:2b-q4_K_M` | Qwen3 4B Instruct `qwen3:4b-instruct-2507-q4_K_M` |
+| --- | --- | --- |
+| Verified GGUF layer size | 1,274.4 MB | 2,497.3 MB |
+| GGUF SHA256 | `20cb277f0967ace47b0b5d5658e5e494a88937f7378b74b5a266496400938f4c` | `85e4a5b7b8ef0e48af0e8658f5aaab9c2324c76c1641493f4d1e25fce54b18b9` |
+| Download from registry (6 parallel ranges) | 37.0 s | 71.6 s |
+| Per-process RLIMIT_AS | 4,800,000,000 bytes | 5,200,000,000 bytes |
+| CPU restriction | affinity CPU 0,1; 2 threads, nice+10 | same |
+| Context / output cap | 1,536 / 140 tokens | same |
+| First-inference elapsed | 10.5 s | 3.0 s to failure |
+| Peak observed RSS | **1,995 MiB** | **3,978 MiB** |
+| Minimum MemAvailable | **5,158 MiB** | **3,463 MiB** |
+| Result | process exit0, prompt 68.6 t/s, generation22.6 t/s, **JSON invalid** (thinking consumed token cap) | **failed model/context init**: CPU graph allocation 83.52 MB refused under AS limit; no inference |
+| Claim allowed | short CPU inference operates | no safe inference pass |
+
+Do not confuse the 4B context allocation failure with a **physical OOM** or definitive proof 4B cannot run on other hardware. It is a **resource-policy fail** on this shared production VPS. Increasing the virtual memory cap to force 4B to run was **intentionally not attempted** due only ~3.46 GiB available at failure and existing S4 `WEB_MEMORY_HIGH` context.
+
+### B. Follow-up gating and final 2B format test
+
+One follow-up download (37.0 s) was correctly **FAIL_CLOSED before inference**, because `MemAvailable` after download was below an artificially conservative 6,200 MiB threshold; recovered without persistent model process. This is **not** an LLM inference failure.
+
+Final 2B rerun with `--reasoning off --reasoning-budget 0`, same `RLIMIT_AS=4.8 GB`, CPU0,1, nice+10, `ctx=1536`, `n_predict=200`, watchdog `MemAvailable<3500MiB`:
+
+| Metric | Verified |
+| --- | --- |
+| Model download (verified same hash) | 36.6 s |
+| MemAvailable before model download | 7,542 MiB |
+| MemAvailable after download / before inference | 6,073 MiB |
+| Inference elapsed | **6.6 s**, exit0 |
+| Peak process RSS | **1,994 MiB** |
+| Minimum MemAvailable during inference | **5,306 MiB** |
+| Peak sampled CPU usage | **166%** of one logical CPU (~1.66 vCPU, within 2/6-affinity limit) |
+| Prompt evaluation / generation | 69.2 tok/s / 22.4 tok/s |
+| JSON parse | **PASS**; `cpi_consensus_status=CONFLICT`, `claims_consensus_status=UNVERIFIED`, `verified_consensus=null`, `macro_source_complete=false`, `allow_publish=false` |
+| Watchdog interrupt / process failure | NONE |
+| MemAvailable after temp cleanup | 7,218 MiB |
+
+**Essential quality limitation:** the final synthetic prompt included the exact desired JSON response as an example. Therefore `fixture_pass` demonstrates text-only model loading and short-form **format-following/reproduction**, **not independent macro reasoning, verified source classification, forecast accuracy, autonomous web retrieval, or production M9C validation**. Model must next be tested on held-out inputs without answer leakage.
+
+### C. Observed service/resource health
+
+- During follow-up, load avg sample `1.25/1.06/0.93`, overall 6 vCPU available; the measured Qwen2B process sampled `166%` maximum within two bound CPUs. No P99 BS latency or natural-cycle quantitative regression measured; **no claim of no latency degradation**.
+- Post first run: 7,441 MiB MemAvailable; final post correction 7,218 MiB. Root filesystem 387 GB total / ~205 GB free; temp benchmark artifacts removed.
+- Cumulative kernel `oom_kill=0` at read-only post-run sample; `systemctl --failed` count 0; existing `spot-v4-unified-bs-v1.timer` active/enabled, BS service sampled actively running a cycle, existing `spot-v4-canonical-signal-dev-paper-v1.timer` active/enabled, PAPER last result success, S4 monitor timer active, FRED timer active/pending schedule. Inference and model downloads never touched canonical trading state.
+- S4 service last `Result=success`, but the agent lacks journal permission to read the precise latest warning. Historic Web memory-warning concern remains an open risk; absence of kernel OOM is **not** a stress-test pass.
+
+### D. Resource decision (applies only to this bounded shared-VPS observation)
+
+- **Qwen3.5 2B Q4_K_M: PASS_ONE_SHOT_CPU_RESOURCE_AND_FORMAT_FIXTURE; NOT_PRODUCTION_READY**. Dedicated one-shot, 2 vCPU, no concurrent model; limit context, abort on memory pressure; benchmark with independent held-out data before any source-handling role.
+- **Qwen3 4B Instruct Q4_K_M: FAIL_SHARED_VPS_RESTRICTED_CONTEXT_INIT / NO_INFERENCE_PERFORMANCE.** Do not weaken cap or run it in BS timers. Move to separate host with guaranteed headroom, or operator-authorized dedicated cgroup for safe research.
+- **Full macro backup: NOT_DONE.** No M9C `LOCAL_QWEN` provider exists, no network/browser tool attached to Qwen, no automatic source recovery, no M9D/M1 promotion. No estimate of true forecast accuracy is justified.
+- **Git/source statuses:** Draft PR documents results only. VPS live immutable BS/PAPER/Web releases untouched; no further operator command needed for this test. Future protected cgroup/systemd changes require an explicit operator-authorized plan, not blind sudo.
+
