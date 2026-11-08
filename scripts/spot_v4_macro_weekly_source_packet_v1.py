@@ -571,6 +571,7 @@ def _archive_free_forecast_snapshots(
     snapshots: Mapping[str, Mapping[str, Any]],
     bls_snapshot: Mapping[str, Any],
     additional_official: Mapping[str, Mapping[str,Any]] | None = None,
+    consensus_reference: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -644,6 +645,31 @@ def _archive_free_forecast_snapshots(
             "sha256":snap["sha256"],"raw_bytes_b64":snap["raw_bytes_b64"],
             "calendar_inventory_complete":False,
         }
+    # Secondary original-byte record in the SAME immutable private archive.
+    if consensus_reference is not None:
+        if consensus_reference.get("status") == "TD_SECONDARY_CONSENSUS_ROWS":
+            url = _td_consensus_reference_url(week_id)
+            if consensus_reference.get("source_url") != url:
+                raise ValueError("M9B_TD_ARCHIVE_SOURCE_INVALID")
+            raw = b64decode(str(consensus_reference["raw_bytes_b64"]), validate=True)
+            if sha256(raw).hexdigest() != consensus_reference.get("sha256"):
+                raise ValueError("M9B_TD_ARCHIVE_SHA_INVALID")
+            if _parse_td_consensus_rows(raw, week_id=week_id) != consensus_reference.get("rows"):
+                raise ValueError("M9B_TD_ARCHIVE_ROWS_INVALID")
+            at = datetime.fromisoformat(str(consensus_reference["captured_at"]).replace("Z","+00:00"))
+            if at.utcoffset() is None or at > cutoff:
+                raise ValueError("M9B_TD_ARCHIVE_FUTURE_CAPTURE")
+            archived["TD_ECONOMICS_BLOOMBERG"] = {
+                "source_url":url, "captured_at":consensus_reference["captured_at"],
+                "sha256":consensus_reference["sha256"],
+                "raw_bytes_b64":consensus_reference["raw_bytes_b64"],
+                "source_class":"SECONDARY_PUBLISHED_CONSENSUS_REFERENCE",
+                "survey_consensus_verified":False,
+            }
+        else:
+            archived["TD_ECONOMICS_BLOOMBERG"] = {
+                "status":consensus_reference.get("status","WAIT_SOURCE"),
+            }
     envelope={
         "schema":"SPOT_V4_M9B_FREE_PROVIDER_RAW_SNAPSHOT_V1",
         "week_id":week_id,"source_cutoff":source_cutoff,
@@ -767,6 +793,7 @@ def main() -> int:
     bls_snapshot = None
     dol_snapshot = None
     adp_snapshot = None
+    td_consensus_snapshot = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
@@ -895,7 +922,6 @@ def main() -> int:
             btc_packet,as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
         )
     free_evidence = None
-    td_consensus_snapshot = None
     td_reconciliation = None
     if args.free_consensus_preview:
         # Only a source-only subset: even fully official BLS dates are NOT a
@@ -955,6 +981,7 @@ def main() -> int:
             snapshots=free_snapshots or {},bls_snapshot=bls_snapshot or {},
             additional_official={"DOL":dol_snapshot or {},
                                  "ADP":adp_snapshot or {}},
+            consensus_reference=td_consensus_snapshot,
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
