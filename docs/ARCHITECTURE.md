@@ -1,3 +1,14 @@
+## 8 NOV 2026 19:44 WIB — GLOBAL BS ARCHITECTURE / REAL WEEKLY RUN RECONCILIATION
+
+**Latest evidence:** `docs/operations/BS_GLOBAL_ARCHITECTURE_AUDIT_20261108_1944.md`. At read-only audit GitHub main and VPS detached source HEAD were `0aa1fce90540f28bf0f646bf0a8011a25d8052a0` (post-PR #1915), distinct from effective immutable BS `ea9bc7cc`, PAPER `e82dba91` and Web `web-s3-ui-recovery-a8af9d16-20261101`. This is **documentation only**; no VPS source checkout sync, runtime change, restart, code patch, new timer/owner, BE/LIVE or Web UI edit.
+
+**Critical status update:** scheduled ChatGPT Sunday Macro W46 task **actually ran 8 Nov 19:20–19:24 WIB**; its artifact and receipt SHA256 were verified on VPS. It produced `OPERATOR PARTIAL` / `NOT_CANONICAL_M1`, 14 raw provider records, `m9b_gate=WAIT_SOURCE`, `m9c=BLOCKED_NO_VALID_M9B`, `m9d=BLOCKED_NO_VALID_M9C`, `m1=NOT_PUBLISHED`. This supersedes the 17:40 note *automation not yet run*, but **does not complete** weekly auto-publish. Required Bloomberg original-survey PIT, verified US/global/weekend event inventory, cross-market and macro cluster inputs remain missing; CPI proxy 0.3% vs 0.5% conflict remains unresolved. Frozen W45 `source_complete=false` remains unchanged.
+
+**New source-only M9B:** Census2 + NYFed3 expanded original-publisher W46 preview to **10 PARTIAL source-only calendar rows** (BLS3/DoL1/ADP1/Census2/NYFed3), tests 66/66 and 70/70 per existing owner receipts. Sunday operator capture happened **before** NYFed checkout sync; do not mix their immutable cutoffs. Protected Macro runtime executable was not replaced by the source-checkout updates, and M9C→M9D→M1 still OPEN.
+
+**Other unchanged owner facts:** FRED M27 8 Nov natural run and validated four-series cache SHA PASS; BS/PAPER timers active, zero systemd failed units, disk 183G used/205G available; Web live-root at 19:43 `UPDATING`, cumulative READY525, PAPER economic open2, pending0, BE false. Capital Rotation outer FRESH but nested UI STALE since 21 Oct. M21 only canonical READY owner, M22 PAPER-only 60/20/Runner20 V2, M24 BE disconnected, LIVE OFF.
+
+---
 ## 8 NOV 2026 19:31 WIB — PR1914 NYFED SOURCE-SYNC / NATURAL W46 OPERATOR PARTIAL
 
 PR #1914 NYFed-owned release source-preview is now merged and synchronized to VPS **source checkout** at `ed114dd74327721908feb291c998b59f02939055` (clean, exact reviewed M9B source SHA; 70/70 focused tests). Post-switch official source preview yields 10 calendar subset rows (BLS3/DoL1/ADP1/Census2/NYFed3), including NYFed Nowcast Sat14Nov00:45 WIB, but **M9B calendar and consensus remain PARTIAL/WAIT_SOURCE**, never `source_complete=true`. The protected Macro application executable and M1 frozen W45 files are byte-unchanged. The source-checkout rollback point is `a369ca2368be002473666246fa9974e54b54c9b8`; see M9B handoff for hashes and audited scopes.
