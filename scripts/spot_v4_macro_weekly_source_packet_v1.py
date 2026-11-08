@@ -268,6 +268,25 @@ def _reconcile_td_consensus_conflicts(
         if len(same) == 1:
             value = str(Decimal(same[0]["forecast"]).normalize())
             matched = [x for x in observed if x["normalized_forecast"] == value]
+        # Mandatory deterministic pre-model gate: reject an unsupported
+        # consensus candidate BEFORE any optional AI advisory request.
+        # Current M9B does not invoke a model; this receipt makes that
+        # requirement explicit for downstream research consumers.
+        pre_model_gate = {
+            "status": (
+                "SOURCE_MATCH_ADVISORY_ONLY" if matched else
+                "SKIP_MODEL_CONSENSUS_RECOMMENDATION"
+            ),
+            "advisory_eligible": bool(matched),
+            "model_consensus_authority": "NONE",
+            "model_invocation_performed": False,
+            "source_research_may_continue": True,
+            "reason": (
+                "PUBLISHED_REFERENCE_MATCHES_PROVIDER" if matched else
+                "NO_MATCHING_SOURCE_EVENT" if len(same) != 1 else
+                "NO_PROVIDER_FORECAST_MATCHES_PUBLISHED_REFERENCE"
+            ),
+        }
         if matched:
             result["items"].append({
                 "metric": item["metric"], "period": item["period"],
@@ -281,6 +300,7 @@ def _reconcile_td_consensus_conflicts(
                     {"provider":x["provider"],"value":x["normalized_forecast"]}
                     for x in observed if x not in matched
                 ], key=lambda x:x["provider"]),
+                "pre_model_consensus_gate": pre_model_gate,
                 "survey_consensus_verified": False,
                 "forecast_for_canonical_baseline": None,
             })
@@ -289,6 +309,7 @@ def _reconcile_td_consensus_conflicts(
                 "metric": item["metric"], "period": item["period"],
                 "scheduled_at_utc": item["scheduled_at_utc"],
                 "status": "FORECAST_CONFLICT_UNRESOLVED",
+                "pre_model_consensus_gate": pre_model_gate,
                 "survey_consensus_verified": False,
                 "forecast_for_canonical_baseline": None,
             })
