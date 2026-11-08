@@ -1,3 +1,10 @@
+## 2026-11-08 — M9B W46 NYFed first-party source subset (P0 source only)
+
+- Existing `scripts/spot_v4_macro_weekly_source_packet_v1.py` opt-in `--free-consensus-preview` now captures 3 New York Fed-owned calendar releases using original publisher month HTML, strict origin/event/date/clock proof, byte-exact immutable source-only archive, and timezone-aware Saturday WIB recognition; 10 projected BLS/DoL/ADP/Census/NYFed event rows in live **isolated candidate** W46.
+- 70/70 focused source/negative tests PASS and original publisher archive SHA/parity canary PASS. **No** M9B completeness/consensus promotion (`WAIT_SOURCE`), native M9C/M9D/M1 publication, protected executable change, or trading authority change. See M9B handoff.
+
+---
+
 ## 2026-11-08 17:40 WIB — BS Global Architecture evidence reconciliation (DOCS ONLY)
 
 - Source GitHub main/VPS HEAD d4ed590eabe3bcde6d687f45ee9802e5e12701fb pre-documentation commit. Immutable BS/PAPER/Web release unchanged; BS/PAPER cycles exit0; 0 failed systemd units; Web live-root FRESH 522 cumulative READY, 2 PAPER economic positions, pending0; root 183G used/205G available.
