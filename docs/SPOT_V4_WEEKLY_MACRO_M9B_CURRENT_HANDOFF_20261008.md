@@ -1,3 +1,23 @@
+## 8 NOV 2026 — P0-5 FED BOARD CROSS-MONTH ORIGINAL-SOURCE AND WEEKEND INVENTORY HARDENING
+
+**Scope and SOP:** Weekly Macro BTC v1.4 §A. Source-only enhancement to existing M9B --free-consensus-preview, with original publisher SHA and cutoff evidence; not a new model/provider/service/timer, M9E calendar approval, M1 publication or trading signal. Previous clean Git source head 597411f5116d2dcbd8235c037f52e6198ccfa795 is rollback baseline.
+
+**Root cause and corrective control:** Fed Board calendar reader previously refused any Mon–Sun week touching November+December; reading only November would dangerously omit December events. New _fed_board_month_sources_for_week resolves one or two strictly valid Federal Reserve Board official calendar URLs and refuses invalid weeks. _parse_fed_board_month_speeches verifies the actual month-specific original HTML, title, required Speeches/FOMC Meetings/Other sections, time+date from that specific month, and ET→UTC→WIB including weekend crossover. _assemble_fed_board_month_snapshots requires all source pages; each original raw SHA256, exact month URL and reconstructed events/holidays must agree. No single-month fallback for a two-month week. Missing or unpublished source section returns WAIT_FED_BOARD_MONTH_SOURCE and records separate monthly statuses; month_coverage_verified=false and zero_events_verified=false. A zero-row source is only a dated static publisher subset, NEVER full weekly/global inventory completeness or a final absence certification.
+
+**Immutable existing research archive:** accepted cross-month source records write two independently SHA-checked original Fed monthly HTML Base64/capture timestamps under existing --free-evidence-archive with each captured_at at/before cutoff. Tampered source hash/URL/month/event or future capture fails before writing. A WAIT archive stores only source audit status and explicitly rejects a verified-zero interpretation. Existing single-source archive and its tests remain unchanged.
+
+**Actual official website read 8 Nov 2026:**
+- W46, Nov9–15: November page structurally valid, 7 speaker/discussion events, one Veterans Day and one Sat-WIB speech; source-only.
+- W47, Nov16–22: November page structurally valid; zero currently listed Fed Board speeches in this *specific captured publisher section*. Not a complete calendar or future absence claim.
+- W48, Nov23–29: November source structurally valid; zero currently listed Fed Board speeches, one Thanksgiving holiday. Not a global-catalyst census.
+- W49, Nov30–Dec6: November original validated, but official December page https://www.federalreserve.gov/newsevents/2026-december.htm does not yet contain required Speeches section. Month-audit states November SOURCE_ORIGINAL_MONTH_VERIFIED and December WAIT_ORIGINAL_MONTH_SOURCE; overall WAIT_FED_BOARD_MONTH_SOURCE, month_coverage_verified=false, zero_events_verified=false. Do not call this VERIFIED_EMPTY.
+
+**Tests and native evidence:** Five added cross-month source-parity, timezone, bad original hash/forged event, immutable two-month archive/cutoff and unpublished-section negative tests; publisher module 51/51 PASS. Feature code SHA ca54c0e2fe74e5705490e8135aff103e11c95687; 18-file native M9B/M9C/M9D regression is required against final code before merge. Source-only M9B, no application release or service restart.
+
+**Remaining P0-5:** Regional Fed officials, other Treasury auctions, non-W46 China data and OPEC/Treasury global updates, geopolitics, emergency sanctions, tariffs, energy shocks, crypto ETF/regulation, and complete weekend unexpected events still lack a full continuously verified publisher source sweep. Full-week calendar and weekend-global inventory must remain UNVERIFIED/PARTIAL; M9B WAIT_SOURCE and M1 no publication. P0-4 original Bloomberg survey remains unavailable for primary PIT verification.
+
+---
+
 ## 8 NOV 2026 — P0-5 GLOBAL PREWEEK CONTEXT PR1905 MERGED AND POST-MERGE VERIFIED
 
 **Code provenance:** PR #1905 `fix(m9b P0-5): original OPEC, FinCEN and OFAC W46 preweek global-context receipts` was **MERGED into GitHub main** at `2e5312cfece9f7e03231f035c2712ccb13230b47`. Git source-only operator checkout `/home/bottrade-spot-sync` was confirmed clean at rollback SHA `3d647abb6a79f80b2513c0a53828f21e1d4f2b32`, fetched exact main, verified ancestry, promoted to merged SHA; clean after with M9B source code Git blob `97e0c7dc3cb1dcffb94ff742e17244b271534bef`. The historical protected application-release script SHA256 remains `5a3a8369ca37ff10612619ef7153255c7c57498ecc5fe8bc968d56dc5691f777`, not overwritten. No new daemon/timer, BS/PAPER/READY/BE/LIVE changes or systemd restarts.
