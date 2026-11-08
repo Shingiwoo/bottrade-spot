@@ -1,3 +1,11 @@
+## 8 NOV 2026 19:31 WIB — PR1914 NYFED SOURCE-SYNC / NATURAL W46 OPERATOR PARTIAL
+
+PR #1914 NYFed-owned release source-preview is now merged and synchronized to VPS **source checkout** at `ed114dd74327721908feb291c998b59f02939055` (clean, exact reviewed M9B source SHA; 70/70 focused tests). Post-switch official source preview yields 10 calendar subset rows (BLS3/DoL1/ADP1/Census2/NYFed3), including NYFed Nowcast Sat14Nov00:45 WIB, but **M9B calendar and consensus remain PARTIAL/WAIT_SOURCE**, never `source_complete=true`. The protected Macro application executable and M1 frozen W45 files are byte-unchanged. The source-checkout rollback point is `a369ca2368be002473666246fa9974e54b54c9b8`; see M9B handoff for hashes and audited scopes.
+
+Separately, the existing Sunday GPT W46 automation naturally executed 8 Nov **19:20–19:24 WIB**, completed an **OPERATOR PARTIAL / NOT_CANONICAL_M1** audit. Its prior-source-run 14-item archived source evidence was verified on VPS at original-byte SHA `dd5b243479a2be35dd4bb7c459a45594b85564911b9d3f92261a83c6a616266a`; original Bloomberg survey PIT, cross-market macro cluster and weekend coverage remain missing. It did NOT publish M9C/M9D/M1 and ran **before** the NYFed code source-sync. Native weekly-auto and auto-publish flags remain false; do not conflate GPT task execution with successful M1 publish. No new services, orders or READY/PAPER/BE/LIVE authority.
+
+---
+
 ## 8 NOV 2026 ~19:26 WIB — P0 W46 NY FED ORIGINAL SOURCE-ONLY COVERAGE
 
 The existing M9B preview was missing first-party New York Fed own release dates. Existing M9B CLI now reads the original NY Fed `i-nov26.html` economic calendar **only in source-only opt-in preview**, extracting the three NYFed-owned releases for W46 (SCE Nov9, Consumer Credit Panel Nov10 and Staff Nowcast Nov13 ET→Nov14 00:45 WIB). The official calendar also links to many non-NYFed publishers, which remain non-primary and are not duplicated. BLS3/DoL1/ADP1/Census2+NYFed3 = **10 projected source-only calendar rows** in isolated candidate preview; `WEEKEND_WIB` on NYFed Staff Nowcast is evidence of timezone coverage, not of global weekend completeness.
