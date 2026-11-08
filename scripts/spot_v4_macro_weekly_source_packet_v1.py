@@ -707,6 +707,120 @@ def _parse_p05_nbs_w46(raw: bytes, *, week_id: str) -> dict[str, Any]:
     }
 
 
+def _parse_p05_nbs_2026_inflation_week(
+    raw: bytes, *, week_id: str,
+) -> dict[str, Any]:
+    """Annual NBS CPI/PPI publisher table. Supported year 2026 ONLY.
+
+    This is a schedule subset, not an actual-data verification, not a
+    revision-aware complete Chinese calendar, and not a no-events proof.
+    """
+    from zoneinfo import ZoneInfo
+
+    try:
+        parts = week_id.split("/")
+        if len(parts) != 2:
+            raise ValueError("week boundary count")
+        first, last = (date.fromisoformat(part) for part in parts)
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("P05_NBS_WEEK_INVALID") from exc
+    if (last-first).days != 6 or first.weekday() != 0 or last.weekday() != 6:
+        raise ValueError("P05_NBS_WEEK_INVALID")
+    if first.year != 2026 or last.year != 2026:
+        raise ValueError("P05_NBS_ANNUAL_SOURCE_YEAR_UNSUPPORTED")
+    if not isinstance(raw, bytes) or not 5_000 <= len(raw) <= 450_000:
+        raise ValueError("P05_NBS_ORIGINAL_BYTES_INVALID")
+    parser = _P05VisibleTable()
+    parser.feed(raw.decode("utf-8",errors="strict"))
+    visible = " ".join(" ".join(parser.visible).split())
+    if ("Regular Press Release Calendar of NBS in 2026" not in visible
+            or "2025-12-26" not in visible
+            or "The release dates are preliminary and subject to adjustment"
+            not in visible):
+        raise ValueError("P05_NBS_OFFICIAL_ANNUAL_PUBLISHER_INVALID")
+    expected_months = [
+        "Jan.","Feb.","Mar.","Apr.","May","Jun.",
+        "Jul.","Aug.","Sep.","Oct.","Nov.","Dec.",
+    ]
+    headers = [row for row in parser.rows
+               if len(row)==14 and row[0]["text"]=="No."
+               and row[1]["text"]=="Content"]
+    if len(headers)!=1 or [cell["text"] for cell in headers[0][2:]] != expected_months:
+        raise ValueError("P05_NBS_TWELVE_MONTH_HEADER_INVALID")
+    inflation = (
+        ("5","Monthly Report on Consumer Price Index (CPI)","CN_CPI"),
+        ("6","Monthly Report on Industrial Producer Price Index","CN_PPI"),
+    )
+    china = ZoneInfo("Asia/Shanghai")
+    wib = ZoneInfo("Asia/Jakarta")
+    results: list[dict[str,Any]] = []
+    checked_months: dict[str,list[str]] = {}
+    for number, name, metric in inflation:
+        hits = [idx for idx,row in enumerate(parser.rows)
+                if len(row)==14 and row[0]["text"]==number
+                and row[1]["text"]==name]
+        if len(hits)!=1:
+            raise ValueError("P05_NBS_INFLATION_INDICATOR_ROW_MISSING")
+        idx=hits[0]
+        published_days=parser.rows[idx]
+        published_clock=parser.rows[idx+1] if idx+1<len(parser.rows) else []
+        if len(published_clock)!=12:
+            raise ValueError("P05_NBS_INFLATION_MONTH_CLOCK_GRID_INVALID")
+        for month in range(1,13):
+            label=published_days[month+1]["text"]
+            found=re.fullmatch(r"(\d{1,2})/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)",label)
+            if found is None:
+                raise ValueError("P05_NBS_INFLATION_MONTH_DATE_UNPARSEABLE")
+            try:
+                release_day=date(2026,month,int(found.group(1)))
+                clock=datetime.strptime(
+                    published_clock[month-1]["text"],"%H:%M"
+                ).time()
+            except ValueError as exc:
+                raise ValueError("P05_NBS_INFLATION_DATE_OR_TIME_INVALID") from exc
+            if release_day.strftime("%a")!=found.group(2):
+                raise ValueError("P05_NBS_INFLATION_WEEKDAY_MISMATCH")
+            if not first<=release_day<=last:
+                continue
+            when=datetime.combine(release_day,clock,tzinfo=china)
+            prev_month=(release_day.replace(day=1)-timedelta(days=1))
+            results.append({
+                "event_id":f"NBS-2026-{release_day:%m%d}-{metric}",
+                "event_name":name,
+                "event_category":"CHINA_INFLATION",
+                "metric":metric,
+                "reference_period":prev_month.strftime("%Y-%m"),
+                "scheduled_at_utc":when.astimezone(UTC).isoformat(),
+                "release_time_wib":when.astimezone(wib).isoformat(),
+                "is_weekend_wib":when.astimezone(wib).weekday()>=5,
+                "source_schedule":_P05_NBS_URL,
+                "source_class":"NBS_PRELIMINARY_ANNUAL_SCHEDULE",
+                "verification_status":"OFFICIAL_PRELIMINARY_SCHEDULE_ONLY",
+                "approval_status":"DISCOVERED_NOT_M9E_APPROVED",
+                "importance":"UNASSESSED",
+                "actual":None,"consensus":None,
+            })
+            checked_months.setdefault(f"2026-{month:02d}",[]).append(metric)
+    results.sort(key=lambda e:(e["scheduled_at_utc"],e["event_id"]))
+    return {
+        "status":"NBS_2026_CPI_PPI_PRELIMINARY_SUBSET",
+        "week_id":week_id,
+        "source_url":_P05_NBS_URL,
+        "events":results,
+        "source_scope":"2026_NBS_CPI_PPI_ONLY",
+        "source_months_with_inflation_events":sorted(checked_months),
+        "inflation_subset_no_scheduled_events_in_week":len(results)==0,
+        "absence_of_other_nbs_events_verified":False,
+        "schedule_revision_possible":True,
+        "annual_calendar_2026_source_covered":True,
+        "source_complete":False,
+        "full_china_macro_calendar_verified":False,
+        "weekend_global_inventory_verified":False,
+        "m9e_approved":False,
+        "decision_authority":"NONE",
+    }
+
+
 def _fetch_p05_official_week_source(
     week_id: str, *, provider: str,
 ) -> dict[str, Any]:
@@ -718,8 +832,11 @@ def _fetch_p05_official_week_source(
     if provider not in sources:
         raise ValueError("P05_UNKNOWN_OFFICIAL_PROVIDER")
     try:
-        _p05_week_gate(week_id)
+        if provider == "TREASURY_REFUNDING":
+            _p05_week_gate(week_id)
         url, parse = sources[provider]
+        if provider == "CHINA_NBS" and week_id != _P05_W46:
+            parse = _parse_p05_nbs_2026_inflation_week
         with build_opener(_NoFreeCalendarRedirect()).open(
             Request(url, headers={
                 "User-Agent": "Bottrade-Spot-M9B-P05/1.0 (source-only)",
@@ -1819,8 +1936,12 @@ def _archive_free_forecast_snapshots(
             "TREASURY_W46_3_REFUNDING_AUCTIONS_SUBSET",
         ),
         "CHINA_NBS": (
-            _P05_NBS_URL, _parse_p05_nbs_w46,
-            "NBS_W46_CPI_PPI_PRELIMINARY_SUBSET",
+            _P05_NBS_URL,
+            (_parse_p05_nbs_w46 if week_id == _P05_W46
+             else _parse_p05_nbs_2026_inflation_week),
+            ("NBS_W46_CPI_PPI_PRELIMINARY_SUBSET"
+             if week_id == _P05_W46
+             else "NBS_2026_CPI_PPI_PRELIMINARY_SUBSET"),
         ),
     }
     for provider, snap in (p05_official_snapshots or {}).items():
@@ -2294,6 +2415,23 @@ def main() -> int:
             "p05_nbs_source_status":(p05_nbs_snapshot or {}).get("status"),
             "p05_nbs_source_sha256":(p05_nbs_snapshot or {}).get("sha256"),
             "p05_nbs_events":(p05_nbs_snapshot or {}).get("events",[]),
+            "p05_nbs_2026_inflation_schedule_receipt":{
+                "status":(p05_nbs_snapshot or {}).get("status","NOT_PROBED"),
+                "original_source_sha256":(p05_nbs_snapshot or {}).get("sha256"),
+                "source_scope":"OFFICIAL_NBS_2026_CPI_PPI_ONLY",
+                "schedule_preliminary":True,
+                "inflation_subset_no_scheduled_events_in_week":(
+                    (p05_nbs_snapshot or {}).get(
+                        "inflation_subset_no_scheduled_events_in_week"
+                    )
+                ),
+                "other_nbs_events_verified":False,
+                "weekend_global_inventory_verified":False,
+                "full_china_macro_calendar_verified":False,
+                "m9e_approved":False,
+                "m1_publish_allowed":False,
+                "decision_authority":"NONE",
+            },
             "p05_global_official_source_receipts":{
                 name: {
                     "status":snap.get("status"),
@@ -2343,6 +2481,8 @@ def main() -> int:
                 "treasury_refunding_event_count":len((p05_treasury_snapshot or {}).get("events",[])),
                 "china_nbs_event_count":len((p05_nbs_snapshot or {}).get("events",[])),
                 "nbs_annual_schedule_preliminary":True,
+                "nbs_2026_inflation_subset_cross_week_supported":True,
+                "nbs_other_inflation_and_macro_calendar_covered":False,
                 "not_audited_here":[
                     "BEA_FULL_WEEK","CENSUS_FULL_WEEK","ISM_FULL_WEEK",
                     "FED_REGIONAL_SPEECHES","TREASURY_ALL_OTHER_AUCTIONS",
