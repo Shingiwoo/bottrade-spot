@@ -213,4 +213,113 @@ class PrimaryPublisherTests(unittest.TestCase):
         self.assertEqual(fail["events"],[])
         self.assertFalse(fail["m9b_weekly_calendar_promotion"])
 
+
+# Existing M9B source-only CLI NY Fed cross-agency fallback: negative fixtures
+# must never upgrade schedule provenance or calendar/consensus completeness.
+from base64 import b64encode
+from hashlib import sha256
+from scripts.spot_v4_macro_weekly_source_packet_v1 import (
+    _nyfed_calendar_url, _parse_nyfed_secondary_calendar,
+    _project_nyfed_secondary_subset_to_m9b,
+)
+
+_NYFED_W46 = "2026-11-09/2026-11-15"
+_NYFED_URL = "https://www.newyorkfed.org/research/calendars/i-nov26.html"
+_NYFED_HTML = ("""
+<html><body><div align="center">November 2026</div>
+<table>
+<td width="104" class="somatdR dirColL"><div>09 <br/><br/>
+<span class="ts-accordion-content">
+<a href="https://www2.census.gov/wholesale/pdf/MWTS_Release_Schedule.pdf">Wholesale Trade</a><br/>(10:00)<br/><br/>
+</span></div></td>
+<td width="104" class="somatdR dirColR"><div>10 <br/><br/>
+<span class="ts-accordion-content">
+<a href="https://www.bls.gov/news.release/cpi.toc.htm">Consumer Price Index</a><br/>(08:30)<br/><br/>
+</span></div></td>
+<td width="104" class="somatdR dirColR"><div>13 <br/><br/>
+<span class="ts-accordion-content">
+<a href="https://www.bls.gov/pPI/">Producer Price Index (PPI)</a><br/>(08:30)<br/><br/>
+</span></div></td>
+</table></body></html>
+""").encode("utf-8")
+
+
+def _nyfed_snapshot_fixture():
+    events = _parse_nyfed_secondary_calendar(
+        _NYFED_HTML, week_id=_NYFED_W46, source_url=_NYFED_URL,
+    )
+    return {
+        "status": "NYFED_CROSS_AGENCY_SECONDARY_SUBSET",
+        "source_url": _NYFED_URL, "week_id": _NYFED_W46,
+        "sha256": sha256(_NYFED_HTML).hexdigest(),
+        "captured_at": "2026-11-08T02:00:00Z",
+        "raw_bytes_b64": b64encode(_NYFED_HTML).decode("ascii"),
+        "events": events,
+    }
+
+
+class NYFedSecondaryFallbackTests(unittest.TestCase):
+    def test_exact_week_url(self):
+        self.assertEqual(_nyfed_calendar_url(_NYFED_W46), _NYFED_URL)
+        with self.assertRaisesRegex(ValueError, "CROSSES_MONTH"):
+            _nyfed_calendar_url("2026-11-30/2026-12-06")
+
+    def test_official_secondary_events_are_partial_only(self):
+        snap = _nyfed_snapshot_fixture()
+        rows = _project_nyfed_secondary_subset_to_m9b(snapshot=snap)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0]["release_time_wib"], "2026-11-09T22:00:00+07:00")
+        self.assertEqual(rows[1]["scheduled_at_utc"], "2026-11-10T13:30:00+00:00")
+        self.assertEqual(rows[2]["scheduled_at_utc"], "2026-11-13T13:30:00+00:00")
+        for row in rows:
+            self.assertEqual(row["schedule_publisher"], "NYFED")
+            self.assertEqual(row["verification_status"], "PARTIAL")
+            self.assertEqual(row["official_schedule_verification"], "CROSS_AGENCY_SECONDARY_ONLY")
+            self.assertFalse(row["weekly_inventory_verified"])
+            self.assertIsNone(row["actual"])
+            self.assertIsNone(row["consensus"])
+
+    def test_bytes_sha_bound_event_cannot_be_modified(self):
+        snap = _nyfed_snapshot_fixture()
+        snap["events"][0]["importance"] = "HIGH"
+        with self.assertRaisesRegex(ValueError, "EVENTS_SHA_SOURCE_MISMATCH"):
+            _project_nyfed_secondary_subset_to_m9b(snapshot=snap)
+
+    def test_raw_html_cannot_be_swapped_after_capture(self):
+        snap = _nyfed_snapshot_fixture()
+        snap["raw_bytes_b64"] = b64encode(b"<html>spoof</html>").decode("ascii")
+        with self.assertRaisesRegex(ValueError, "SHA_MISMATCH"):
+            _project_nyfed_secondary_subset_to_m9b(snapshot=snap)
+
+    def test_wrong_month_is_rejected(self):
+        bad = _NYFED_HTML.replace(b"November 2026", b"October 2026")
+        with self.assertRaisesRegex(ValueError, "MONTH_TITLE_MISMATCH"):
+            _parse_nyfed_secondary_calendar(bad, week_id=_NYFED_W46, source_url=_NYFED_URL)
+
+    def test_secondary_does_not_accept_spoofed_bls_link(self):
+        bad = _NYFED_HTML.replace(
+            b"https://www.bls.gov/news.release/cpi.toc.htm",
+            b"https://attacker.example.com/fake",
+        )
+        rows = _parse_nyfed_secondary_calendar(
+            bad, week_id=_NYFED_W46, source_url=_NYFED_URL,
+        )
+        self.assertFalse(any(r["event_name"] == "Consumer Price Index" for r in rows))
+
+    def test_source_origin_must_equal_current_month(self):
+        with self.assertRaisesRegex(ValueError, "SOURCE_URL_INVALID"):
+            _parse_nyfed_secondary_calendar(
+                _NYFED_HTML, week_id=_NYFED_W46,
+                source_url="https://evil.example.com/research/calendars/i-nov26.html",
+            )
+
+    def test_subset_never_has_m1_or_ready_authority(self):
+        rows = _project_nyfed_secondary_subset_to_m9b(
+            snapshot=_nyfed_snapshot_fixture(),
+        )
+        self.assertNotIn("m1_published", str(rows))
+        self.assertNotIn("canonical_ready", str(rows))
+        self.assertTrue(all(x["consensus"] is None for x in rows))
+
+
 if __name__=="__main__":unittest.main()
