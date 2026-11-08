@@ -262,11 +262,39 @@ def _reconcile_td_consensus_conflicts(
     evidence: Mapping[str, Any], snapshot: Mapping[str, Any],
 ) -> dict[str, Any]:
     """Additional original-byte-bound, per-event candidate; never canonical."""
+    # P0-4: an attributed *publisher statement* or a matching aggregate
+    # forecast is NOT a primary, item-specific and point-in-time survey record.
+    # The original Bloomberg survey itself has not been ingested and checked.
+    # Do not accept snapshot fields that claim to supply survey authority.
+    primary_survey_gate = {
+        "status": "WAIT_ORIGINAL_SURVEY_PIT_RECORD",
+        "source_name": "BLOOMBERG_ECONOMIC_SURVEY",
+        "source_record_type": "ORIGINAL_CONTRIBUTOR_SURVEY_NOT_INGESTED",
+        "original_record_uri": None,
+        "original_record_sha256": None,
+        "survey_as_of_utc": None,
+        "survey_as_of_verified": False,
+        "survey_event_metric_period_verified": False,
+        "survey_methodology_verified": False,
+        "survey_contributors_verified": False,
+        "independent_original_surveys_verified": 0,
+        "secondary_reference_is_primary_survey": False,
+        "publisher_authored_news_is_survey_snapshot": False,
+        "consensus_canonical_admission_allowed": False,
+        "missing_evidence": [
+            "ORIGINAL_SURVEY_RECORD_BYTES_AND_SHA256",
+            "SURVEY_AS_OF_BEFORE_EVENT_RELEASE",
+            "ORIGINAL_SURVEY_METRIC_PERIOD_AND_CONSENSUS_VALUE",
+            "SURVEY_CONTRIBUTOR_AND_METHODOLOGY_PROVENANCE",
+        ],
+    }
     result = {
         "status": "WAIT_CONSENSUS_REFERENCE",
         "source_class": "SECONDARY_PUBLISHED_CONSENSUS_NOT_SURVEY_ATTESTED",
         "survey_consensus_verified": False, "auto_publish_allowed": False,
-        "resolution_by_website_vote": False, "items": [],
+        "resolution_by_website_vote": False,
+        "primary_survey_provenance_gate": primary_survey_gate,
+        "items": [],
     }
     if snapshot.get("status") != "TD_SECONDARY_CONSENSUS_ROWS":
         result["source_status"] = snapshot.get("status", "WAIT_SOURCE")
@@ -375,6 +403,8 @@ def _reconcile_td_consensus_conflicts(
                 "independent_survey_groups_verified": 0,
                 "survey_as_of": None,
                 "survey_as_of_verified": False,
+                "original_survey_provenance_status": "WAIT_ORIGINAL_SURVEY_PIT_RECORD",
+                "canonical_consensus_admission_allowed": False,
                 "matching_forecast_providers": sorted({x["provider"] for x in matched}),
                 "outlier_pending_review": sorted([
                     {"provider":x["provider"],"value":x["normalized_forecast"]}
@@ -389,6 +419,8 @@ def _reconcile_td_consensus_conflicts(
                 "metric": item["metric"], "period": item["period"],
                 "scheduled_at_utc": item["scheduled_at_utc"],
                 "status": "FORECAST_CONFLICT_UNRESOLVED",
+                "original_survey_provenance_status": "WAIT_ORIGINAL_SURVEY_PIT_RECORD",
+                "canonical_consensus_admission_allowed": False,
                 "independent_survey_groups_verified": 0,
                 "survey_as_of": None,
                 "survey_as_of_verified": False,
