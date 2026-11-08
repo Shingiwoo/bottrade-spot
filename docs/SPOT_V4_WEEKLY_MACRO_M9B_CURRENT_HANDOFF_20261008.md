@@ -1,3 +1,16 @@
+## 8 NOV 2026 — P0-3 PRE-MODEL NO_MATCH GATE (SOURCE-ONLY, EXISTING M9B)
+
+**Owner direction:** Deterministic Python MUST decide `NO_MATCH` on original exact-event published reference vs all normalized forecast proxies **before accepting or requesting an optional AI consensus recommendation**. Qwen3.5 2B produced a false positive in a held-out case where TD published CPI Oct MoM 0.3 and both **synthetic** proxy forecasts were 0.2/0.5; `TD_MATCHES_PROXY` was wrong. The prior M9B reconciliation already computed `matched` deterministically and retained `FORECAST_CONFLICT_UNRESOLVED`; this change **exposes a mandatory per-event pre-model admission receipt** in the existing `--free-consensus-preview` response and makes the stop condition auditable by any downstream research consumer. NO new module, model provider, service/timer, AI executor, or publication action.
+
+**Code change in existing** `scripts/spot_v4_macro_weekly_source_packet_v1.py`, PR #1899 (8 Nov 2026): After exact publisher URL, raw SHA, row-source binding, capture cutoff, metric/period/release validation, compute `matched` by comparing normalized TD published reference to all canonical normalized provider quotes. **Before setting a candidate**, compute `pre_model_consensus_gate`:
+
+- **NO_MATCH / no exact TD event:** `status=SKIP_MODEL_CONSENSUS_RECOMMENDATION`, `advisory_eligible=false`, `reason=NO_PROVIDER_FORECAST_MATCHES_PUBLISHED_REFERENCE` (or `NO_MATCHING_SOURCE_EVENT`), `model_invocation_performed=false`, `model_consensus_authority=NONE`, `source_research_may_continue=true`. Outer reconciliation item stays `FORECAST_CONFLICT_UNRESOLVED` with **no `candidate_value` key** and `forecast_for_canonical_baseline=null`. Additional approved source investigation may continue independently; **NO** unverified candidate may be laundered through model reasoning.
+- **One or more providers match:** `status=SOURCE_MATCH_ADVISORY_ONLY`, `advisory_eligible=true`, `reason=PUBLISHED_REFERENCE_MATCHES_PROVIDER`, `model_invocation_performed=false`, `model_consensus_authority=NONE`. Existing `CORROBORATED_CONSENSUS_CANDIDATE` remains **secondary source only**, with `survey_consensus_verified=false`, `auto_publish_allowed=false` and no canonical baseline value. Eligibility is advisory only, **not an approved model provider** and not permission to publish.
+
+**Tests:** Added/strengthened existing M9B fixture assertions for both matched/no-match pre-model receipt, wrong period/schedule and a synthetic future advisory callback demonstrably not invoked on `advisory_eligible=false`. The callback test checks only the contract/branch and cannot prove production AI call gating (none exists). Existing explicit `M9C ProviderAdapterConfig(provider="LOCAL_QWEN",enabled=True)` still rejects unapproved provider; architecture 24-Oct absolute existing-only freeze prevents an add-on Qwen provider, bypass or parallel pipeline. **No runtime change**, no M9D/M1/M21/M22/BE/LIVE mutation. Do not claim Qwen direct prompt-injection defense or autonomous Internet browsing. **Native full targeted test status must be recorded from exact PR commit; not inferred from older commits.**
+
+---
+
 
 ## 8 NOV 2026 — P0-3 EXTENDED M9B NATIVE AND NO_MATCH REGRESSION
 
