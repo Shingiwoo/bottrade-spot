@@ -362,14 +362,14 @@ def _parse_fed_board_month_speeches(
     holidays = []
     for match in holidays_found:
         try:
-            date = datetime(month_anchor.year, month_anchor.month,
+            holiday_date = datetime(month_anchor.year, month_anchor.month,
                             int(match.group("day"))).date()
         except ValueError as exc:
             raise ValueError("FED_BOARD_HOLIDAY_DAY_INVALID") from exc
-        if first <= date <= last:
+        if first <= holiday_date <= last:
             holidays.append({
                 "event_name": "Holiday - "+" ".join(unescape(match.group("name")).split()),
-                "release_date_us_eastern": date.isoformat(),
+                "release_date_us_eastern": holiday_date.isoformat(),
                 "scheduled_at_utc": None,
                 "time_precision": "OFFICIAL_DATE_ONLY_NO_RELEASE_TIME",
                 "source_schedule": url,
