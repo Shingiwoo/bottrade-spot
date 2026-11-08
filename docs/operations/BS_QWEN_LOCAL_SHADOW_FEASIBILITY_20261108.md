@@ -1,3 +1,17 @@
+## CURRENT 8 NOV 2026 — QWEN P0-3 INTEGRATED AS M9B SOURCE-ONLY ADVISORY (SCOPED OWNER EXCEPTION)
+
+**This latest status supersedes earlier "NOT_INSTALLED", "NOT_CONNECTED", "PRODUCTION_INTEGRATION_BLOCKED" conclusions as a *current deployment-source statement*, not as a rewrite of their original historical timestamps.** Owner explicitly authorized a narrow exception to the absolute 24-Oct feature-freeze for integrating local Qwen3.5 2B within M9B, captured in merged `docs/canonical/CHANGE_CONTROL.md`. No generic freeze waiver or M9C provider promotion.
+
+**Installed persistently and verified on VPS:** model `/var/lib/sentinelx/bottrade-spot-qwen-2b/qwen3.5-2b-q4_k_m.gguf`, 1,274,396,992B, SHA256 `20cb277f0967ace47b0b5d5658e5e494a88937f7378b74b5a266496400938f4c`; runtime `/var/lib/sentinelx/bottrade-spot-qwen-2b/runtime/llama-cli`, build12194, SHA256 `d6cc36e5fdc2eedd6e052dc7eb1e29d21065331e37e31f57ab2ca4720635dba2`. Files owned by `sentinelx`, no persistent AI daemon/server or new systemd service/timer. One-shot CPU2, nice+10, RLIMIT_AS 4.8GiB, host MemAvailable >=5200MiB start and kill below 3500MiB, <=36s/call, max3 matched events. Model never receives raw untrusted HTML, only Python-approved typed source data.
+
+**Code and source promotion:** PR #1899 merged to Git main `a5463b1d19f63413cff469b81d2cf2ce2a8928c0` with source blob `66f4c74eac3db5bee4d7d506ee84f709f7b2122d`. Guarded detached `/home/bottrade-spot-sync` source checkout advanced from clean `b716b014` to merged code and later docs-only main commit `8fbb601c245c4c98bc9b3a4be717d778c31d2681`, source blob unchanged. Source-only M9B CLI adds optional `--qwen-local-advisory` flag, mandatory Python NO_MATCH gate, exact original source hash/cutoff/metric check, model three-field JSON allowlist, and publication authority NONE. The protected old macro application release `/home/coin_screener_v4_0_0_rc1_1/app` was not overwritten.
+
+**Acceptance:** exact-source **333/333 native macro tests PASS across 18 files**, true installed Qwen process within Python M9B PASS, and final **post-promote** source-checkout CLI (real live BiQuote, ShowMyTrades, TD Economics pre-release HTML) exit0/Qwen `MODEL_ADVISORY_MATCHES_PYTHON_ONLY:0.3` CPI Oct headline MoM, `model_invocation_performed=true`; `M9B gate WAIT_SOURCE`, `survey_consensus_verified=false`, M1 mutation false. Original source reference SHA `5f9d9eb128e5a3763ec6a3081bee7ba8c248a665a9d50e0ee132e9cbe037a42a`. This is not proof of independently attested primary Bloomberg-survey publication-as-of.
+
+**Existing Sunday GPT automation:** task `6ad5769fda10819180bae442209ef299` prompt updated in place to issue the Qwen-enabled M9B source preview via SentinelX if exact source/model/memory guards pass. Enabled, Sun19.00 WIB unchanged, **first natural run after this integration not yet observed**. Qwen still cannot browse arbitrary websites or approve consensus/actual/READY/PAPER/M1. GPT and Qwen are separately sourced, neither copies the other's prose; source groups not double counted. Rollback removes the opt-in CLI flag and restores synced source SHA if needed. Next gap: natural scheduled receipt, larger model quality/security coverage, whole-week calendar/source completeness, production app release migration only if separately required.
+
+---
+
 # BOTTRADE-SPOT — Qwen Lokal: Feasibility, Cakupan, dan Shadow Acceptance
 
 **Tanggal:** 2026-11-08 WIB  
