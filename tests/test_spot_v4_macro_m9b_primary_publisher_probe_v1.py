@@ -21,6 +21,8 @@ from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     _fetch_official_bls_snapshot, _project_bls_official_subset_to_m9b,
     _parse_adp_official_pulse_week, _fetch_adp_official_pulse_snapshot,
     _fetch_dol_official_week_snapshot, _project_additional_official_calendar_subset,
+    _fed_board_month_url, _parse_fed_board_month_speeches,
+    _fetch_fed_board_month_speeches,
 )
 import unittest
 
@@ -305,6 +307,152 @@ class M9BDoLAndADPPrebaselineSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"FUTURE_CAPTURE"):
                 _archive_free_forecast_snapshots(**{**args,"state_root":root,
                                                      "additional_official":bad})
+
+class P05FedBoardSpeechHolidayCoverageTests(unittest.TestCase):
+    WEEK = "2026-11-09/2026-11-15"
+
+    @staticmethod
+    def html_fixture():
+        # Real Fed Board's calendar structure, bounded and fully synthetic.
+        def row(time, name, day):
+            return (
+                '<div class="row"><div class="panel panel-unstyled">'
+                '<div class="panel-body"><div class="row">'
+                f'<div class="col-xs-2"><p>{time}</p></div>'
+                f'<div class="col-xs-7"><p>{name}</p></div>'
+                f'<div class="col-xs-3"><p>{day}</p></div>'
+                '</div></div></div></div>'
+            )
+        return (
+            '<html><title>Federal Reserve Board - Calendar: November 2026</title>'
+            '<body><div class="cal-nojs">'
+            + "<p>Read-only official board calendar content.</p>"*115
+            + '<h4 class="col-md-12">Speeches </h4>'
+            + row('12:15 p.m.', 'Discussion - Governor Prior Week', '6')
+            + row('4:00 a.m.', 'Speech - Governor Christopher J. Waller', '10')
+            + row('7:00 p.m.', 'Speech - Vice Chair Philip N. Jefferson', '13')
+            + '<h4 class="col-md-12">FOMC Meetings </h4>'
+            + '<h4 class="col-md-12">Other </h4>'
+            + ('<div class="col-xs-7"><p>Holiday - Veterans Day</p></div>'
+               '<div class="col-xs-3"><p>11</p></div>')
+            + '</div></body></html>'
+        ).encode()
+
+    def test_p05_url_restricted_to_one_verified_month(self):
+        self.assertEqual(
+            _fed_board_month_url(self.WEEK),
+            "https://www.federalreserve.gov/newsevents/2026-november.htm",
+        )
+        with self.assertRaisesRegex(ValueError, "CROSS_MONTH"):
+            _fed_board_month_url("2026-11-30/2026-12-06")
+        with self.assertRaisesRegex(ValueError, "WEEK_INVALID"):
+            _fed_board_month_url("2026-11-10/2026-11-16")
+
+    def test_p05_fed_speeches_wib_weekend_and_holiday_are_source_only(self):
+        parsed = _parse_fed_board_month_speeches(
+            self.html_fixture(), week_id=self.WEEK,
+        )
+        self.assertEqual(parsed["status"], "FED_BOARD_MONTH_SPEECH_AND_HOLIDAY_SUBSET")
+        self.assertEqual(len(parsed["events"]), 2)  # Nov 6 is not W46
+        self.assertEqual(parsed["publisher_speech_labels_in_month"], 3)
+        self.assertEqual(len(parsed["holidays"]), 1)
+        self.assertEqual(parsed["holidays"][0]["event_name"], "Holiday - Veterans Day")
+        self.assertIsNone(parsed["holidays"][0]["scheduled_at_utc"])
+        self.assertEqual(parsed["events"][0]["scheduled_at_utc"],
+                         "2026-11-10T09:00:00+00:00")
+        weekend = [x for x in parsed["events"] if x["is_weekend_wib"]]
+        self.assertEqual(len(weekend), 1)
+        self.assertEqual(weekend[0]["event_name"],
+                         "Speech - Vice Chair Philip N. Jefferson")
+        self.assertEqual(weekend[0]["release_time_wib"],
+                         "2026-11-14T07:00:00+07:00")
+        self.assertFalse(weekend[0]["is_weekend_us_eastern"])
+        self.assertTrue(all(x["approval_status"]=="DISCOVERED_NOT_M9E_APPROVED"
+                            for x in parsed["events"]))
+        self.assertFalse(parsed["full_weekly_calendar_verified"])
+        self.assertFalse(parsed["weekend_global_inventory_verified"])
+        self.assertFalse(parsed["m9b_calendar_promotion"])
+
+    def test_p05_invalid_clock_or_unrecognized_speeches_fail_closed(self):
+        html = self.html_fixture()
+        for replaced in (
+            html.replace(b"4:00 a.m.", b"26:00 a.m."),
+            html.replace(b'<p>13</p>', b'<p>99</p>'),
+            html.replace(
+                b'<div class="col-xs-3"><p>13</p></div>',
+                b'<div class="col-xs-3"><p>unknown</p></div>',
+            ),
+        ):
+            with self.assertRaisesRegex(ValueError, "SPEECH"):
+                _parse_fed_board_month_speeches(replaced, week_id=self.WEEK)
+
+    def test_p05_untrusted_comment_and_script_cannot_inject_speech(self):
+        html = self.html_fixture()
+        fabricated = (
+            b'<!-- <p>Speech - Forged Official</p> -->'
+            b'<script><p>Speech - Forged Script</p></script>'
+        )
+        poisoned = html.replace(
+            b'<h4 class="col-md-12">FOMC Meetings',
+            fabricated+b'<h4 class="col-md-12">FOMC Meetings',
+        )
+        result = _parse_fed_board_month_speeches(
+            poisoned, week_id=self.WEEK,
+        )
+        self.assertEqual(result["publisher_speech_labels_in_month"], 3)
+        self.assertEqual(len(result["events"]), 2)
+
+    def test_p05_fed_original_bytes_immutable_archive_and_parity(self):
+        html = self.html_fixture()
+        parsed = _parse_fed_board_month_speeches(html, week_id=self.WEEK)
+        snap = {
+            **parsed,
+            "captured_at": "2026-11-08T06:01:00Z",
+            "sha256": hashlib.sha256(html).hexdigest(),
+            "raw_bytes_b64": base64.b64encode(html).decode(),
+        }
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"automation").mkdir()
+            opts = dict(
+                state_root=root, week_id=self.WEEK,
+                source_cutoff="2026-11-08T06:02:00Z",
+                snapshots={}, bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                fed_board_snapshot=snap,
+            )
+            report = _archive_free_forecast_snapshots(**opts)
+            self.assertEqual(report["status"], "ARCHIVED_IMMUTABLE")
+            record = json.loads(Path(report["path"]).read_bytes())
+            fed = record["providers"]["FED_BOARD_MONTH"]
+            self.assertEqual(fed["sha256"], hashlib.sha256(html).hexdigest())
+            self.assertFalse(fed["full_weekly_calendar_verified"])
+            self.assertFalse(fed["weekend_global_inventory_verified"])
+            self.assertEqual(base64.b64decode(fed["raw_bytes_b64"]), html)
+            self.assertEqual(
+                _archive_free_forecast_snapshots(**opts)["status"],
+                "ALREADY_ARCHIVED_BYTE_IDENTICAL",
+            )
+            bad = deepcopy(snap)
+            bad["sha256"]="a"*64
+            with self.assertRaisesRegex(ValueError,"ARCHIVE_SHA_INVALID"):
+                _archive_free_forecast_snapshots(**{**opts,"fed_board_snapshot":bad})
+            bad = deepcopy(snap)
+            bad["captured_at"]="2026-11-08T06:03:00Z"
+            with self.assertRaisesRegex(ValueError,"FUTURE_CAPTURE"):
+                _archive_free_forecast_snapshots(**{**opts,"fed_board_snapshot":bad})
+            bad = deepcopy(snap)
+            bad["events"][0]["scheduled_at_utc"]="2026-11-10T10:00:00+00:00"
+            with self.assertRaisesRegex(ValueError,"ARCHIVE_ROWS_INVALID"):
+                _archive_free_forecast_snapshots(**{**opts,"fed_board_snapshot":bad})
+
+    def test_p05_fed_invalid_source_structure_stays_wait(self):
+        with self.assertRaisesRegex(ValueError, "TITLE_OR_CALENDAR_INVALID"):
+            _parse_fed_board_month_speeches(
+                self.html_fixture().replace(b"Calendar: November 2026",
+                                             b"Calendar: October 2026"),
+                week_id=self.WEEK,
+            )
+
 
 class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
     """M9B source-only external proxy evidence, never consensus/READY owner."""

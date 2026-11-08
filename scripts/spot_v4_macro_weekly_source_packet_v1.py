@@ -222,6 +222,177 @@ def _parse_td_consensus_rows(raw: bytes, *, week_id: str) -> list[dict[str, Any]
     return rows
 
 
+# P0-5 source-only inventory expansion: Federal Reserve Board calendar
+# SPEECHES + HOLIDAYS. This is not the FOMC meeting-minutes calendar and
+# never confers weekly/global-catalyst completeness or M9E approval.
+_FED_BOARD_MONTH_BASE = "https://www.federalreserve.gov/newsevents/"
+
+
+def _fed_board_month_url(week_id: str) -> str:
+    try:
+        left, right = (datetime.fromisoformat(value) for value in week_id.split("/"))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("FED_BOARD_WEEK_INVALID") from exc
+    if (right-left).days != 6 or left.weekday() != 0 or right.weekday() != 6:
+        raise ValueError("FED_BOARD_WEEK_INVALID")
+    if (left.year, left.month) != (right.year, right.month):
+        raise ValueError("FED_BOARD_CROSS_MONTH_REQUIRES_MULTIPLE_SOURCES")
+    return _FED_BOARD_MONTH_BASE + f"{left.year}-{left.strftime('%B').lower()}.htm"
+
+
+def _parse_fed_board_month_speeches(
+    raw: bytes, *, week_id: str,
+) -> dict[str, Any]:
+    """Evidence only. Reject truncated/malformed publisher HTML as incomplete."""
+    from html import unescape
+    from zoneinfo import ZoneInfo
+
+    if not isinstance(raw, bytes) or not 3_000 <= len(raw) <= 350_000:
+        raise ValueError("FED_BOARD_MONTH_BYTES_INVALID")
+    url = _fed_board_month_url(week_id)
+    first, last = (datetime.fromisoformat(v).date() for v in week_id.split("/"))
+    page = raw.decode("utf-8", errors="strict")
+    expected_title = f"Calendar: {first.strftime('%B')} {first.year}"
+    if expected_title not in page or "cal-nojs" not in page:
+        raise ValueError("FED_BOARD_MONTH_TITLE_OR_CALENDAR_INVALID")
+    # Only the official static no-JS calendar. Ignore scripts/comments that
+    # could otherwise create phantom speech entries in a regex extraction.
+    page = re.sub(r"(?is)<script\b[^>]*>.*?</script>", "", page)
+    page = re.sub(r"(?is)<style\b[^>]*>.*?</style>", "", page)
+    page = re.sub(r"(?s)<!--.*?-->", "", page)
+    headings = {}
+    for match in re.finditer(
+        r'<h4 class="col-md-12">\s*(Speeches|FOMC Meetings|Other)\s*</h4>',
+        page,
+    ):
+        if match.group(1) in headings:
+            raise ValueError("FED_BOARD_MONTH_DUPLICATE_SECTION")
+        headings[match.group(1)] = match
+    if not all(name in headings for name in ("Speeches", "FOMC Meetings", "Other")):
+        raise ValueError("FED_BOARD_MONTH_REQUIRED_SECTIONS_MISSING")
+    speeches = page[headings["Speeches"].end():headings["FOMC Meetings"].start()]
+    if not 100 < len(speeches) < 120_000:
+        raise ValueError("FED_BOARD_SPEECHES_SECTION_INVALID")
+    event_pattern = re.compile(
+        r'<div class="col-xs-2">\s*<p>(?P<time>[^<]{1,64})</p>\s*</div>'
+        r'\s*<div class="col-xs-7">\s*<p>'
+        r'(?P<name>(?:Speech|Discussion)\s*-\s*[^<]{4,180})</p>'
+        r'.{0,3500}?<div class="col-xs-3">\s*<p>(?P<day>\d{1,2})</p>',
+        re.DOTALL,
+    )
+    found = list(event_pattern.finditer(speeches))
+    labelled = len(re.findall(r"<p>\s*(?:Speech|Discussion)\s*-\s*", speeches))
+    if len(found) != labelled:
+        raise ValueError("FED_BOARD_SPEECH_DATE_OR_TIME_UNMATCHED")
+    events = []
+    seen = set()
+    eastern = ZoneInfo("America/New_York")
+    wib = ZoneInfo("Asia/Jakarta")
+    for match in found:
+        day = int(match.group("day"))
+        raw_time = match.group("time").strip().replace("a.m.", "AM").replace("p.m.", "PM")
+        try:
+            naive = datetime.strptime(
+                f"{first.year}-{first.month:02d}-{day:02d} {raw_time}",
+                "%Y-%m-%d %I:%M %p",
+            )
+        except ValueError as exc:
+            raise ValueError("FED_BOARD_SPEECH_TIME_INVALID") from exc
+        when = naive.replace(tzinfo=eastern)
+        name = " ".join(unescape(match.group("name")).split())
+        if not re.fullmatch(r"(?:Speech|Discussion) - [\w .'\-,]{4,180}", name):
+            raise ValueError("FED_BOARD_SPEECH_NAME_INVALID")
+        if not first <= when.date() <= last:
+            continue
+        identity = sha256((name+"|"+when.isoformat()).encode()).hexdigest()[:18]
+        if identity in seen:
+            raise ValueError("FED_BOARD_DUPLICATE_SPEECH")
+        seen.add(identity)
+        events.append({
+            "discovery_id": "FED-BOARD-SPEECH-"+identity,
+            "event_name": name,
+            "event_category": "FED_SPEECH_OR_DISCUSSION",
+            "scheduled_at_utc": when.astimezone(UTC).isoformat(),
+            "release_time_wib": when.astimezone(wib).isoformat(),
+            "is_weekend_wib": when.astimezone(wib).weekday() >= 5,
+            "is_weekend_us_eastern": when.weekday() >= 5,
+            "source_schedule": url,
+            "time_precision": "EXACT_OFFICIAL_FED_BOARD_LOCAL_TIME",
+            "approval_status": "DISCOVERED_NOT_M9E_APPROVED",
+            "importance": "UNASSESSED",
+            "consensus": None, "actual": None,
+        })
+    other = page[headings["Other"].end():]
+    holiday_pattern = re.compile(
+        r'<div class="col-xs-7">\s*<p>Holiday - (?P<name>[^<]{3,90})</p>'
+        r'.{0,1900}?<div class="col-xs-3">\s*<p>(?P<day>\d{1,2})</p>',
+        re.DOTALL,
+    )
+    holidays_found = list(holiday_pattern.finditer(other))
+    holiday_labels = len(re.findall(r"<p>\s*Holiday - ", other))
+    if len(holidays_found) != holiday_labels:
+        raise ValueError("FED_BOARD_HOLIDAY_DATE_UNMATCHED")
+    holidays = []
+    for match in holidays_found:
+        try:
+            date = datetime(first.year, first.month, int(match.group("day"))).date()
+        except ValueError as exc:
+            raise ValueError("FED_BOARD_HOLIDAY_DAY_INVALID") from exc
+        if first <= date <= last:
+            holidays.append({
+                "event_name": "Holiday - "+" ".join(unescape(match.group("name")).split()),
+                "release_date_us_eastern": date.isoformat(),
+                "scheduled_at_utc": None,
+                "time_precision": "OFFICIAL_DATE_ONLY_NO_RELEASE_TIME",
+                "source_schedule": url,
+                "approval_status": "DISCOVERED_NOT_M9E_APPROVED",
+            })
+    events.sort(key=lambda x: (x["scheduled_at_utc"],x["discovery_id"]))
+    holidays.sort(key=lambda x: (x["release_date_us_eastern"],x["event_name"]))
+    return {
+        "status": "FED_BOARD_MONTH_SPEECH_AND_HOLIDAY_SUBSET",
+        "week_id": week_id,
+        "source_url": url,
+        "events": events,
+        "holidays": holidays,
+        "publisher_speech_labels_in_month": labelled,
+        "publisher_holiday_labels_in_month": holiday_labels,
+        "full_fed_calendar_verified": False,
+        "full_weekly_calendar_verified": False,
+        "weekend_global_inventory_verified": False,
+        "m9b_calendar_promotion": False,
+        "decision_authority": "NONE",
+    }
+
+
+def _fetch_fed_board_month_speeches(week_id: str) -> dict[str, Any]:
+    """Original-byte SHA-bound, exact-origin, read-only Federal Reserve Board."""
+    try:
+        url = _fed_board_month_url(week_id)
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(url, headers={
+                "Accept": "text/html",
+                "User-Agent": "Bottrade-Spot-M9B-P05/1.0 (source-only Fed calendar)",
+            }), timeout=10,
+        ) as response:
+            if response.status != 200 or response.geturl() != url:
+                raise ValueError("FED_BOARD_MONTH_ORIGIN_INVALID")
+            raw = response.read(350_001)
+        parsed = _parse_fed_board_month_speeches(raw, week_id=week_id)
+        return {
+            **parsed,
+            "captured_at": datetime.now(UTC).isoformat().replace("+00:00","Z"),
+            "sha256": sha256(raw).hexdigest(),
+            "raw_bytes_b64": b64encode(raw).decode("ascii"),
+        }
+    except (ValueError, TypeError, HTTPError, URLError, TimeoutError,
+            OSError, UnicodeError) as exc:
+        return {"status": "WAIT_FED_BOARD_MONTH_SOURCE",
+                "error_type": type(exc).__name__,
+                "full_weekly_calendar_verified": False,
+                "weekend_global_inventory_verified": False}
+
+
 def _fetch_td_consensus_reference(week_id: str) -> dict[str, Any]:
     """Exact host/path HTTPS read after an aggregator disagreement, fail closed."""
     try:
@@ -950,6 +1121,7 @@ def _archive_free_forecast_snapshots(
     bls_snapshot: Mapping[str, Any],
     additional_official: Mapping[str, Mapping[str,Any]] | None = None,
     consensus_reference: Mapping[str, Any] | None = None,
+    fed_board_snapshot: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -1049,6 +1221,41 @@ def _archive_free_forecast_snapshots(
         else:
             archived["TD_ECONOMICS_BLOOMBERG"] = {
                 "status":consensus_reference.get("status","WAIT_SOURCE"),
+            }
+    # Existing immutable archive: preserve original Fed-month response bytes
+    # only as an opt-in source-only research record, never M9E promotion.
+    if fed_board_snapshot is not None:
+        if fed_board_snapshot.get("status") == "FED_BOARD_MONTH_SPEECH_AND_HOLIDAY_SUBSET":
+            url = _fed_board_month_url(week_id)
+            if fed_board_snapshot.get("source_url") != url:
+                raise ValueError("M9B_FED_BOARD_MONTH_ARCHIVE_URL_INVALID")
+            original = b64decode(
+                str(fed_board_snapshot.get("raw_bytes_b64") or ""), validate=True,
+            )
+            digest = sha256(original).hexdigest()
+            if digest != fed_board_snapshot.get("sha256"):
+                raise ValueError("M9B_FED_BOARD_MONTH_ARCHIVE_SHA_INVALID")
+            parsed = _parse_fed_board_month_speeches(original, week_id=week_id)
+            if (parsed["events"] != fed_board_snapshot.get("events")
+                    or parsed["holidays"] != fed_board_snapshot.get("holidays")):
+                raise ValueError("M9B_FED_BOARD_MONTH_ARCHIVE_ROWS_INVALID")
+            at = datetime.fromisoformat(
+                str(fed_board_snapshot.get("captured_at")).replace("Z", "+00:00")
+            )
+            if at.utcoffset() is None or at > cutoff:
+                raise ValueError("M9B_FED_BOARD_MONTH_ARCHIVE_FUTURE_CAPTURE")
+            archived["FED_BOARD_MONTH"] = {
+                "source_url": url,
+                "captured_at": fed_board_snapshot["captured_at"],
+                "sha256": digest,
+                "raw_bytes_b64": fed_board_snapshot["raw_bytes_b64"],
+                "source_class": "OFFICIAL_FED_SPEECH_AND_HOLIDAY_SUBSET",
+                "full_weekly_calendar_verified": False,
+                "weekend_global_inventory_verified": False,
+            }
+        else:
+            archived["FED_BOARD_MONTH"] = {
+                "status": fed_board_snapshot.get("status", "WAIT_FED_BOARD_MONTH_SOURCE"),
             }
     envelope={
         "schema":"SPOT_V4_M9B_FREE_PROVIDER_RAW_SNAPSHOT_V1",
@@ -1178,9 +1385,11 @@ def main() -> int:
     dol_snapshot = None
     adp_snapshot = None
     td_consensus_snapshot = None
+    fed_board_snapshot = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
+        fed_board_snapshot = _fetch_fed_board_month_speeches(args.week_id)
         dol_snapshot = _fetch_dol_official_week_snapshot(args.week_id)
         adp_snapshot = _fetch_adp_official_pulse_snapshot(
             args.week_id,args.adp_official_press_url,
@@ -1378,6 +1587,7 @@ def main() -> int:
             additional_official={"DOL":dol_snapshot or {},
                                  "ADP":adp_snapshot or {}},
             consensus_reference=td_consensus_snapshot,
+            fed_board_snapshot=fed_board_snapshot,
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -1394,6 +1604,40 @@ def main() -> int:
             "bls_official_source_status":(bls_snapshot or {}).get("status"),
             "bls_official_source_sha256":(bls_snapshot or {}).get("sha256"),
             "bls_official_schedule_subset_count":len((bls_snapshot or {}).get("events",[])),
+            "fed_board_month_source_status":(fed_board_snapshot or {}).get("status"),
+            "fed_board_month_source_sha256":(fed_board_snapshot or {}).get("sha256"),
+            "fed_board_speeches_subset_count":len((fed_board_snapshot or {}).get("events",[])),
+            "fed_board_speeches_subset":(fed_board_snapshot or {}).get("events",[]),
+            "fed_board_wib_weekend_speech_count":sum(
+                1 for e in (fed_board_snapshot or {}).get("events",[])
+                if e.get("is_weekend_wib") is True
+            ),
+            "fed_board_wib_weekend_speech_candidates":[
+                e for e in (fed_board_snapshot or {}).get("events",[])
+                if e.get("is_weekend_wib") is True
+            ],
+            "fed_board_holidays_date_only":(fed_board_snapshot or {}).get("holidays",[]),
+            "p05_weekly_calendar_coverage_receipt":{
+                "status":"PARTIAL_SOURCES_ONLY",
+                "source_scope":"BLS_DOL_ADP_FED_BOARD_MONTH_SPEECH_HOLIDAY_SUBSETS",
+                "bls_status":(bls_snapshot or {}).get("status","NOT_PROBED"),
+                "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
+                "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
+                "fed_board_status":(fed_board_snapshot or {}).get("status","NOT_PROBED"),
+                "not_audited_here":[
+                    "BEA_FULL_WEEK","CENSUS_FULL_WEEK","ISM_FULL_WEEK",
+                    "FED_REGIONAL_SPEECHES","TREASURY_AUCTIONS",
+                    "WEEKEND_OPEC_PLUS","WEEKEND_GEOPOLITICS",
+                    "WEEKEND_TARIFF_TRADE","WEEKEND_EMERGENCY_FED_TREASURY",
+                    "WEEKEND_ENERGY_SUPPLY","WEEKEND_CRYPTO_REGULATION_ETF",
+                ],
+                "full_week_calendar_verified":False,
+                "weekend_global_inventory_verified":False,
+                "unverified_is_not_verified_empty":True,
+                "m9e_calendar_promotion":False,
+                "m1_publish_allowed":False,
+                "decision_authority":"NONE",
+            },
             "m9b_calendar_status":packet["weekly_calendar"]["status"],
             "m9b_calendar_source_subset_count":len(packet["weekly_calendar"]["events"]),
             "m9b_calendar_full_inventory_verified":False,
