@@ -25,6 +25,7 @@ from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     _fetch_fed_board_month_speeches, _fed_board_month_sources_for_week,
     _assemble_fed_board_month_snapshots,
     _parse_p05_treasury_w46, _parse_p05_nbs_w46,
+    _parse_p05_nbs_2026_inflation_week,
     _fetch_p05_official_week_source,
     _parse_p05_global_context, _fetch_p05_global_context_source,
     _P05_GLOBAL_SOURCE_URLS,
@@ -663,13 +664,18 @@ class P05TreasuryNbsOriginalScheduleTests(unittest.TestCase):
         def tr(xs):
             return "<tr>"+"".join(f"<td>{x}</td>" for x in xs)+"</tr>"
         def row(num, title):
-            return tr([num,title]+["9/Mon"]*12)+tr(["9:30"]*12)
+            annual_2026_cpi_ppi_dates=[
+                "9/Fri","11/Wed","9/Mon","10/Fri",
+                "11/Mon","10/Wed","9/Thu","9/Sun",
+                "9/Wed","14/Wed","9/Mon","9/Wed",
+            ]
+            return tr([num,title]+annual_2026_cpi_ppi_dates)+tr(["9:30"]*12)
         return (("<html><body><h1>Regular Press Release Calendar of NBS in 2026</h1>"
                  "<p>2025-12-26</p>"+"<p>NBS calendar</p>"*370+"<table>"
                  +tr(head)
                  +row("5","Monthly Report on Consumer Price Index (CPI)")
                  +row("6","Monthly Report on Industrial Producer Price Index")
-                 +"</table></body></html>").encode())
+                 +"</table><p>Notes: 1. The release dates are preliminary and subject to adjustment.</p></body></html>").encode())
 
     def test_treasury_original_issuer_W46_three_auctions_wib(self):
         r=_parse_p05_treasury_w46(self.treasury_fixture(),week_id=self.WEEK)
@@ -722,17 +728,151 @@ class P05TreasuryNbsOriginalScheduleTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"NBS"):
                 _parse_p05_nbs_w46(tampered,week_id=self.WEEK)
 
-    def test_new_sources_only_W46_and_fail_closed_for_unstudied_weeks(self):
-        for f in (_parse_p05_nbs_w46,_parse_p05_treasury_w46):
-            with self.assertRaisesRegex(ValueError,"WEEK_NOT_AUDITED"):
-                f(self.nbs_fixture() if f==_parse_p05_nbs_w46
-                  else self.treasury_fixture(),week_id="2026-11-16/2026-11-22")
-        self.assertEqual(_fetch_p05_official_week_source(
+    def test_treasury_only_w46_and_nbs_other_2026_weeks_supported(self):
+        with self.assertRaisesRegex(ValueError,"WEEK_NOT_AUDITED"):
+            _parse_p05_treasury_w46(
+                self.treasury_fixture(),week_id="2026-11-16/2026-11-22"
+            )
+        with self.assertRaisesRegex(ValueError,"WEEK_NOT_AUDITED"):
+            _parse_p05_nbs_w46(
+                self.nbs_fixture(),week_id="2026-11-16/2026-11-22"
+            )
+        nbs=_fetch_p05_official_week_source(
             "2026-11-16/2026-11-22",provider="CHINA_NBS",
-        )["status"],"WAIT_P05_CHINA_NBS_SOURCE")
+        )
+        self.assertEqual(nbs["status"],"NBS_2026_CPI_PPI_PRELIMINARY_SUBSET")
+        self.assertEqual(nbs["events"],[])
+        self.assertFalse(nbs["full_china_macro_calendar_verified"])
         self.assertEqual(_fetch_p05_official_week_source(
             "2026-11-16/2026-11-22",provider="TREASURY_REFUNDING",
         )["status"],"WAIT_P05_TREASURY_REFUNDING_SOURCE")
+
+    def test_nbs_2026_annual_cpi_ppi_future_weeks_and_wib_weekend(self):
+        source=self.nbs_fixture()
+        cases={
+            "2026-11-16/2026-11-22":(0,None,False),
+            "2026-11-23/2026-11-29":(0,None,False),
+            "2026-11-30/2026-12-06":(0,None,False),
+            "2026-12-07/2026-12-13":(2,"2026-12-09T08:30:00+07:00",False),
+            "2026-08-03/2026-08-09":(2,"2026-08-09T08:30:00+07:00",True),
+        }
+        for week,(count,wib_stamp,weekend) in cases.items():
+            p=_parse_p05_nbs_2026_inflation_week(source,week_id=week)
+            self.assertEqual(p["status"],"NBS_2026_CPI_PPI_PRELIMINARY_SUBSET")
+            self.assertEqual(len(p["events"]),count)
+            self.assertFalse(p["source_complete"])
+            self.assertFalse(p["full_china_macro_calendar_verified"])
+            self.assertFalse(p["weekend_global_inventory_verified"])
+            self.assertFalse(p["absence_of_other_nbs_events_verified"])
+            self.assertTrue(p["schedule_revision_possible"])
+            self.assertEqual(p["inflation_subset_no_scheduled_events_in_week"],
+                             count==0)
+            for event in p["events"]:
+                self.assertEqual(event["release_time_wib"],wib_stamp)
+                self.assertIs(event["is_weekend_wib"],weekend)
+                self.assertIsNone(event["actual"])
+                self.assertIsNone(event["consensus"])
+                self.assertEqual(event["approval_status"],
+                                 "DISCOVERED_NOT_M9E_APPROVED")
+            if week.startswith("2026-12-07"):
+                self.assertEqual([e["reference_period"] for e in p["events"]],
+                                 ["2026-11","2026-11"])
+
+    def test_nbs_2026_annual_publisher_grids_and_wrong_dates_fail_closed(self):
+        raw=self.nbs_fixture()
+        for altered in (
+            raw.replace(b"9/Wed",b"9/Mon"),
+            raw.replace(b"9/Sun",b"9/Mon"),
+            raw.replace(b"11/Wed",b"33/Wed"),
+            raw.replace(b"9:30",b"25:30"),
+            raw.replace(b"Dec.",b"Jan."),
+            raw.replace(b"2025-12-26",b"2025-12-27"),
+            raw.replace(
+                b"The release dates are preliminary and subject to adjustment",
+                b"Dates are certified and final",
+            ),
+        ):
+            with self.assertRaisesRegex(ValueError,"P05_NBS"):
+                _parse_p05_nbs_2026_inflation_week(
+                    altered,week_id="2026-12-07/2026-12-13",
+                )
+
+    def test_nbs_2026_year_boundary_not_implied_2027_source(self):
+        raw=self.nbs_fixture()
+        for week in (
+            "2026-12-28/2027-01-03",
+            "2027-01-04/2027-01-10",
+            "2026-11-10/2026-11-16",
+            "2026-11-09/2026-11-16",
+        ):
+            with self.assertRaisesRegex(
+                ValueError,"P05_NBS_(ANNUAL_SOURCE_YEAR_UNSUPPORTED|WEEK_INVALID)"
+            ):
+                _parse_p05_nbs_2026_inflation_week(raw,week_id=week)
+        result=_fetch_p05_official_week_source(
+            "2026-12-28/2027-01-03",provider="CHINA_NBS",
+        )
+        self.assertEqual(result["status"],"WAIT_P05_CHINA_NBS_SOURCE")
+        self.assertFalse(result["weekend_global_inventory_verified"])
+
+    def test_nbs_2026_future_week_original_sha_and_cutoff_archive(self):
+        raw=self.nbs_fixture()
+        week="2026-12-07/2026-12-13"
+        parsed=_parse_p05_nbs_2026_inflation_week(raw,week_id=week)
+        snap={**parsed,
+              "captured_at":"2026-11-08T09:00:00Z",
+              "sha256":hashlib.sha256(raw).hexdigest(),
+              "raw_bytes_b64":base64.b64encode(raw).decode()}
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"automation").mkdir()
+            kw=dict(
+                state_root=root,week_id=week,
+                source_cutoff="2026-11-08T09:01:00Z",
+                snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                p05_official_snapshots={"CHINA_NBS":snap},
+            )
+            result=_archive_free_forecast_snapshots(**kw)
+            self.assertEqual(result["status"],"ARCHIVED_IMMUTABLE")
+            packet=json.loads(Path(result["path"]).read_bytes())
+            entry=packet["providers"]["CHINA_NBS"]
+            self.assertEqual(
+                hashlib.sha256(base64.b64decode(entry["raw_bytes_b64"])).hexdigest(),
+                entry["sha256"],
+            )
+            self.assertFalse(entry["week_calendar_verified"])
+            self.assertFalse(entry["weekend_global_inventory_verified"])
+            self.assertEqual(_archive_free_forecast_snapshots(**kw)["status"],
+                             "ALREADY_ARCHIVED_BYTE_IDENTICAL")
+            wrong=deepcopy(snap)
+            wrong["sha256"]="0"*64
+            with self.assertRaisesRegex(ValueError,"P05_ARCHIVE_RAW_SHA_INVALID"):
+                _archive_free_forecast_snapshots(**{
+                    **kw,"p05_official_snapshots":{"CHINA_NBS":wrong},
+                })
+            wrong=deepcopy(snap)
+            wrong["events"][0]["scheduled_at_utc"]="2026-12-10T01:30:00+00:00"
+            with self.assertRaisesRegex(ValueError,"P05_ARCHIVE_EVENT_PARITY_INVALID"):
+                _archive_free_forecast_snapshots(**{
+                    **kw,"p05_official_snapshots":{"CHINA_NBS":wrong},
+                })
+            wrong=deepcopy(snap)
+            wrong["captured_at"]="2026-11-08T09:03:00Z"
+            with self.assertRaisesRegex(ValueError,"P05_ARCHIVE_FUTURE_CAPTURE"):
+                _archive_free_forecast_snapshots(**{
+                    **kw,"p05_official_snapshots":{"CHINA_NBS":wrong},
+                })
+
+    def test_nbs_2026_source_no_cpi_ppi_is_not_verified_empty_macro(self):
+        parsed=_parse_p05_nbs_2026_inflation_week(
+            self.nbs_fixture(),week_id="2026-11-16/2026-11-22",
+        )
+        self.assertTrue(parsed["inflation_subset_no_scheduled_events_in_week"])
+        self.assertEqual(parsed["events"],[])
+        self.assertFalse(parsed["absence_of_other_nbs_events_verified"])
+        self.assertFalse(parsed["full_china_macro_calendar_verified"])
+        self.assertFalse(parsed["source_complete"])
+        self.assertFalse(parsed["weekend_global_inventory_verified"])
+        self.assertFalse(parsed["m9e_approved"])
 
     def test_treasury_nbs_original_bytes_archive_parity_fail_closed(self):
         a=self.treasury_fixture();b=self.nbs_fixture()
