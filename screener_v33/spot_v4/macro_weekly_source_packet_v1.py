@@ -1367,27 +1367,50 @@ def build_free_forecast_evidence(
     if week is None or errors:
         raise MacroWeeklySourceValidationError(errors)
     cutoff = cutoff_at.astimezone(UTC)
-    from urllib.parse import urlparse
+    from base64 import b64decode
+    from hashlib import sha256
     from decimal import Decimal
     expected = {
-        "BIQUOTE": "biquote.io",
-        "SHOWMYTRADES": "showmytrades.com",
+        "BIQUOTE": "https://biquote.io/api/calendar",
+        "SHOWMYTRADES": "https://showmytrades.com/api/public/calendar/v1",
     }
     rows_by_identity: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     sources: list[dict[str, Any]] = []
-    for provider, hostname in expected.items():
+    for provider, source_url in expected.items():
         raw = provider_snapshots.get(provider)
         if not isinstance(raw, Mapping) or raw.get("status") == "WAIT_SOURCE":
             sources.append({"provider": provider, "status": "WAIT_SOURCE",
                             "error_type": raw.get("error_type") if isinstance(raw, Mapping) else None})
             continue
         url = str(raw.get("source_url") or "")
-        parsed = urlparse(url)
-        if parsed.scheme != "https" or parsed.hostname != hostname:
+        if url != source_url:
             raise MacroWeeklySourceValidationError((f"free_forecast.{provider}:ORIGIN_INVALID",))
         digest = str(raw.get("sha256") or "")
         if not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise MacroWeeklySourceValidationError((f"free_forecast.{provider}:HASH_INVALID",))
+        # P0-4: verify original HTTP bytes on EVERY preview, even when the
+        # immutable source archive CLI option was not supplied.
+        try:
+            original = b64decode(str(raw.get("raw_bytes_b64") or ""), validate=True)
+        except (ValueError, TypeError) as exc:
+            raise MacroWeeklySourceValidationError(
+                (f"free_forecast.{provider}:ORIGINAL_BYTES_INVALID",)
+            ) from exc
+        if (not 10 <= len(original) <= 700_000
+                or sha256(original).hexdigest() != digest):
+            raise MacroWeeklySourceValidationError(
+                (f"free_forecast.{provider}:ORIGINAL_SHA_MISMATCH",)
+            )
+        try:
+            parsed_payload = json.loads(original)
+        except (UnicodeError, ValueError, TypeError) as exc:
+            raise MacroWeeklySourceValidationError(
+                (f"free_forecast.{provider}:ORIGINAL_JSON_INVALID",)
+            ) from exc
+        if parsed_payload != raw.get("payload"):
+            raise MacroWeeklySourceValidationError(
+                (f"free_forecast.{provider}:ORIGINAL_PAYLOAD_MISMATCH",)
+            )
         stamp = _parse_ts(raw.get("captured_at"), f"free_forecast.{provider}.captured_at", errors)
         if stamp is None or stamp > cutoff + timedelta(seconds=1):
             raise MacroWeeklySourceValidationError((f"free_forecast.{provider}:FUTURE_OR_MISSING_CAPTURE",))
@@ -1404,12 +1427,16 @@ def build_free_forecast_evidence(
             continue
         if generated:
             generated_dt = _parse_ts(generated, "free_forecast.generated_at", errors)
-            if generated_dt is None or generated_dt > cutoff + timedelta(seconds=1):
+            if (generated_dt is None or generated_dt > cutoff
+                    or generated_dt > stamp):
                 raise MacroWeeklySourceValidationError((f"free_forecast.{provider}:FUTURE_PROVIDER_TIMESTAMP",))
         sources.append({"provider":provider, "status":"SOURCE_SNAPSHOT_CAPTURED",
                         "sha256":digest, "captured_at":_iso(stamp),
                         "source_generated_at":generated, "source_url":url,
                         "source_class":"AGGREGATED_FORECAST_PROXY_NO_SURVEY_ATTESTATION",
+                        "original_bytes_sha256_verified":True,
+                        "independent_survey_group_verified":False,
+                        "survey_as_of":None,
                         "event_rows":len(entries)})
         seen_in_provider: set[tuple[str, str, str]] = set()
         duplicate_ids: set[tuple[str, str, str]] = set()
