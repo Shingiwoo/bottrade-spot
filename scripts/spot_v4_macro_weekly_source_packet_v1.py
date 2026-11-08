@@ -38,6 +38,9 @@ from screener_v33.spot_v4.macro_m9b_primary_publisher_schedule_v1 import (
     _event as _official_release_event, PrimaryScheduleError,
 )
 from screener_v33.spot_v4.macro_m9b_census_fed_week_audit_v1 import audit_census_fed_week
+from screener_v33.spot_v4.macro_m9b_census_calendar_v1 import (
+    fetch_census_schedule, parse_census_schedule, URL as _CENSUS_ANNUAL_URL,
+)
 from screener_v33.spot_v4.macro_m9b_official_calendar_reconciliation_v1 import reconcile_official_week_discovery
 from screener_v33.spot_v4.macro_m9b_treasury_fred_daily_crosscheck_v1 import (
     compare_treasury_with_fred, derive_fred_daily_2s10s_context, MAX_XML_BYTES,
@@ -1728,6 +1731,91 @@ def _fetch_free_calendar_snapshots(week_id: str) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _fetch_census_official_week_snapshot(week_id: str) -> dict[str, Any]:
+    """Reuse the existing Census original annual schedule; source-only M9B preview."""
+    try:
+        original = fetch_census_schedule(week_id)
+        captured = datetime.now(UTC)
+        parsed = parse_census_schedule(
+            original, week_id=week_id, as_of=captured,
+        )
+        start = date.fromisoformat(week_id.split("/")[0])
+        return {
+            "status": parsed["status"],
+            "source_url": _CENSUS_ANNUAL_URL.format(year=start.year),
+            "week_id": week_id,
+            "sha256": sha256(original).hexdigest(),
+            "captured_at": captured.isoformat().replace("+00:00", "Z"),
+            "raw_bytes_b64": b64encode(original).decode("ascii"),
+            "events": parsed["events"],
+            "source_scope": "OFFICIAL_CENSUS_ANNUAL_ECONOMIC_INDICATORS_SUBSET",
+        }
+    except (ValueError, TypeError, OSError, HTTPError, URLError,
+            TimeoutError) as exc:
+        return {"status": "WAIT_CENSUS_ORIGINAL_SOURCE",
+                "error_type": type(exc).__name__}
+
+
+def _project_census_official_subset_to_m9b(
+    *, snapshot: Mapping[str, Any], week_id: str,
+) -> list[dict[str, Any]]:
+    """Source-only Census candidates; no whole-week status or M9E promotion."""
+    if snapshot.get("status") != "CENSUS_OFFICIAL_SCHEDULE_SUBSET":
+        return []
+    start = date.fromisoformat(week_id.split("/")[0])
+    expected_url = _CENSUS_ANNUAL_URL.format(year=start.year)
+    digest = str(snapshot.get("sha256") or "")
+    if (snapshot.get("source_url") != expected_url
+            or snapshot.get("week_id") != week_id
+            or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+        raise ValueError("M9B_CENSUS_SUBSET_PROVENANCE_INVALID")
+    at = datetime.fromisoformat(
+        str(snapshot["captured_at"]).replace("Z", "+00:00")
+    )
+    if at.utcoffset() is None:
+        raise ValueError("M9B_CENSUS_SUBSET_CAPTURE_INVALID")
+    rows = []
+    seen = set()
+    for event in snapshot["events"]:
+        if (event.get("source_schedule") != expected_url
+                or event.get("source_schedule_status") !=
+                "OFFICIAL_SCHEDULE_UNAPPROVED"
+                or event.get("actual") is not None
+                or event.get("consensus") is not None
+                or not str(event.get("discovery_id") or "").startswith("CENSUS-")):
+            raise ValueError("M9B_CENSUS_SUBSET_EVENT_UNTRUSTED")
+        label = str(event["event_name"])
+        scheduled = str(event["scheduled_at_utc"])
+        moment = datetime.fromisoformat(scheduled.replace("Z", "+00:00"))
+        if moment.utcoffset() is None:
+            raise ValueError("M9B_CENSUS_SUBSET_TIME_INVALID")
+        local = moment.astimezone(__import__("zoneinfo").ZoneInfo("Asia/Jakarta"))
+        if (event["release_time_wib"] != local.isoformat()
+                or not start <= local.astimezone(
+                    __import__("zoneinfo").ZoneInfo("America/New_York")
+                ).date() <= date.fromisoformat(week_id.split("/")[1])):
+            raise ValueError("M9B_CENSUS_SUBSET_TIME_INVALID")
+        uid = sha256(("CENSUS|" + label + "|" + scheduled).encode()).hexdigest()[:16]
+        if uid in seen:
+            raise ValueError("M9B_CENSUS_SUBSET_DUPLICATE_EVENT")
+        seen.add(uid)
+        rows.append({
+            "event_id": "CENSUS-OFFICIAL-" + uid,
+            "event_name": label, "event_category": "ECONOMIC_ACTIVITY",
+            "importance": "UNASSESSED",
+            "source_schedule": expected_url, "schedule_publisher": "CENSUS",
+            "scheduled_at_utc": scheduled,
+            "release_time_wib": event["release_time_wib"],
+            "verification_status": "PARTIAL",
+            "official_schedule_verification": "OFFICIAL_PUBLISHER_SCHEDULE_SUBSET",
+            "weekly_inventory_verified": False,
+            "schedule_as_of": snapshot["captured_at"],
+            "retrieved_at": snapshot["captured_at"],
+            "source_sha256": digest, "consensus": None, "actual": None,
+        })
+    return rows
+
+
 def _fetch_official_bls_snapshot(week_id: str) -> dict[str, Any]:
     """Read-only official BLS calendar byte proof, not complete weekly inventory."""
     try:
@@ -1947,6 +2035,7 @@ def _archive_free_forecast_snapshots(
     p05_official_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
     p05_global_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
     p05_treasurydirect_snapshot: Mapping[str, Any] | None = None,
+    census_snapshot: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -2046,6 +2135,46 @@ def _archive_free_forecast_snapshots(
         else:
             archived["TD_ECONOMICS_BLOOMBERG"] = {
                 "status":consensus_reference.get("status","WAIT_SOURCE"),
+            }
+    # Existing Census annual calendar parser, original-byte parity and PIT cutoff.
+    # This is source-only M9B evidence and never verifies the whole US calendar.
+    if census_snapshot is not None:
+        if census_snapshot.get("status") != "CENSUS_OFFICIAL_SCHEDULE_SUBSET":
+            archived["CENSUS"] = {
+                "status": census_snapshot.get("status", "WAIT_CENSUS_ORIGINAL_SOURCE"),
+                "full_us_calendar_verified": False,
+            }
+        else:
+            start = date.fromisoformat(week_id.split("/")[0])
+            url = _CENSUS_ANNUAL_URL.format(year=start.year)
+            if (census_snapshot.get("source_url") != url
+                    or census_snapshot.get("week_id") != week_id):
+                raise ValueError("M9B_CENSUS_ARCHIVE_ORIGIN_OR_WEEK_INVALID")
+            raw = b64decode(
+                str(census_snapshot.get("raw_bytes_b64") or ""), validate=True,
+            )
+            digest = sha256(raw).hexdigest()
+            if digest != census_snapshot.get("sha256"):
+                raise ValueError("M9B_CENSUS_ARCHIVE_SHA_INVALID")
+            captured = datetime.fromisoformat(
+                str(census_snapshot.get("captured_at")).replace("Z", "+00:00")
+            )
+            if captured.utcoffset() is None or captured > cutoff:
+                raise ValueError("M9B_CENSUS_ARCHIVE_FUTURE_CAPTURE")
+            verified = parse_census_schedule(
+                raw, week_id=week_id, as_of=captured,
+            )
+            if (verified["status"] != "CENSUS_OFFICIAL_SCHEDULE_SUBSET"
+                    or verified["events"] != census_snapshot.get("events")):
+                raise ValueError("M9B_CENSUS_ARCHIVE_EVENT_PARITY_INVALID")
+            archived["CENSUS"] = {
+                "source_url": url,
+                "captured_at": census_snapshot["captured_at"],
+                "sha256": digest,
+                "raw_bytes_b64": census_snapshot["raw_bytes_b64"],
+                "source_class": "OFFICIAL_CENSUS_ECONOMIC_INDICATORS_SUBSET",
+                "full_us_calendar_verified": False,
+                "m9e_approved": False,
             }
     # Existing immutable archive: preserve original Fed-month response bytes
     # only as an opt-in source-only research record, never M9E promotion.
@@ -2380,6 +2509,7 @@ def main() -> int:
 
     free_snapshots = None
     bls_snapshot = None
+    census_snapshot = None
     dol_snapshot = None
     adp_snapshot = None
     td_consensus_snapshot = None
@@ -2391,6 +2521,7 @@ def main() -> int:
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
+        census_snapshot = _fetch_census_official_week_snapshot(args.week_id)
         fed_board_snapshot = _fetch_fed_board_month_speeches(args.week_id)
         p05_treasury_snapshot = _fetch_p05_official_week_source(
             args.week_id, provider="TREASURY_REFUNDING",
@@ -2540,6 +2671,9 @@ def main() -> int:
             calendar_rows = _project_bls_official_subset_to_m9b(
                 snapshot=bls_snapshot or {},
             )
+            calendar_rows += _project_census_official_subset_to_m9b(
+                snapshot=census_snapshot or {}, week_id=args.week_id,
+            )
             calendar_rows += _project_additional_official_calendar_subset(
                 snapshot=dol_snapshot or {},provider="DOL",
             )
@@ -2611,6 +2745,7 @@ def main() -> int:
             },
             p05_global_snapshots=p05_global_snapshots,
             p05_treasurydirect_snapshot=p05_treasurydirect_snapshot,
+            census_snapshot=census_snapshot,
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -2627,6 +2762,11 @@ def main() -> int:
             "bls_official_source_status":(bls_snapshot or {}).get("status"),
             "bls_official_source_sha256":(bls_snapshot or {}).get("sha256"),
             "bls_official_schedule_subset_count":len((bls_snapshot or {}).get("events",[])),
+            "census_official_source_status":(census_snapshot or {}).get("status"),
+            "census_official_source_sha256":(census_snapshot or {}).get("sha256"),
+            "census_official_source_capture":(census_snapshot or {}).get("captured_at"),
+            "census_official_subset_count":len((census_snapshot or {}).get("events",[])),
+            "census_official_events":(census_snapshot or {}).get("events",[]),
             "fed_board_month_source_status":(fed_board_snapshot or {}).get("status"),
             "fed_board_month_source_sha256":(fed_board_snapshot or {}).get("sha256"),
             "fed_board_month_coverage_verified":(fed_board_snapshot or {}).get("month_coverage_verified",False),
@@ -2722,10 +2862,12 @@ def main() -> int:
             },
             "p05_weekly_calendar_coverage_receipt":{
                 "status":"PARTIAL_SOURCES_ONLY",
-                "source_scope":"BLS_DOL_ADP_FED_BOARD_TREASURY_REFUNDING_W46_TREASURYDIRECT_ROLLING_CHINA_NBS_2026_CPI_PPI_SUBSETS",
+                "source_scope":"BLS_DOL_ADP_CENSUS_ECONOMIC_INDICATORS_FED_BOARD_TREASURY_REFUNDING_W46_TREASURYDIRECT_ROLLING_CHINA_NBS_2026_CPI_PPI_SUBSETS",
                 "bls_status":(bls_snapshot or {}).get("status","NOT_PROBED"),
                 "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
                 "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
+                "census_status":(census_snapshot or {}).get("status","NOT_PROBED"),
+                "census_official_subset_count":len((census_snapshot or {}).get("events",[])),
                 "fed_board_status":(fed_board_snapshot or {}).get("status","NOT_PROBED"),
                 "fed_board_month_coverage_verified":(fed_board_snapshot or {}).get("month_coverage_verified",False),
                 "fed_board_months_audited":(fed_board_snapshot or {}).get("month_source_audits",[]),
