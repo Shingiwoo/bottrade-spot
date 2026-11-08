@@ -292,7 +292,8 @@ def _fetch_nyfed_secondary_calendar_snapshot(week_id: str) -> dict[str, Any]:
             "source_url": url, "sha256": sha256(raw).hexdigest(),
             "captured_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "raw_bytes_b64": b64encode(raw).decode("ascii"),
-            "events": rows, "full_weekly_inventory": False,
+            "events": rows, "week_id": week_id,
+            "full_weekly_inventory": False,
             "survey_consensus_verified": False,
         }
     except (HTTPError, URLError, TimeoutError, OSError, ValueError,
@@ -321,15 +322,13 @@ def _project_nyfed_secondary_subset_to_m9b(
     cutoff = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
     if cutoff.utcoffset() is None:
         raise ValueError("NYFED_SUBSET_ASOF_INVALID")
-    # Reparse original bytes: never trust a caller-edited events list.
-    first = datetime.strptime(source_url.rsplit("/", 1)[-1][2:-5], "%b%y")
-    from calendar import monthrange
-    end_day = monthrange(first.year, first.month)[1]
-    # Week IDs are not derivable from the source URL: accept only events
-    # that were actually present in the SHA-bound original calendar HTML.
-    parsed_source = raw.decode("utf-8", errors="strict")
-    if not parsed_source:
-        raise ValueError("NYFED_SUBSET_EMPTY")
+    # Full content binding: altered/missing source rows must not be projected.
+    week_id = str(snapshot.get("week_id") or "")
+    actual_events = _parse_nyfed_secondary_calendar(
+        raw, week_id=week_id, source_url=source_url,
+    )
+    if actual_events != snapshot.get("events"):
+        raise ValueError("NYFED_SUBSET_EVENTS_SHA_SOURCE_MISMATCH")
     rows: list[dict[str, Any]] = []
     for row in snapshot.get("events", []):
         if (row.get("event_name") not in _NYFED_REFERENCE_EVENTS
