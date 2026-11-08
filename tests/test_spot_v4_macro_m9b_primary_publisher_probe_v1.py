@@ -340,14 +340,23 @@ class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
             {"title":"CPI m/m","time":"2026-11-10T13:30:00Z",
              "period":"2026-10","forecast":"12%","currency":"EUR"},
         ]}
-        return {
+        source = {
             "BIQUOTE":{"source_url":"https://biquote.io/api/calendar",
-                       "sha256":"a"*64,"captured_at":"2026-11-07T15:00:01Z",
+                       "captured_at":"2026-11-07T15:00:01Z",
                        "payload":bq},
             "SHOWMYTRADES":{"source_url":"https://showmytrades.com/api/public/calendar/v1",
-                            "sha256":"b"*64,"captured_at":"2026-11-07T15:00:02Z",
+                            "captured_at":"2026-11-07T15:00:02Z",
                             "payload":smt},
         }
+        for entry in source.values():
+            FreeCalendarConsensusSourcePreviewTests._reseal(entry)
+        return source
+
+    @staticmethod
+    def _reseal(entry):
+        raw=json.dumps(entry["payload"],sort_keys=True,separators=(",",":")).encode()
+        entry["sha256"]=hashlib.sha256(raw).hexdigest()
+        entry["raw_bytes_b64"]=base64.b64encode(raw).decode()
 
     def _preview(self, snapshots=None, calendar=None):
         return build_free_forecast_evidence(
@@ -404,6 +413,7 @@ class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
         with self.assertRaisesRegex(MacroWeeklySourceValidationError,"FUTURE_PROVIDER_TIMESTAMP"):
             x=deepcopy(a)
             x["SHOWMYTRADES"]["payload"]["generated_at"]="2026-11-08T00:00:00Z"
+            self._reseal(x["SHOWMYTRADES"])
             self._preview(x)
         with self.assertRaisesRegex(MacroWeeklySourceValidationError,"ORIGIN_INVALID"):
             x=deepcopy(a)
@@ -422,9 +432,52 @@ class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
         self.assertEqual(p["status"],"REQUIRES_EXTERNAL_VERIFICATION")
         a=self._snapshots()
         a["BIQUOTE"]["payload"].append(deepcopy(a["BIQUOTE"]["payload"][0]))
+        self._reseal(a["BIQUOTE"])
         row=next(x for x in self._preview(a)["items"] if x["metric"]=="CPI_MOM")
         self.assertEqual(row["status"],"DUPLICATE_PROVIDER_EVENT")
         self.assertTrue(any(v.get("duplicate_provider_event") for v in row["observations"]))
+
+    def test_p04_preview_requires_original_bytes_even_without_archive_flag(self):
+        source=self._snapshots()
+        del source["BIQUOTE"]["raw_bytes_b64"]
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"ORIGINAL_SHA_MISMATCH"):
+            self._preview(source)
+
+    def test_p04_original_calendar_bytes_sha_and_payload_are_bound(self):
+        source=self._snapshots()
+        source["BIQUOTE"]["sha256"]="0"*64
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"ORIGINAL_SHA_MISMATCH"):
+            self._preview(source)
+        source=self._snapshots()
+        source["SHOWMYTRADES"]["payload"]["events"][0]["forecast"]="99.9%"
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"ORIGINAL_PAYLOAD_MISMATCH"):
+            self._preview(source)
+        source=self._snapshots()
+        source["SHOWMYTRADES"]["raw_bytes_b64"]="$INVALID-B64$"
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"ORIGINAL_BYTES_INVALID"):
+            self._preview(source)
+
+    def test_p04_only_exact_calendar_endpoint_admitted(self):
+        source=self._snapshots()
+        source["BIQUOTE"]["source_url"]="https://biquote.io/api/evil"
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"ORIGIN_INVALID"):
+            self._preview(source)
+
+    def test_p04_source_generated_timestamp_after_capture_is_invalid(self):
+        source=self._snapshots()
+        source["SHOWMYTRADES"]["payload"]["generated_at"]="2026-11-07T15:00:30Z"
+        self._reseal(source["SHOWMYTRADES"])
+        with self.assertRaisesRegex(MacroWeeklySourceValidationError,"FUTURE_PROVIDER_TIMESTAMP"):
+            self._preview(source)
+
+    def test_p04_verified_original_bytes_still_only_partial_consensus(self):
+        result=self._preview()
+        for provider in result["providers"]:
+            self.assertTrue(provider["original_bytes_sha256_verified"])
+            self.assertFalse(provider["independent_survey_group_verified"])
+            self.assertIsNone(provider["survey_as_of"])
+        self.assertFalse(result["consensus_verified"])
+        self.assertEqual(result["status"],"PARTIAL")
 
     def test_actual_existing_m9b_packet_never_promotes_external_proxy(self):
         preview=self._preview()
