@@ -23,6 +23,8 @@ from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     _fetch_dol_official_week_snapshot, _project_additional_official_calendar_subset,
     _fed_board_month_url, _parse_fed_board_month_speeches,
     _fetch_fed_board_month_speeches,
+    _parse_p05_treasury_w46, _parse_p05_nbs_w46,
+    _fetch_p05_official_week_source,
 )
 import unittest
 
@@ -453,6 +455,161 @@ class P05FedBoardSpeechHolidayCoverageTests(unittest.TestCase):
                 week_id=self.WEEK,
             )
 
+
+class P05TreasuryNbsOriginalScheduleTests(unittest.TestCase):
+    WEEK = "2026-11-09/2026-11-15"
+
+    @staticmethod
+    def treasury_fixture():
+        body = """
+        <html><body><h1>Quarterly Refunding Statement</h1>
+        <p>November 4, 2026</p><p>WASHINGTON - The securities are:</p>
+        <ul><li>A 3-year note in the amount of $58 billion, maturing November 15, 2029;</li>
+        <li>A 10-year note in the amount of $42 billion, maturing November 15, 2036;</li>
+        <li>A 30-year bond in the amount of $25 billion, maturing November 15, 2056.</li></ul>
+        <p>The 3-year note will be auctioned at 1:00 p.m. ET on Monday, November 9, 2026.</p>
+        <p>The 10-year note will be auctioned at 1:00 p.m. ET on Tuesday, November 10, 2026.</p>
+        <p>The 30-year bond will be auctioned at 1:00 p.m. ET on Thursday, November 12, 2026.</p>
+        """
+        return (body+"<p>Original Treasury refunding announcement.</p>"*110
+                +"</body></html>").encode()
+
+    @staticmethod
+    def nbs_fixture():
+        head=["No.", "Content"]+[
+            "Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.",
+            "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec.",
+        ]
+        def tr(xs):
+            return "<tr>"+"".join(f"<td>{x}</td>" for x in xs)+"</tr>"
+        def row(num, title):
+            return tr([num,title]+["9/Mon"]*12)+tr(["9:30"]*12)
+        return (("<html><body><h1>Regular Press Release Calendar of NBS in 2026</h1>"
+                 "<p>2025-12-26</p>"+"<p>NBS calendar</p>"*370+"<table>"
+                 +tr(head)
+                 +row("5","Monthly Report on Consumer Price Index (CPI)")
+                 +row("6","Monthly Report on Industrial Producer Price Index")
+                 +"</table></body></html>").encode())
+
+    def test_treasury_original_issuer_W46_three_auctions_wib(self):
+        r=_parse_p05_treasury_w46(self.treasury_fixture(),week_id=self.WEEK)
+        self.assertEqual(r["status"],"TREASURY_W46_3_REFUNDING_AUCTIONS_SUBSET")
+        self.assertEqual([x["size_usd_billions"] for x in r["events"]],[58,42,25])
+        self.assertEqual([x["release_time_wib"] for x in r["events"]],[
+            "2026-11-10T01:00:00+07:00",
+            "2026-11-11T01:00:00+07:00",
+            "2026-11-13T01:00:00+07:00",
+        ])
+        self.assertFalse(r["source_complete"])
+        self.assertFalse(r["full_treasury_auction_calendar_verified"])
+        self.assertFalse(r["weekend_global_inventory_verified"])
+        self.assertTrue(all(x["approval_status"]=="DISCOVERED_NOT_M9E_APPROVED"
+                            and x["actual"] is None for x in r["events"]))
+
+    def test_treasury_missing_or_false_schedule_never_valid(self):
+        body=self.treasury_fixture()
+        for bad in (
+            body.replace(b"$58 billion",b"$59 billion"),
+            body.replace(b"on Monday, November 9",b"on Friday, November 9"),
+            body.replace(b"1:00 p.m. ET on Tuesday",b"2:00 p.m. ET on Tuesday"),
+            body.replace(b"November 4, 2026",b"November 5, 2026"),
+        ):
+            with self.assertRaisesRegex(ValueError,"TREASURY"):
+                _parse_p05_treasury_w46(bad,week_id=self.WEEK)
+
+    def test_nbs_pit_annual_schedule_w46_inflation(self):
+        r=_parse_p05_nbs_w46(self.nbs_fixture(),week_id=self.WEEK)
+        self.assertEqual(r["status"],"NBS_W46_CPI_PPI_PRELIMINARY_SUBSET")
+        self.assertEqual([e["metric"] for e in r["events"]],["CN_CPI","CN_PPI"])
+        self.assertTrue(all(e["scheduled_at_utc"]=="2026-11-09T01:30:00+00:00"
+                            and e["release_time_wib"]=="2026-11-09T08:30:00+07:00"
+                            for e in r["events"]))
+        self.assertTrue(r["schedule_revision_possible"])
+        self.assertFalse(r["full_china_macro_calendar_verified"])
+        self.assertFalse(r["weekend_global_inventory_verified"])
+        self.assertTrue(all(e["actual"] is None and e["consensus"] is None
+                            for e in r["events"]))
+
+    def test_nbs_incorrect_november_day_time_or_publisher_fails(self):
+        body=self.nbs_fixture()
+        for tampered in (
+            body.replace(b"9/Mon",b"10/Tue"),
+            body.replace(b"9:30",b"10:30"),
+            body.replace(b"Nov.",b"Oct."),
+            body.replace(b"2025-12-26",b"2026-11-09"),
+            body.replace(b"Monthly Report on Consumer Price Index (CPI)",b"Other report"),
+        ):
+            with self.assertRaisesRegex(ValueError,"NBS"):
+                _parse_p05_nbs_w46(tampered,week_id=self.WEEK)
+
+    def test_new_sources_only_W46_and_fail_closed_for_unstudied_weeks(self):
+        for f in (_parse_p05_nbs_w46,_parse_p05_treasury_w46):
+            with self.assertRaisesRegex(ValueError,"WEEK_NOT_AUDITED"):
+                f(self.nbs_fixture() if f==_parse_p05_nbs_w46
+                  else self.treasury_fixture(),week_id="2026-11-16/2026-11-22")
+        self.assertEqual(_fetch_p05_official_week_source(
+            "2026-11-16/2026-11-22",provider="CHINA_NBS",
+        )["status"],"WAIT_P05_CHINA_NBS_SOURCE")
+        self.assertEqual(_fetch_p05_official_week_source(
+            "2026-11-16/2026-11-22",provider="TREASURY_REFUNDING",
+        )["status"],"WAIT_P05_TREASURY_REFUNDING_SOURCE")
+
+    def test_treasury_nbs_original_bytes_archive_parity_fail_closed(self):
+        a=self.treasury_fixture();b=self.nbs_fixture()
+        def snap(body,fn):
+            return {**fn(body,week_id=self.WEEK),
+                    "captured_at":"2026-11-08T07:00:00Z",
+                    "sha256":hashlib.sha256(body).hexdigest(),
+                    "raw_bytes_b64":base64.b64encode(body).decode()}
+        sources={"TREASURY_REFUNDING":snap(a,_parse_p05_treasury_w46),
+                 "CHINA_NBS":snap(b,_parse_p05_nbs_w46)}
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"automation").mkdir()
+            kw=dict(state_root=root,week_id=self.WEEK,
+                    source_cutoff="2026-11-08T07:01:00Z",
+                    snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                    p05_official_snapshots=sources)
+            report=_archive_free_forecast_snapshots(**kw)
+            self.assertEqual(report["status"],"ARCHIVED_IMMUTABLE")
+            payload=json.loads(Path(report["path"]).read_bytes())
+            for key,body in (("TREASURY_REFUNDING",a),("CHINA_NBS",b)):
+                self.assertEqual(base64.b64decode(
+                    payload["providers"][key]["raw_bytes_b64"]),body)
+                self.assertFalse(payload["providers"][key]["week_calendar_verified"])
+            self.assertEqual(
+                _archive_free_forecast_snapshots(**kw)["status"],
+                "ALREADY_ARCHIVED_BYTE_IDENTICAL",
+            )
+            bad=deepcopy(sources)
+            bad["CHINA_NBS"]["sha256"]="0"*64
+            with self.assertRaisesRegex(ValueError,"P05_ARCHIVE_RAW_SHA_INVALID"):
+                _archive_free_forecast_snapshots(**{**kw,"p05_official_snapshots":bad})
+            bad=deepcopy(sources)
+            bad["TREASURY_REFUNDING"]["events"][0]["size_usd_billions"]=100
+            with self.assertRaisesRegex(ValueError,"P05_ARCHIVE_EVENT_PARITY_INVALID"):
+                _archive_free_forecast_snapshots(**{**kw,"p05_official_snapshots":bad})
+            bad=deepcopy(sources)
+            bad["CHINA_NBS"]["captured_at"]="2026-11-08T07:02:00Z"
+            with self.assertRaisesRegex(ValueError,"P05_ARCHIVE_FUTURE_CAPTURE"):
+                _archive_free_forecast_snapshots(**{**kw,"p05_official_snapshots":bad})
+            bad=deepcopy(sources)
+            bad["TREASURY_REFUNDING"]["source_url"]="https://evil.example"
+            with self.assertRaisesRegex(ValueError,"P05_ARCHIVE_ORIGIN_OR_WEEK_INVALID"):
+                _archive_free_forecast_snapshots(**{**kw,"p05_official_snapshots":bad})
+
+    def test_source_only_not_entire_treasury_nbs_or_weekend_inventory(self):
+        for status,body,fn in (
+            ("TREASURY_W46_3_REFUNDING_AUCTIONS_SUBSET",self.treasury_fixture(),
+             _parse_p05_treasury_w46),
+            ("NBS_W46_CPI_PPI_PRELIMINARY_SUBSET",self.nbs_fixture(),
+             _parse_p05_nbs_w46),
+        ):
+            packet=fn(body,week_id=self.WEEK)
+            self.assertEqual(packet["status"],status)
+            self.assertFalse(packet["source_complete"])
+            self.assertFalse(packet["weekend_global_inventory_verified"])
+            self.assertEqual(packet["decision_authority"],"NONE")
+            self.assertFalse(packet["m9e_approved"])
 
 class FreeCalendarConsensusSourcePreviewTests(unittest.TestCase):
     """M9B source-only external proxy evidence, never consensus/READY owner."""

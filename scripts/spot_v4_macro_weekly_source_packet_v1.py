@@ -393,6 +393,225 @@ def _fetch_fed_board_month_speeches(week_id: str) -> dict[str, Any]:
                 "weekend_global_inventory_verified": False}
 
 
+# P0-5 W46: fixed, original-publisher, bounded schedule subsets.
+# Not a general Treasury/NBS crawler or certified full economic calendar.
+_P05_W46 = "2026-11-09/2026-11-15"
+_P05_TREASURY_URL = "https://home.treasury.gov/news/press-releases/sb0678"
+_P05_NBS_URL = ("https://www.stats.gov.cn/english/PressRelease/"
+                "ReleaseCalendar/202512/t20251226_1962154.html")
+
+
+class _P05VisibleTable(HTMLParser):
+    """Visible-only text and TD/TH grid; never import page JS as evidence."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.visible: list[str] = []
+        self.rows: list[list[dict[str, Any]]] = []
+        self.row: list[dict[str, Any]] | None = None
+        self.cell: list[str] | None = None
+        self.cell_attrs: dict[str, str | None] = {}
+        self.hidden = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"script", "style"}:
+            self.hidden += 1
+        if self.hidden:
+            return
+        if tag == "tr":
+            self.row = []
+        elif tag in {"td", "th"} and self.row is not None:
+            self.cell = []
+            self.cell_attrs = dict(attrs)
+
+    def handle_endtag(self, tag):
+        if tag in {"script", "style"} and self.hidden:
+            self.hidden -= 1
+            return
+        if self.hidden:
+            return
+        if tag in {"td", "th"} and self.cell is not None:
+            if self.row is not None:
+                self.row.append({
+                    "text": " ".join(" ".join(self.cell).split()),
+                    "rowspan": self.cell_attrs.get("rowspan"),
+                })
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.visible.append(data)
+            if self.cell is not None:
+                self.cell.append(data)
+
+
+def _p05_week_gate(week_id: str) -> None:
+    if week_id != _P05_W46:
+        raise ValueError("P05_OFFICIAL_SOURCE_WEEK_NOT_AUDITED")
+
+
+def _parse_p05_treasury_w46(raw: bytes, *, week_id: str) -> dict[str, Any]:
+    from zoneinfo import ZoneInfo
+    _p05_week_gate(week_id)
+    if not isinstance(raw, bytes) or not 4_000 <= len(raw) <= 450_000:
+        raise ValueError("P05_TREASURY_BYTES_INVALID")
+    parser = _P05VisibleTable()
+    parser.feed(raw.decode("utf-8", errors="strict"))
+    visible = " ".join(" ".join(parser.visible).split())
+    if ("Quarterly Refunding Statement" not in visible
+            or "November 4, 2026" not in visible
+            or "The securities are:" not in visible):
+        raise ValueError("P05_TREASURY_PUBLISHER_OR_RELEASE_INVALID")
+    eastern = ZoneInfo("America/New_York")
+    wib = ZoneInfo("Asia/Jakarta")
+    rows = []
+    for years, label, amount, day, weekday in (
+        (3, "note", 58, 9, "Monday"),
+        (10, "note", 42, 10, "Tuesday"),
+        (30, "bond", 25, 12, "Thursday"),
+    ):
+        size = re.compile(
+            rf"\bA {years}-year {label} in the amount of "
+            rf"\${amount} billion, maturing November 15, 20\d{{2}}\b"
+        )
+        pattern = re.compile(
+            rf"\bThe {years}-year {label} will be auctioned at "
+            rf"1:00 p\.m\. ET on {weekday}, November {day}, 2026\."
+        )
+        if len(size.findall(visible)) != 1 or len(pattern.findall(visible)) != 1:
+            raise ValueError("P05_TREASURY_AUCTION_SOURCE_ROWS_INCOMPLETE")
+        when = datetime(2026, 11, day, 13, 0, tzinfo=eastern)
+        if when.strftime("%A") != weekday:
+            raise ValueError("P05_TREASURY_AUCTION_CALENDAR_MISMATCH")
+        rows.append({
+            "event_id": f"TREASURY-W46-{years}Y-NOTE-AUCTION",
+            "event_name": f"US Treasury {years}Y {label} auction",
+            "event_category": "US_TREASURY_AUCTION_REFUNDING",
+            "size_usd_billions": amount,
+            "scheduled_at_utc": when.astimezone(UTC).isoformat(),
+            "release_time_wib": when.astimezone(wib).isoformat(),
+            "reference_period": "2026-11",
+            "source_schedule": _P05_TREASURY_URL,
+            "source_class": "ORIGINAL_TREASURY_REFUNDING_ANNOUNCEMENT",
+            "verification_status": "OFFICIAL_SCHEDULE_SUBSET_ONLY",
+            "approval_status": "DISCOVERED_NOT_M9E_APPROVED",
+            "importance": "UNASSESSED",
+            "actual": None, "consensus": None,
+        })
+    if sum(r["size_usd_billions"] for r in rows) != 125:
+        raise ValueError("P05_TREASURY_REFUNDING_AMOUNT_MISMATCH")
+    return {
+        "status": "TREASURY_W46_3_REFUNDING_AUCTIONS_SUBSET",
+        "week_id": week_id, "source_url": _P05_TREASURY_URL,
+        "events": rows, "source_complete": False,
+        "full_treasury_auction_calendar_verified": False,
+        "weekend_global_inventory_verified": False,
+        "m9e_approved": False,
+        "decision_authority": "NONE",
+    }
+
+
+def _parse_p05_nbs_w46(raw: bytes, *, week_id: str) -> dict[str, Any]:
+    from zoneinfo import ZoneInfo
+    _p05_week_gate(week_id)
+    if not isinstance(raw, bytes) or not 5_000 <= len(raw) <= 450_000:
+        raise ValueError("P05_NBS_BYTES_INVALID")
+    parser = _P05VisibleTable()
+    parser.feed(raw.decode("utf-8", errors="strict"))
+    visible = " ".join(" ".join(parser.visible).split())
+    if ("Regular Press Release Calendar of NBS in 2026" not in visible
+            or "2025-12-26" not in visible):
+        raise ValueError("P05_NBS_ANNUAL_CALENDAR_INVALID")
+    header = [row for row in parser.rows if len(row) == 14
+              and row[0]["text"] == "No." and row[1]["text"] == "Content"]
+    if len(header) != 1 or header[0][12]["text"] != "Nov.":
+        raise ValueError("P05_NBS_NOVEMBER_COLUMN_INVALID")
+    expectations = (
+        ("5", "Monthly Report on Consumer Price Index (CPI)", "CN_CPI"),
+        ("6", "Monthly Report on Industrial Producer Price Index", "CN_PPI"),
+    )
+    rows = []
+    for number, name, metric in expectations:
+        matches = [i for i, row in enumerate(parser.rows)
+                   if len(row) == 14 and row[0]["text"] == number
+                   and row[1]["text"] == name]
+        if len(matches) != 1:
+            raise ValueError("P05_NBS_INDICATOR_ROW_MISSING")
+        idx = matches[0]
+        date_cell = parser.rows[idx][12]["text"]
+        hours = parser.rows[idx+1] if idx+1 < len(parser.rows) else []
+        if (date_cell != "9/Mon" or len(hours) != 12
+                or hours[10]["text"] != "9:30"):
+            raise ValueError("P05_NBS_NOVEMBER_TIME_MISMATCH")
+        when = datetime(2026, 11, 9, 9, 30, tzinfo=ZoneInfo("Asia/Shanghai"))
+        rows.append({
+            "event_id": f"NBS-W46-{metric}",
+            "event_name": name,
+            "event_category": "CHINA_INFLATION",
+            "metric": metric,
+            "reference_period": "2026-10",
+            "scheduled_at_utc": when.astimezone(UTC).isoformat(),
+            "release_time_wib": when.astimezone(ZoneInfo("Asia/Jakarta")).isoformat(),
+            "source_schedule": _P05_NBS_URL,
+            "source_class": "NBS_PRELIMINARY_ANNUAL_SCHEDULE",
+            "verification_status": "OFFICIAL_PRELIMINARY_SCHEDULE_ONLY",
+            "approval_status": "DISCOVERED_NOT_M9E_APPROVED",
+            "importance": "UNASSESSED",
+            "actual": None, "consensus": None,
+        })
+    return {
+        "status": "NBS_W46_CPI_PPI_PRELIMINARY_SUBSET",
+        "week_id": week_id, "source_url": _P05_NBS_URL,
+        "events": rows,
+        "schedule_revision_possible": True,
+        "source_complete": False,
+        "full_china_macro_calendar_verified": False,
+        "weekend_global_inventory_verified": False,
+        "m9e_approved": False,
+        "decision_authority": "NONE",
+    }
+
+
+def _fetch_p05_official_week_source(
+    week_id: str, *, provider: str,
+) -> dict[str, Any]:
+    """Exact approved publisher only; original SHA bytes and time receipt."""
+    sources = {
+        "TREASURY_REFUNDING": (_P05_TREASURY_URL, _parse_p05_treasury_w46),
+        "CHINA_NBS": (_P05_NBS_URL, _parse_p05_nbs_w46),
+    }
+    if provider not in sources:
+        raise ValueError("P05_UNKNOWN_OFFICIAL_PROVIDER")
+    try:
+        _p05_week_gate(week_id)
+        url, parse = sources[provider]
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(url, headers={
+                "User-Agent": "Bottrade-Spot-M9B-P05/1.0 (source-only)",
+                "Accept": "text/html",
+            }), timeout=13,
+        ) as response:
+            if response.status != 200 or response.geturl() != url:
+                raise ValueError("P05_OFFICIAL_ORIGIN_INVALID")
+            raw = response.read(450_001)
+        parsed = parse(raw, week_id=week_id)
+        return {
+            **parsed, "sha256": sha256(raw).hexdigest(),
+            "raw_bytes_b64": b64encode(raw).decode("ascii"),
+            "captured_at": datetime.now(UTC).isoformat().replace("+00:00","Z"),
+        }
+    except (ValueError, UnicodeError, TypeError, OSError, URLError, HTTPError,
+            TimeoutError) as err:
+        return {
+            "status": "WAIT_P05_"+provider+"_SOURCE",
+            "error_type": type(err).__name__,
+            "full_weekly_calendar_verified": False,
+            "weekend_global_inventory_verified": False,
+        }
+
+
 def _fetch_td_consensus_reference(week_id: str) -> dict[str, Any]:
     """Exact host/path HTTPS read after an aggregator disagreement, fail closed."""
     try:
@@ -1122,6 +1341,7 @@ def _archive_free_forecast_snapshots(
     additional_official: Mapping[str, Mapping[str,Any]] | None = None,
     consensus_reference: Mapping[str, Any] | None = None,
     fed_board_snapshot: Mapping[str, Any] | None = None,
+    p05_official_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -1257,6 +1477,51 @@ def _archive_free_forecast_snapshots(
             archived["FED_BOARD_MONTH"] = {
                 "status": fed_board_snapshot.get("status", "WAIT_FED_BOARD_MONTH_SOURCE"),
             }
+    # P0-5: original Treasury / NBS bytes, exact source and event parity
+    # inside the same existing immutable M9B evidence envelope only.
+    registry = {
+        "TREASURY_REFUNDING": (
+            _P05_TREASURY_URL, _parse_p05_treasury_w46,
+            "TREASURY_W46_3_REFUNDING_AUCTIONS_SUBSET",
+        ),
+        "CHINA_NBS": (
+            _P05_NBS_URL, _parse_p05_nbs_w46,
+            "NBS_W46_CPI_PPI_PRELIMINARY_SUBSET",
+        ),
+    }
+    for provider, snap in (p05_official_snapshots or {}).items():
+        if provider not in registry:
+            raise ValueError("P05_UNKNOWN_OFFICIAL_ARCHIVE_SOURCE")
+        url, parse, expected_status = registry[provider]
+        if snap.get("status") != expected_status:
+            archived[provider] = {
+                "status": str(snap.get("status") or "WAIT_P05_SOURCE"),
+                "week_calendar_verified": False,
+            }
+            continue
+        if snap.get("source_url") != url or snap.get("week_id") != week_id:
+            raise ValueError("P05_ARCHIVE_ORIGIN_OR_WEEK_INVALID")
+        raw = b64decode(str(snap.get("raw_bytes_b64") or ""),validate=True)
+        digest = sha256(raw).hexdigest()
+        if digest != snap.get("sha256"):
+            raise ValueError("P05_ARCHIVE_RAW_SHA_INVALID")
+        parsed = parse(raw,week_id=week_id)
+        if parsed["events"] != snap.get("events"):
+            raise ValueError("P05_ARCHIVE_EVENT_PARITY_INVALID")
+        at = datetime.fromisoformat(
+            str(snap.get("captured_at")).replace("Z","+00:00")
+        )
+        if at.utcoffset() is None or at > cutoff:
+            raise ValueError("P05_ARCHIVE_FUTURE_CAPTURE")
+        archived[provider] = {
+            "source_url": url,
+            "captured_at": snap["captured_at"],
+            "sha256": digest,
+            "raw_bytes_b64": snap["raw_bytes_b64"],
+            "source_class": "OFFICIAL_PUBLISHED_SCHEDULE_SUBSET_NOT_ACTUAL",
+            "week_calendar_verified": False,
+            "weekend_global_inventory_verified": False,
+        }
     envelope={
         "schema":"SPOT_V4_M9B_FREE_PROVIDER_RAW_SNAPSHOT_V1",
         "week_id":week_id,"source_cutoff":source_cutoff,
@@ -1386,10 +1651,18 @@ def main() -> int:
     adp_snapshot = None
     td_consensus_snapshot = None
     fed_board_snapshot = None
+    p05_treasury_snapshot = None
+    p05_nbs_snapshot = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
         fed_board_snapshot = _fetch_fed_board_month_speeches(args.week_id)
+        p05_treasury_snapshot = _fetch_p05_official_week_source(
+            args.week_id, provider="TREASURY_REFUNDING",
+        )
+        p05_nbs_snapshot = _fetch_p05_official_week_source(
+            args.week_id, provider="CHINA_NBS",
+        )
         dol_snapshot = _fetch_dol_official_week_snapshot(args.week_id)
         adp_snapshot = _fetch_adp_official_pulse_snapshot(
             args.week_id,args.adp_official_press_url,
@@ -1588,6 +1861,10 @@ def main() -> int:
                                  "ADP":adp_snapshot or {}},
             consensus_reference=td_consensus_snapshot,
             fed_board_snapshot=fed_board_snapshot,
+            p05_official_snapshots={
+                "TREASURY_REFUNDING":p05_treasury_snapshot or {},
+                "CHINA_NBS":p05_nbs_snapshot or {},
+            },
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -1617,19 +1894,31 @@ def main() -> int:
                 if e.get("is_weekend_wib") is True
             ],
             "fed_board_holidays_date_only":(fed_board_snapshot or {}).get("holidays",[]),
+            "p05_treasury_source_status":(p05_treasury_snapshot or {}).get("status"),
+            "p05_treasury_source_sha256":(p05_treasury_snapshot or {}).get("sha256"),
+            "p05_treasury_events":(p05_treasury_snapshot or {}).get("events",[]),
+            "p05_nbs_source_status":(p05_nbs_snapshot or {}).get("status"),
+            "p05_nbs_source_sha256":(p05_nbs_snapshot or {}).get("sha256"),
+            "p05_nbs_events":(p05_nbs_snapshot or {}).get("events",[]),
             "p05_weekly_calendar_coverage_receipt":{
                 "status":"PARTIAL_SOURCES_ONLY",
-                "source_scope":"BLS_DOL_ADP_FED_BOARD_MONTH_SPEECH_HOLIDAY_SUBSETS",
+                "source_scope":"BLS_DOL_ADP_FED_BOARD_TREASURY_REFUNDING_W46_CHINA_NBS_W46_SUBSETS",
                 "bls_status":(bls_snapshot or {}).get("status","NOT_PROBED"),
                 "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
                 "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
                 "fed_board_status":(fed_board_snapshot or {}).get("status","NOT_PROBED"),
+                "treasury_refunding_source_status":(p05_treasury_snapshot or {}).get("status","NOT_PROBED"),
+                "china_nbs_source_status":(p05_nbs_snapshot or {}).get("status","NOT_PROBED"),
+                "treasury_refunding_event_count":len((p05_treasury_snapshot or {}).get("events",[])),
+                "china_nbs_event_count":len((p05_nbs_snapshot or {}).get("events",[])),
+                "nbs_annual_schedule_preliminary":True,
                 "not_audited_here":[
                     "BEA_FULL_WEEK","CENSUS_FULL_WEEK","ISM_FULL_WEEK",
-                    "FED_REGIONAL_SPEECHES","TREASURY_AUCTIONS",
+                    "FED_REGIONAL_SPEECHES","TREASURY_ALL_OTHER_AUCTIONS",
                     "WEEKEND_OPEC_PLUS","WEEKEND_GEOPOLITICS",
                     "WEEKEND_TARIFF_TRADE","WEEKEND_EMERGENCY_FED_TREASURY",
                     "WEEKEND_ENERGY_SUPPLY","WEEKEND_CRYPTO_REGULATION_ETF",
+                    "CHINA_NBS_OTHER_EVENTS_AND_SCHEDULE_REVISIONS",
                 ],
                 "full_week_calendar_verified":False,
                 "weekend_global_inventory_verified":False,
