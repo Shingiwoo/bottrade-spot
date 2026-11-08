@@ -1,3 +1,15 @@
+## 8 NOV 2026 — P0-4 PRIMARY SURVEY PIT GATE MERGE AND POST-MERGE SMOKE VERIFIED
+
+**Status:** PR #1902 merged into Git main `350bd78501872aef5b35178885354a7c725808ac`; source-only control-plane checkout `/home/bottrade-spot-sync` clean-detached and promoted from old source SHA `7267f9b97b9b103adf0debd07e3c9b941ae4b33f` with exact ancestor/clean checks. Original M9B source program SHA blob `9a4fd01531ace9a763d2efdda65dcc37491bd4e4`; no protected application release overwrite, model reinstallation, new service/timer, trading mutation or restart.
+
+**Native:** isolated source-commit code `24dbb05b8d6dff8fd37d78541616d171b3f6f165` tested **18 macro native files, 351/351 PASS**, including **58/58** original M9B publisher reconciliation tests. Incoming TD/source metadata forged with `survey_consensus_verified=true`, `survey_as_of`, invented contributor count or bogus `primary_survey_provenance_gate` is ignored. Multiple matching websites or distinct-language syndications cannot become distinct original surveys. Missing original survey means no Qwen-originated source approval.
+
+**Post-merge live source checkout verification:** one-shot W46 `--free-consensus-preview --qwen-local-advisory` read live BiQuote and ShowMyTrades verified original bytes, and original TD HTML (SHA256 `5f9d9eb128e5a3763ec6a3081bee7ba8c248a665a9d50e0ee132e9cbe037a42a`). CLI exit0; TD visible source attribution PASS, CPI Oct m/m 0.3 **secondary candidate only**; Qwen output `MODEL_ADVISORY_MATCHES_PYTHON_ONLY`, invoked true, but `primary_survey_provenance_gate.status=WAIT_ORIGINAL_SURVEY_PIT_RECORD`, original survey SHA=null, as_of=null, methodology=false, independent original surveys=0, canonical consensus admission=false, `M9B WAIT_SOURCE`, `survey_consensus_verified=false`, auto-publish=false and M1 mutation=false. VPS failed systemd units 0, OOM kills 0, no remaining Qwen process.
+
+**P0-4 completion threshold NOT MET:** Public evidence now includes **a Bloomberg-authored median survey statement**, corroborated by TD secondary source, but *not* the independently auditable **original Bloomberg event-specific point-in-time contributor survey record** or original methodology. That source requires appropriate documented access/provenance; M9B must not substitute news mirrors, same-survey domain counts, house forecasts or GPT/Qwen output. Next permissible step: obtain an authentic source record with `survey_as_of`, event/metric/period, source original bytes/hash and contributor/methodology provenance; maintain `WAIT_SOURCE` and no publication until then. Natural weekly macro and full M9B→M9C→M9D→M1 release validation remain separate.
+
+---
+
 ## 8 NOV 2026 — P0-4 ORIGINAL BLOOMBERG PIT SURVEY PROVENANCE GATE (PUBLIC RESEARCH RECEIPTS)
 
 **SOP scope:** `SOP-Weekly-Macro-BTC-v1.4.md`: source verification and causal cutoff are prerequisites for macro baseline reasoning; forecast and actual are separate; weekly macro has zero READY/execution authority. No original Bloomberg panel sample, participant/time-survey screenshot or licensed record was obtained, so **do not claim the original Bloomberg survey is accessible or fully verified**.
