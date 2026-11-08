@@ -485,7 +485,7 @@ class P05TreasuryNbsOriginalScheduleTests(unittest.TestCase):
         def row(num, title):
             return tr([num,title]+["9/Mon"]*12)+tr(["9:30"]*12)
         return (("<html><body><h1>Regular Press Release Calendar of NBS in 2026</h1>"
-                 "<p>2025-12-26</p>"+"<p>NBS calendar</p>"*170+"<table>"
+                 "<p>2025-12-26</p>"+"<p>NBS calendar</p>"*370+"<table>"
                  +tr(head)
                  +row("5","Monthly Report on Consumer Price Index (CPI)")
                  +row("6","Monthly Report on Industrial Producer Price Index")
