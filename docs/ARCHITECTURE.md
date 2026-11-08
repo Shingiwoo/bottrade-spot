@@ -1,3 +1,9 @@
+## 8 NOV 2026 ~19:10 WIB — W46 CENSUS M9B SOURCE SYNC VERIFIED (NOT AUTO-PUBLISH)
+
+PR #1912 code for the existing M9B Census original-publisher calendar source-only subset is now **merged and synchronized to the VPS detached Git source checkout** at `0deb810172cc68a5f7b88ff7fb243ff8511796cc`, clean. Exact 66/66 focused tests pass; post-switch live W46 source-preview finds Census2 and BLS3/DoL1/ADP1 = 7 projected M9B calendar rows. The protected historical Macro application CLI was **not** overwritten; existing M1 baseline and summary hashes did not change. The last active baseline is W45, while W46 M9B still `PARTIAL/WAIT_SOURCE`, forecast-survey PIT and global/weekend inventory unverified, and M9C/M9D/M1 production auto-publication unproven. No weekly-auto flag, READY/PAPER/BE/LIVE change. Rollback point for source checkout only is `d4ed590eabe3bcde6d687f45ee9802e5e12701fb`. Exact receipt is recorded in `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
+---
+
 ## 8 NOV 2026 18:45 WIB — M9B W46 ORIGINAL CENSUS COVERAGE (SOURCE-ONLY; NOT FULL MACRO PUBLISH)
 
 P0 W46 source-preview repaired within the **existing M9B CLI**, reusing the existing original Census economic indicator annual schedule parser. The 2026-11-09 to 2026-11-15 preview now includes two previously omitted Census events (9 Nov Monthly Wholesale Trade, 12 Nov Business Formation Statistics), exact US/Eastern→UTC/WIB, source SHA and optional byte-exact private research archive with negative verification. Targeted VPS tests 66/66 PASS; real isolated W46 candidate archive SHA/event parity PASS. Across projected BLS/DoL/ADP/Census source-only calendar rows the count is 7. Other Fed/Treasury/China source receipts remain distinct and are not proof of a complete global inventory.
