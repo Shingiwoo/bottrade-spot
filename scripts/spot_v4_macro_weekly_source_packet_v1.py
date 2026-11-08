@@ -314,6 +314,8 @@ def _parse_fed_board_month_speeches(
             "event_category": "FED_SPEECH_OR_DISCUSSION",
             "scheduled_at_utc": when.astimezone(UTC).isoformat(),
             "release_time_wib": when.astimezone(wib).isoformat(),
+            "is_weekend_wib": when.astimezone(wib).weekday() >= 5,
+            "is_weekend_us_eastern": when.weekday() >= 5,
             "source_schedule": url,
             "time_precision": "EXACT_OFFICIAL_FED_BOARD_LOCAL_TIME",
             "approval_status": "DISCOVERED_NOT_M9E_APPROVED",
@@ -1606,6 +1608,14 @@ def main() -> int:
             "fed_board_month_source_sha256":(fed_board_snapshot or {}).get("sha256"),
             "fed_board_speeches_subset_count":len((fed_board_snapshot or {}).get("events",[])),
             "fed_board_speeches_subset":(fed_board_snapshot or {}).get("events",[]),
+            "fed_board_wib_weekend_speech_count":sum(
+                1 for e in (fed_board_snapshot or {}).get("events",[])
+                if e.get("is_weekend_wib") is True
+            ),
+            "fed_board_wib_weekend_speech_candidates":[
+                e for e in (fed_board_snapshot or {}).get("events",[])
+                if e.get("is_weekend_wib") is True
+            ],
             "fed_board_holidays_date_only":(fed_board_snapshot or {}).get("holidays",[]),
             "p05_weekly_calendar_coverage_receipt":{
                 "status":"PARTIAL_SOURCES_ONLY",
