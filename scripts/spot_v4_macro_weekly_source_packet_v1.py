@@ -1341,6 +1341,7 @@ def _archive_free_forecast_snapshots(
     additional_official: Mapping[str, Mapping[str,Any]] | None = None,
     consensus_reference: Mapping[str, Any] | None = None,
     fed_board_snapshot: Mapping[str, Any] | None = None,
+    p05_official_snapshots: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Opt-in, immutable content-addressed evidence files; never M1 pointers.
 
@@ -1476,6 +1477,51 @@ def _archive_free_forecast_snapshots(
             archived["FED_BOARD_MONTH"] = {
                 "status": fed_board_snapshot.get("status", "WAIT_FED_BOARD_MONTH_SOURCE"),
             }
+    # P0-5: original Treasury / NBS bytes, exact source and event parity
+    # inside the same existing immutable M9B evidence envelope only.
+    registry = {
+        "TREASURY_REFUNDING": (
+            _P05_TREASURY_URL, _parse_p05_treasury_w46,
+            "TREASURY_W46_3_REFUNDING_AUCTIONS_SUBSET",
+        ),
+        "CHINA_NBS": (
+            _P05_NBS_URL, _parse_p05_nbs_w46,
+            "NBS_W46_CPI_PPI_PRELIMINARY_SUBSET",
+        ),
+    }
+    for provider, snap in (p05_official_snapshots or {}).items():
+        if provider not in registry:
+            raise ValueError("P05_UNKNOWN_OFFICIAL_ARCHIVE_SOURCE")
+        url, parse, expected_status = registry[provider]
+        if snap.get("status") != expected_status:
+            archived[provider] = {
+                "status": str(snap.get("status") or "WAIT_P05_SOURCE"),
+                "week_calendar_verified": False,
+            }
+            continue
+        if snap.get("source_url") != url or snap.get("week_id") != week_id:
+            raise ValueError("P05_ARCHIVE_ORIGIN_OR_WEEK_INVALID")
+        raw = b64decode(str(snap.get("raw_bytes_b64") or ""),validate=True)
+        digest = sha256(raw).hexdigest()
+        if digest != snap.get("sha256"):
+            raise ValueError("P05_ARCHIVE_RAW_SHA_INVALID")
+        parsed = parse(raw,week_id=week_id)
+        if parsed["events"] != snap.get("events"):
+            raise ValueError("P05_ARCHIVE_EVENT_PARITY_INVALID")
+        at = datetime.fromisoformat(
+            str(snap.get("captured_at")).replace("Z","+00:00")
+        )
+        if at.utcoffset() is None or at > cutoff:
+            raise ValueError("P05_ARCHIVE_FUTURE_CAPTURE")
+        archived[provider] = {
+            "source_url": url,
+            "captured_at": snap["captured_at"],
+            "sha256": digest,
+            "raw_bytes_b64": snap["raw_bytes_b64"],
+            "source_class": "OFFICIAL_PUBLISHED_SCHEDULE_SUBSET_NOT_ACTUAL",
+            "week_calendar_verified": False,
+            "weekend_global_inventory_verified": False,
+        }
     envelope={
         "schema":"SPOT_V4_M9B_FREE_PROVIDER_RAW_SNAPSHOT_V1",
         "week_id":week_id,"source_cutoff":source_cutoff,
@@ -1605,10 +1651,18 @@ def main() -> int:
     adp_snapshot = None
     td_consensus_snapshot = None
     fed_board_snapshot = None
+    p05_treasury_snapshot = None
+    p05_nbs_snapshot = None
     if args.free_consensus_preview:
         free_snapshots = _fetch_free_calendar_snapshots(args.week_id)
         bls_snapshot = _fetch_official_bls_snapshot(args.week_id)
         fed_board_snapshot = _fetch_fed_board_month_speeches(args.week_id)
+        p05_treasury_snapshot = _fetch_p05_official_week_source(
+            args.week_id, provider="TREASURY_REFUNDING",
+        )
+        p05_nbs_snapshot = _fetch_p05_official_week_source(
+            args.week_id, provider="CHINA_NBS",
+        )
         dol_snapshot = _fetch_dol_official_week_snapshot(args.week_id)
         adp_snapshot = _fetch_adp_official_pulse_snapshot(
             args.week_id,args.adp_official_press_url,
@@ -1807,6 +1861,10 @@ def main() -> int:
                                  "ADP":adp_snapshot or {}},
             consensus_reference=td_consensus_snapshot,
             fed_board_snapshot=fed_board_snapshot,
+            p05_official_snapshots={
+                "TREASURY_REFUNDING":p05_treasury_snapshot or {},
+                "CHINA_NBS":p05_nbs_snapshot or {},
+            },
         ) if args.free_evidence_archive else None)
         print(json.dumps({
             "schema":"SPOT_V4_M9B_FREE_FORECAST_SOURCE_PREVIEW_V1",
@@ -1836,19 +1894,31 @@ def main() -> int:
                 if e.get("is_weekend_wib") is True
             ],
             "fed_board_holidays_date_only":(fed_board_snapshot or {}).get("holidays",[]),
+            "p05_treasury_source_status":(p05_treasury_snapshot or {}).get("status"),
+            "p05_treasury_source_sha256":(p05_treasury_snapshot or {}).get("sha256"),
+            "p05_treasury_events":(p05_treasury_snapshot or {}).get("events",[]),
+            "p05_nbs_source_status":(p05_nbs_snapshot or {}).get("status"),
+            "p05_nbs_source_sha256":(p05_nbs_snapshot or {}).get("sha256"),
+            "p05_nbs_events":(p05_nbs_snapshot or {}).get("events",[]),
             "p05_weekly_calendar_coverage_receipt":{
                 "status":"PARTIAL_SOURCES_ONLY",
-                "source_scope":"BLS_DOL_ADP_FED_BOARD_MONTH_SPEECH_HOLIDAY_SUBSETS",
+                "source_scope":"BLS_DOL_ADP_FED_BOARD_TREASURY_REFUNDING_W46_CHINA_NBS_W46_SUBSETS",
                 "bls_status":(bls_snapshot or {}).get("status","NOT_PROBED"),
                 "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
                 "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
                 "fed_board_status":(fed_board_snapshot or {}).get("status","NOT_PROBED"),
+                "treasury_refunding_source_status":(p05_treasury_snapshot or {}).get("status","NOT_PROBED"),
+                "china_nbs_source_status":(p05_nbs_snapshot or {}).get("status","NOT_PROBED"),
+                "treasury_refunding_event_count":len((p05_treasury_snapshot or {}).get("events",[])),
+                "china_nbs_event_count":len((p05_nbs_snapshot or {}).get("events",[])),
+                "nbs_annual_schedule_preliminary":True,
                 "not_audited_here":[
                     "BEA_FULL_WEEK","CENSUS_FULL_WEEK","ISM_FULL_WEEK",
-                    "FED_REGIONAL_SPEECHES","TREASURY_AUCTIONS",
+                    "FED_REGIONAL_SPEECHES","TREASURY_ALL_OTHER_AUCTIONS",
                     "WEEKEND_OPEC_PLUS","WEEKEND_GEOPOLITICS",
                     "WEEKEND_TARIFF_TRADE","WEEKEND_EMERGENCY_FED_TREASURY",
                     "WEEKEND_ENERGY_SUPPLY","WEEKEND_CRYPTO_REGULATION_ETF",
+                    "CHINA_NBS_OTHER_EVENTS_AND_SCHEDULE_REVISIONS",
                 ],
                 "full_week_calendar_verified":False,
                 "weekend_global_inventory_verified":False,
