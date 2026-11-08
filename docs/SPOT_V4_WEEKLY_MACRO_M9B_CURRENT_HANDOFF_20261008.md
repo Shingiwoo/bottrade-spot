@@ -1,3 +1,22 @@
+## 8 NOV 2026 — P0-5 FED TWO-MONTH ORIGINAL SOURCE PR1906 MERGED POST-MERGE VERIFIED
+
+**PR and code:** PR #1906 merged with squash to GitHub main **6629688da92933fad259cc752d69e6c9ecb0b472**. Source-only root-authorized checkout /home/bottrade-spot-sync promoted after exact ancestor and clean-worktree guards from **597411f5116d2dcbd8235c037f52e6198ccfa795** (rollback point) to merged SHA. M9B code Git blob **85290256eee42d45e06162169897b8fc7061671f** identical to merged content. No protected application release overwrite: historical app M9B SHA256 **5a3a8369ca37ff10612619ef7153255c7c57498ecc5fe8bc968d56dc5691f777** unchanged. No restart, no new daemon or timer, no M1/M9E/trading change.
+
+**Native acceptance:** Exact code revision ca54c0e2fe74e5705490e8135aff103e11c95687: 18 relevant macro M9B/M9C/M9D native test files **375/375 PASS**. Existing M9B primary publisher unit module **51/51 PASS**, five added crossmonth original-month positive/negative tests, immutable two-page original SHA/cutoff archive proof and missing-section fail closed.
+
+**Post-merge official publisher source smoke (UTC 8 Nov 2026):** Running the merged checkout with official Fed Board month HTTPS:
+- 2026-11-16/2026-11-22: valid original November section, **0 listed Fed Board speeches** in captured *source subset*; no holidays. Event count zero does not certify no upcoming live speech or zero broader catalysts.
+- 2026-11-23/2026-11-29: valid original November section, **0 currently listed Board speeches**, 1 Thanksgiving holiday; again **subset only**.
+- 2026-11-30/2026-12-06: original November month verified, original December page has no published required Speeches section. Source audits explicitly report **Nov SOURCE_ORIGINAL_MONTH_VERIFIED / Dec WAIT_ORIGINAL_MONTH_SOURCE**, combined **WAIT_FED_BOARD_MONTH_SOURCE**, month_coverage_verified=false and zero_events_verified=false. Do not auto-categorize as VERIFIED_EMPTY. This is the original month page https://www.federalreserve.gov/newsevents/2026-december.htm.
+
+**Real W46 end-to-end operator-source acceptance AFTER merge:** Existing Python venv executed main-source script for W46 with --free-consensus-preview --qwen-local-advisory, exit0: **Fed Board 7** speeches/discussions, **1** event on Sat WIB, **Treasury 3** refunding auctions, **China NBS 2** inflation releases, **global original official pre-week context 4**. Local Qwen gave MODEL_ADVISORY_MATCHES_PYTHON_ONLY, **M9B WAIT_SOURCE**, full-week verified=false, global-weekend verified=false, M1 mutation=false, weekly packet published=false. Source checkout clean after. VPS failed systemd 0, OOM kill 0, available RAM ~7587 MiB, Qwen processes 0.
+
+**Existing weekly automation:** Task 6ad5769fda10819180bae442209ef299 remains enabled, Sunday **19:00 WIB**, same schedule and no extra task, prompt amended in-place to check both original Fed month SHA/section/UTC-WIB sources, and to preserve WAIT for cross-month incomplete publisher evidence. Last verified natural run BEFORE this amendment was 2026-11-01T12:27:13Z; **next scheduled natural run with modified prompt has not been observed yet**.
+
+**P0-5 overall remains PARTIAL:** Fed Board cross-month source validity is improved, but source-only coverage never implies a complete 7-day source inventory. The W46-only original issuer sources Treasury/NBS/OPEC/FinCEN/OFAC do NOT generalize to W47+. Unplanned energy/geopolitical/sanctions/tariff/crypto ETF and regulation, other Treasury auctions, regional Fed speeches, global economic indicators and future week source revisions still require separately proven official live sources with point-in-time cutoff. P0-4 original Bloomberg survey PIT record remains WAIT_ORIGINAL_SURVEY_PIT_RECORD. Continue P0-5; do not enable P0-6 canonical/publish pathways or owner READY/BE/LIVE based on this subset.
+
+---
+
 ## 8 NOV 2026 — P0-5 FED BOARD CROSS-MONTH ORIGINAL-SOURCE AND WEEKEND INVENTORY HARDENING
 
 **Scope and SOP:** Weekly Macro BTC v1.4 §A. Source-only enhancement to existing M9B --free-consensus-preview, with original publisher SHA and cutoff evidence; not a new model/provider/service/timer, M9E calendar approval, M1 publication or trading signal. Previous clean Git source head 597411f5116d2dcbd8235c037f52e6198ccfa795 is rollback baseline.
