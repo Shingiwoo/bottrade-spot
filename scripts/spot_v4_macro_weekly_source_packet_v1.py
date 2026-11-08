@@ -498,7 +498,10 @@ def _fetch_fed_board_month_speeches(week_id: str) -> dict[str, Any]:
         }
     except (ValueError, TypeError, HTTPError, URLError, TimeoutError,
             OSError, UnicodeError) as exc:
-        expected = _fed_board_month_sources_for_week(week_id)
+        try:
+            expected = _fed_board_month_sources_for_week(week_id)
+        except ValueError:
+            expected = []
         return {
             "status": "WAIT_FED_BOARD_MONTH_SOURCE",
             "reason": str(exc)[:160],
@@ -1756,9 +1759,47 @@ def _archive_free_forecast_snapshots(
                 "full_weekly_calendar_verified": False,
                 "weekend_global_inventory_verified": False,
             }
+        elif fed_board_snapshot.get("status") == "FED_BOARD_CROSS_MONTH_SPEECH_AND_HOLIDAY_SUBSET":
+            month_sources = fed_board_snapshot.get("monthly_snapshots")
+            if not isinstance(month_sources, list):
+                raise ValueError("M9B_FED_CROSS_MONTH_SOURCES_NOT_LIST")
+            verified = _assemble_fed_board_month_snapshots(
+                week_id, month_sources,
+            )
+            if (verified["source_urls"] != fed_board_snapshot.get("source_urls")
+                    or verified["events"] != fed_board_snapshot.get("events")
+                    or verified["holidays"] != fed_board_snapshot.get("holidays")
+                    or verified["monthly_original_sha256"] !=
+                    fed_board_snapshot.get("monthly_original_sha256")):
+                raise ValueError("M9B_FED_CROSS_MONTH_ARCHIVE_PARITY_INVALID")
+            originals = []
+            for month in month_sources:
+                at = datetime.fromisoformat(
+                    str(month.get("captured_at")).replace("Z", "+00:00"),
+                )
+                if at.utcoffset() is None or at > cutoff:
+                    raise ValueError("M9B_FED_CROSS_MONTH_ARCHIVE_FUTURE_CAPTURE")
+                originals.append({
+                    "source_url": month["source_url"],
+                    "captured_at": month["captured_at"],
+                    "sha256": month["sha256"],
+                    "raw_bytes_b64": month["raw_bytes_b64"],
+                })
+            archived["FED_BOARD_MONTH"] = {
+                "status": "FED_BOARD_CROSS_MONTH_SPEECH_AND_HOLIDAY_SUBSET",
+                "original_month_sources": originals,
+                "source_urls": verified["source_urls"],
+                "monthly_original_sha256": verified["monthly_original_sha256"],
+                "source_class": "OFFICIAL_FED_SPEECH_HOLIDAY_CROSS_MONTH_SUBSET",
+                "full_weekly_calendar_verified": False,
+                "weekend_global_inventory_verified": False,
+            }
         else:
             archived["FED_BOARD_MONTH"] = {
                 "status": fed_board_snapshot.get("status", "WAIT_FED_BOARD_MONTH_SOURCE"),
+                "month_source_audits": fed_board_snapshot.get("month_source_audits", []),
+                "month_coverage_verified": False,
+                "zero_events_verified": False,
             }
     # P0-5: original Treasury / NBS bytes, exact source and event parity
     # inside the same existing immutable M9B evidence envelope only.
@@ -2218,6 +2259,13 @@ def main() -> int:
             "bls_official_schedule_subset_count":len((bls_snapshot or {}).get("events",[])),
             "fed_board_month_source_status":(fed_board_snapshot or {}).get("status"),
             "fed_board_month_source_sha256":(fed_board_snapshot or {}).get("sha256"),
+            "fed_board_month_coverage_verified":(fed_board_snapshot or {}).get("month_coverage_verified",False),
+            "fed_board_month_original_sha256_by_month":(fed_board_snapshot or {}).get("monthly_original_sha256",{}),
+            "fed_board_month_source_audits":(fed_board_snapshot or {}).get("month_source_audits",[]),
+            "fed_board_zero_events_verified":(
+                bool((fed_board_snapshot or {}).get("month_coverage_verified"))
+                and len((fed_board_snapshot or {}).get("events",[])) == 0
+            ),
             "fed_board_speeches_subset_count":len((fed_board_snapshot or {}).get("events",[])),
             "fed_board_speeches_subset":(fed_board_snapshot or {}).get("events",[]),
             "fed_board_wib_weekend_speech_count":sum(
@@ -2273,6 +2321,8 @@ def main() -> int:
                 "dol_status":(dol_snapshot or {}).get("status","NOT_PROBED"),
                 "adp_status":(adp_snapshot or {}).get("status","NOT_PROBED"),
                 "fed_board_status":(fed_board_snapshot or {}).get("status","NOT_PROBED"),
+                "fed_board_month_coverage_verified":(fed_board_snapshot or {}).get("month_coverage_verified",False),
+                "fed_board_months_audited":(fed_board_snapshot or {}).get("month_source_audits",[]),
                 "treasury_refunding_source_status":(p05_treasury_snapshot or {}).get("status","NOT_PROBED"),
                 "china_nbs_source_status":(p05_nbs_snapshot or {}).get("status","NOT_PROBED"),
                 "global_source_statuses":{
