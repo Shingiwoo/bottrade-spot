@@ -292,6 +292,56 @@ class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
         ])
         self.assertIsNone(case["forecast_for_canonical_baseline"])
 
+    def test_same_period_all_proxy_forecasts_disagree_with_td_no_match(self):
+        evidence = _td_evidence_fixture()
+        evidence["items"][0]["observations"] = [
+            {"provider":"BIQUOTE","normalized_forecast":"0.5"},
+            {"provider":"SHOWMYTRADES","normalized_forecast":"0.2"},
+        ]
+        result = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        self.assertEqual(len(result["items"]), 1)
+        item = result["items"][0]
+        self.assertEqual(item["status"], "FORECAST_CONFLICT_UNRESOLVED")
+        self.assertNotIn("candidate_value", item)
+        self.assertIsNone(item["forecast_for_canonical_baseline"])
+        self.assertFalse(item["survey_consensus_verified"])
+        self.assertFalse(result["auto_publish_allowed"])
+
+    def test_ppi_headline_matching_published_reference_but_not_verified(self):
+        evidence = _td_evidence_fixture()
+        row = evidence["items"][0]
+        row["metric"] = "PPI_MOM"
+        row["scheduled_at_utc"] = "2026-11-13T13:30:00+00:00"
+        row["observations"] = [
+            {"provider":"BIQUOTE","normalized_forecast":"0.2"},
+            {"provider":"SHOWMYTRADES","normalized_forecast":"0.4"},
+        ]
+        result = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        item = result["items"][0]
+        self.assertEqual(item["status"], "CORROBORATED_CONSENSUS_CANDIDATE")
+        self.assertEqual(item["candidate_value"], "0.4")
+        self.assertEqual(item["matching_forecast_providers"], ["SHOWMYTRADES"])
+        self.assertFalse(item["survey_consensus_verified"])
+        self.assertIsNone(item["forecast_for_canonical_baseline"])
+
+    def test_ppi_core_is_separate_from_headline_ppi(self):
+        evidence = _td_evidence_fixture()
+        row = evidence["items"][0]
+        row["metric"] = "CORE_PPI_MOM"
+        row["scheduled_at_utc"] = "2026-11-13T13:30:00+00:00"
+        row["observations"] = [
+            {"provider":"BIQUOTE","normalized_forecast":"0.3"},
+            {"provider":"SHOWMYTRADES","normalized_forecast":"0.4"},
+        ]
+        result = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        item = result["items"][0]
+        self.assertEqual(item["status"], "CORROBORATED_CONSENSUS_CANDIDATE")
+        self.assertEqual(item["candidate_value"], "0.3")
+        self.assertEqual(item["matching_forecast_providers"], ["BIQUOTE"])
+        self.assertEqual(item["outlier_pending_review"],
+                         [{"provider":"SHOWMYTRADES","value":"0.4"}])
+        self.assertFalse(result["survey_consensus_verified"])
+
     def test_raw_sha_must_match(self):
         snap = _td_fixture()
         snap["sha256"] = "0"*64
