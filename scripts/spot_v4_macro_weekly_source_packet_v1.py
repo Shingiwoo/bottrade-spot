@@ -252,6 +252,7 @@ def _reconcile_td_consensus_conflicts(
         "source_group": "TD_ECONOMICS_BLOOMBERG",
     })
     from decimal import Decimal
+    from zoneinfo import ZoneInfo
     for item in evidence["items"]:
         if item.get("status") != "FORECAST_CONFLICT":
             continue
@@ -262,7 +263,7 @@ def _reconcile_td_consensus_conflicts(
                     and x["period"] == item["period"]
                     and x["release_date_et"] ==
                     datetime.fromisoformat(item["scheduled_at_utc"].replace("Z","+00:00")).astimezone(
-                        __import__("zoneinfo").ZoneInfo("America/New_York")).date().isoformat())]
+                        ZoneInfo("America/New_York")).date().isoformat())]
         matched = []
         if len(same) == 1:
             value = str(Decimal(same[0]["forecast"]).normalize())
@@ -773,6 +774,14 @@ def main() -> int:
         adp_snapshot = _fetch_adp_official_pulse_snapshot(
             args.week_id,args.adp_official_press_url,
         )
+        # Source recovery is done BEFORE the immutable preview cutoff.
+        provisional = build_free_forecast_evidence(
+            week_id=args.week_id,
+            cutoff_at=datetime.now(UTC),
+            provider_snapshots=free_snapshots or {},
+        )
+        if provisional["conflicts"]:
+            td_consensus_snapshot = _fetch_td_consensus_reference(args.week_id)
     # Must be sampled AFTER both provider fetches; no backdating of snapshots.
     generated = args.generated_at or datetime.now(UTC).isoformat().replace("+00:00", "Z")
     fred_audit = None
@@ -914,7 +923,6 @@ def main() -> int:
             ]),
         )
     if args.free_consensus_preview and free_evidence and free_evidence["conflicts"]:
-        td_consensus_snapshot = _fetch_td_consensus_reference(args.week_id)
         td_reconciliation = _reconcile_td_consensus_conflicts(
             free_evidence, td_consensus_snapshot,
         )
