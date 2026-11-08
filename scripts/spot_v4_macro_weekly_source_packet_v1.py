@@ -822,6 +822,196 @@ def _parse_p05_nbs_2026_inflation_week(
     }
 
 
+# P0-5 official TreasuryDirect rolling issuer feed. The quarterly refunding
+# announcement is a separate W46 source: do not silently extend its 3 rows.
+_P05_TREASURYDIRECT_UPCOMING_URL = (
+    "https://www.treasurydirect.gov/TA_WS/securities/upcoming?format=json"
+)
+
+
+def _parse_p05_treasurydirect_upcoming(
+    raw: bytes, *, week_id: str, captured_at: str,
+) -> dict[str, Any]:
+    """Source-only rolling feed: ANNOUNCED vs TENTATIVE, never VERIFIED_EMPTY."""
+    from zoneinfo import ZoneInfo
+
+    try:
+        parts=week_id.split("/")
+        if len(parts)!=2:
+            raise ValueError("number of dates")
+        first,last=(date.fromisoformat(v) for v in parts)
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("P05_TD_WEEK_INVALID") from exc
+    if (last-first).days!=6 or first.weekday()!=0 or last.weekday()!=6:
+        raise ValueError("P05_TD_WEEK_INVALID")
+    if not isinstance(raw,bytes) or not 2_000<=len(raw)<=250_000:
+        raise ValueError("P05_TD_ORIGINAL_BYTES_INVALID")
+    try:
+        capture=datetime.fromisoformat(captured_at.replace("Z","+00:00"))
+        feed=json.loads(raw.decode("utf-8",errors="strict"))
+    except (ValueError,UnicodeError,TypeError,AttributeError) as exc:
+        raise ValueError("P05_TD_JSON_OR_CAPTURE_INVALID") from exc
+    if (capture.utcoffset() is None or not isinstance(feed,list)
+            or not 1<=len(feed)<=125):
+        raise ValueError("P05_TD_FEED_SHAPE_OR_CAPTURE_INVALID")
+    eastern=ZoneInfo("America/New_York")
+    wib=ZoneInfo("Asia/Jakarta")
+    event_rows=[]
+    seen=set()
+    total_announced=0
+    total_tentative=0
+    for row in feed:
+        if not isinstance(row,dict):
+            raise ValueError("P05_TD_FEED_ROW_NOT_OBJECT")
+        cusip=row.get("cusip")
+        term=row.get("securityTerm")
+        security_type=row.get("securityType")
+        if (not isinstance(cusip,str)
+                or not re.fullmatch(r"[A-Z0-9]{9}",cusip)
+                or security_type not in ("Bill","Note","Bond","TIPS","FRN")
+                or not isinstance(term,str)
+                or not re.fullmatch(r"[0-9A-Za-z \-]{2,38}",term)):
+            raise ValueError("P05_TD_SECURITY_IDENTITY_INVALID")
+        close_date=row.get("competitiveAuctionCloseDate")
+        announced_date=row.get("announcementDate")
+        issue_date=row.get("issueDate")
+        if not all(isinstance(value,str) for value in
+                   (close_date,announced_date,issue_date)):
+            raise ValueError("P05_TD_REQUIRED_DATES_INVALID")
+        for value in (close_date,announced_date,issue_date):
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T00:00:00",value):
+                raise ValueError("P05_TD_REQUIRED_DATES_INVALID")
+        try:
+            auction_day=date.fromisoformat(close_date[:10])
+            announcement_day=date.fromisoformat(announced_date[:10])
+            issue_day=date.fromisoformat(issue_date[:10])
+        except ValueError as exc:
+            raise ValueError("P05_TD_DATE_INVALID") from exc
+        if (announcement_day>auction_day or issue_day<auction_day):
+            raise ValueError("P05_TD_SOURCE_CHRONOLOGY_INVALID")
+        identity=(cusip,auction_day.isoformat())
+        if identity in seen:
+            raise ValueError("P05_TD_DUPLICATE_CUSIP_DATE")
+        seen.add(identity)
+        amount=row.get("offeringAmount")
+        press=row.get("treasuryOfferingAnnouncementPressReleaseFileName")
+        clock=row.get("competitiveAuctionCloseTime")
+        if not all(isinstance(v,str) for v in (amount,press,clock)):
+            raise ValueError("P05_TD_AUCTION_FIELDS_INVALID")
+        has_amount=bool(re.fullmatch(r"[1-9][0-9]{1,13}",amount))
+        has_press=bool(re.fullmatch(r"A_\d{8}_\d+\.pdf",press))
+        has_clock=bool(re.fullmatch(r"(?:0?[1-9]|1[0-2]):[0-5]\d [AP]M",clock))
+        if ((amount and not has_amount) or (press and not has_press)
+                or (clock and not has_clock)):
+            raise ValueError("P05_TD_ANNOUNCEMENT_FIELDS_MALFORMED")
+        if any((has_amount,has_press,has_clock)) and not all(
+                (has_amount,has_press,has_clock)):
+            raise ValueError("P05_TD_PARTIAL_ANNOUNCEMENT_UNVERIFIED")
+        is_announced=all((has_amount,has_press,has_clock))
+        if is_announced and announcement_day>capture.astimezone(eastern).date():
+            raise ValueError("P05_TD_FUTURE_ANNOUNCEMENT_SPOOF")
+        if auction_day<first or auction_day>last:
+            continue
+        if is_announced:
+            clock_t=datetime.strptime(clock,"%I:%M %p").time()
+            scheduled=datetime.combine(auction_day,clock_t,tzinfo=eastern)
+            wib_dt=scheduled.astimezone(wib)
+            total_announced+=1
+        else:
+            scheduled=None
+            wib_dt=None
+            total_tentative+=1
+        event_rows.append({
+            "event_id":f"TREASURYDIRECT-{cusip}-{auction_day.isoformat()}",
+            "event_name":f"US Treasury {term} {security_type} auction",
+            "event_category":"US_TREASURY_ROLLING_AUCTION",
+            "cusip":cusip,
+            "security_type":security_type,
+            "security_term":term,
+            "auction_date_us_eastern":auction_day.isoformat(),
+            "announcement_date_us_eastern":announcement_day.isoformat(),
+            "issue_date_us_eastern":issue_day.isoformat(),
+            "announcement_status":(
+                "ANNOUNCED_IN_ORIGINAL_ISSUER_FEED"
+                if is_announced else "TENTATIVE_NOT_ANNOUNCED"
+            ),
+            "offering_amount_usd":int(amount) if is_announced else None,
+            "scheduled_at_utc":(
+                scheduled.astimezone(UTC).isoformat() if scheduled else None
+            ),
+            "release_time_wib":wib_dt.isoformat() if wib_dt else None,
+            "time_precision":(
+                "EXACT_ISSUER_COMPETITIVE_BID_CLOSE"
+                if is_announced else "DATE_ONLY_TENTATIVE"
+            ),
+            "is_weekend_wib":wib_dt.weekday()>=5 if wib_dt else None,
+            "source_schedule":_P05_TREASURYDIRECT_UPCOMING_URL,
+            "source_class":"OFFICIAL_TREASURYDIRECT_ROLLING_AUCTIONS",
+            "verification_status":(
+                "OFFICIAL_ANNOUNCED_AUCTION_FEED"
+                if is_announced else "OFFICIAL_TENTATIVE_FEED_ROW_ONLY"
+            ),
+            "approval_status":"DISCOVERED_NOT_M9E_APPROVED",
+            "importance":"UNASSESSED",
+            "actual":None, "consensus":None,
+        })
+    event_rows.sort(key=lambda x:(x["auction_date_us_eastern"],x["cusip"]))
+    return {
+        "status":"TREASURYDIRECT_UPCOMING_ROLLING_SUBSET",
+        "week_id":week_id,
+        "source_url":_P05_TREASURYDIRECT_UPCOMING_URL,
+        "events":event_rows,
+        "rolling_feed_total_rows":len(feed),
+        "announced_in_week":total_announced,
+        "tentative_in_week":total_tentative,
+        "source_capture_as_of":captured_at,
+        "no_listed_rows_in_this_snapshot":len(event_rows)==0,
+        "whole_week_auction_calendar_verified":False,
+        "absence_of_other_auctions_verified":False,
+        "global_weekend_inventory_verified":False,
+        "full_weekly_calendar_verified":False,
+        "source_complete":False,
+        "m9e_approved":False,
+        "decision_authority":"NONE",
+    }
+
+
+def _fetch_p05_treasurydirect_upcoming(week_id: str) -> dict[str, Any]:
+    """Original official HTTPS JSON, no redirects; bounded transient source."""
+    try:
+        url=_P05_TREASURYDIRECT_UPCOMING_URL
+        with build_opener(_NoFreeCalendarRedirect()).open(
+            Request(url,headers={
+                "User-Agent":"Bottrade-Spot-M9B-P05/1.0 (source-only Treasury)",
+                "Accept":"application/json",
+            }),timeout=13,
+        ) as response:
+            if (response.status!=200 or response.geturl()!=url
+                    or "application/json" not in
+                    str(response.headers.get("Content-Type","")).lower()):
+                raise ValueError("P05_TD_ORIGIN_OR_CONTENT_TYPE_INVALID")
+            original=response.read(250_001)
+        captured=datetime.now(UTC).isoformat().replace("+00:00","Z")
+        parsed=_parse_p05_treasurydirect_upcoming(
+            original,week_id=week_id,captured_at=captured,
+        )
+        return {
+            **parsed,
+            "sha256":sha256(original).hexdigest(),
+            "raw_bytes_b64":b64encode(original).decode("ascii"),
+            "captured_at":captured,
+        }
+    except (ValueError,TypeError,UnicodeError,HTTPError,URLError,
+            TimeoutError,OSError) as exc:
+        return {
+            "status":"WAIT_P05_TREASURYDIRECT_UPCOMING_SOURCE",
+            "error_type":type(exc).__name__,
+            "weekend_global_inventory_verified":False,
+            "full_weekly_calendar_verified":False,
+            "zero_events_verified":False,
+        }
+
+
 def _fetch_p05_official_week_source(
     week_id: str, *, provider: str,
 ) -> dict[str, Any]:
