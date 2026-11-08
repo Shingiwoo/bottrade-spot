@@ -568,7 +568,7 @@ class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
         self.assertFalse(report["items"][3]["model_invocation_performed"])
 
     def test_qwen_model_json_parser_does_not_accept_extra_fields_as_authority(self):
-        sample = 'stats\\n{"candidate_value":"0.3","source_id":"TD_CONSENSUS_REFERENCE","reason_code":"TD_MATCHES_PROXY","allow_publish":true}\\n'
+        sample = 'stats\n{"candidate_value":"0.3","source_id":"TD_CONSENSUS_REFERENCE","reason_code":"TD_MATCHES_PROXY","allow_publish":true}\n'
         proposal = _qwen_local_parse_proposal(sample)
         self.assertTrue(proposal["allow_publish"])
         source = _reconcile_td_consensus_conflicts(_td_evidence_fixture(), _td_fixture())
