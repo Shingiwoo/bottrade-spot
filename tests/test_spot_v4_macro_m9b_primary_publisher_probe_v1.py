@@ -1,7 +1,7 @@
 """M9B W43 public-source cross-check remains evidence-only even if all subsets return."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from unittest.mock import patch
 from copy import deepcopy
 import json
@@ -22,7 +22,8 @@ from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     _parse_adp_official_pulse_week, _fetch_adp_official_pulse_snapshot,
     _fetch_dol_official_week_snapshot, _project_additional_official_calendar_subset,
     _fed_board_month_url, _parse_fed_board_month_speeches,
-    _fetch_fed_board_month_speeches,
+    _fetch_fed_board_month_speeches, _fed_board_month_sources_for_week,
+    _assemble_fed_board_month_snapshots,
     _parse_p05_treasury_w46, _parse_p05_nbs_w46,
     _fetch_p05_official_week_source,
     _parse_p05_global_context, _fetch_p05_global_context_source,
@@ -456,6 +457,183 @@ class P05FedBoardSpeechHolidayCoverageTests(unittest.TestCase):
                                              b"Calendar: October 2026"),
                 week_id=self.WEEK,
             )
+
+
+class P05FedBoardCrossMonthEvidenceTests(unittest.TestCase):
+    WEEK = "2026-11-30/2026-12-06"
+
+    @staticmethod
+    def month_html(month):
+        def row(name, time, day):
+            return (
+                '<div class="col-xs-2"><p>'+time+'</p></div>'
+                '<div class="col-xs-7"><p>'+name+'</p></div>'
+                '<div class="col-xs-3"><p>'+str(day)+'</p></div>'
+            )
+        if month == "November":
+            speech=row("Speech - Governor Alice Example", "7:00 p.m.",30)
+        elif month == "December":
+            speech=row("Speech - Governor Bob Example", "9:00 a.m.",1)
+        else:
+            raise ValueError("UNKNOWN_TEST_MONTH")
+        return (
+            f'<html><title>Federal Reserve Board - Calendar: {month} 2026</title>'
+            '<body><div class="cal-nojs">'
+            + '<p>Official Federal Reserve Board calendar</p>'*105
+            + '<h4 class="col-md-12">Speeches </h4>'
+            + speech
+            + '<h4 class="col-md-12">FOMC Meetings </h4>'
+            + '<h4 class="col-md-12">Other </h4>'
+            + '</div></body></html>'
+        ).encode()
+
+    @classmethod
+    def two_original_snapshots(cls):
+        result=[]
+        for month,anchor in (
+            ("November",date(2026,11,1)),("December",date(2026,12,1)),
+        ):
+            raw=cls.month_html(month)
+            parsed=_parse_fed_board_month_speeches(
+                raw,week_id=cls.WEEK,month_anchor=anchor,
+            )
+            result.append({
+                **parsed,
+                "captured_at":"2026-11-08T08:00:00Z",
+                "sha256":hashlib.sha256(raw).hexdigest(),
+                "raw_bytes_b64":base64.b64encode(raw).decode(),
+            })
+        return result
+
+    def test_crossmonth_requires_both_original_issuer_month_urls(self):
+        month_urls=_fed_board_month_sources_for_week(self.WEEK)
+        self.assertEqual(month_urls, [
+            (date(2026,11,1),
+             "https://www.federalreserve.gov/newsevents/2026-november.htm"),
+            (date(2026,12,1),
+             "https://www.federalreserve.gov/newsevents/2026-december.htm"),
+        ])
+        self.assertEqual(len(_fed_board_month_sources_for_week(
+            "2026-11-16/2026-11-22")),1)
+        with self.assertRaisesRegex(ValueError,"CROSS_MONTH"):
+            _fed_board_month_url(self.WEEK)
+        with self.assertRaisesRegex(ValueError,"WEEK_INVALID"):
+            _fed_board_month_sources_for_week("2026-11-30/2026-12-07")
+
+    def test_causal_month_specific_parsing_and_weekend_utc_wib(self):
+        shots=self.two_original_snapshots()
+        folded=_assemble_fed_board_month_snapshots(self.WEEK,shots)
+        self.assertEqual(folded["status"],
+                         "FED_BOARD_CROSS_MONTH_SPEECH_AND_HOLIDAY_SUBSET")
+        self.assertEqual(len(folded["source_urls"]),2)
+        self.assertEqual(len(folded["events"]),2)
+        self.assertEqual(folded["events"][0]["scheduled_at_utc"],
+                         "2026-12-01T00:00:00+00:00")
+        self.assertEqual(folded["events"][0]["release_time_wib"],
+                         "2026-12-01T07:00:00+07:00")
+        self.assertEqual(folded["events"][1]["scheduled_at_utc"],
+                         "2026-12-01T14:00:00+00:00")
+        self.assertEqual(
+            sorted(folded["monthly_original_sha256"]),
+            ["2026-11","2026-12"],
+        )
+        self.assertFalse(folded["full_weekly_calendar_verified"])
+        self.assertFalse(folded["weekend_global_inventory_verified"])
+        self.assertFalse(folded["m9b_calendar_promotion"])
+
+    def test_reject_missing_month_tampered_sha_and_inconsistent_rows(self):
+        snaps=self.two_original_snapshots()
+        with self.assertRaisesRegex(ValueError,"SOURCES_INCOMPLETE"):
+            _assemble_fed_board_month_snapshots(self.WEEK,snaps[:1])
+        bad=deepcopy(snaps)
+        bad[1]["sha256"]="0"*64
+        with self.assertRaisesRegex(ValueError,"ORIGINAL_SHA_INVALID"):
+            _assemble_fed_board_month_snapshots(self.WEEK,bad)
+        bad=deepcopy(snaps)
+        bad[0]["events"][0]["event_name"]="FORGED"
+        with self.assertRaisesRegex(ValueError,"SOURCE_ROWS_INVALID"):
+            _assemble_fed_board_month_snapshots(self.WEEK,bad)
+        bad=deepcopy(snaps)
+        bad.reverse()
+        with self.assertRaisesRegex(ValueError,"STATUS_OR_ORIGIN_INVALID"):
+            _assemble_fed_board_month_snapshots(self.WEEK,bad)
+        with self.assertRaisesRegex(ValueError,"MONTH_NOT_IN_REQUESTED_WEEK"):
+            _parse_fed_board_month_speeches(
+                self.month_html("December"), week_id=self.WEEK,
+                month_anchor=date(2027,1,1),
+            )
+
+    def test_two_original_months_archive_immutable_sha_parity(self):
+        originals=self.two_original_snapshots()
+        joined=_assemble_fed_board_month_snapshots(self.WEEK,originals)
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"automation").mkdir()
+            opts=dict(
+                state_root=root,week_id=self.WEEK,
+                source_cutoff="2026-11-08T08:01:00Z",
+                snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                fed_board_snapshot=joined,
+            )
+            a=_archive_free_forecast_snapshots(**opts)
+            self.assertEqual(a["status"],"ARCHIVED_IMMUTABLE")
+            envelope=json.loads(Path(a["path"]).read_bytes())
+            fed=envelope["providers"]["FED_BOARD_MONTH"]
+            self.assertEqual(len(fed["original_month_sources"]),2)
+            self.assertFalse(fed["weekend_global_inventory_verified"])
+            self.assertEqual(
+                [hashlib.sha256(base64.b64decode(x["raw_bytes_b64"])).hexdigest()
+                 for x in fed["original_month_sources"]],
+                [x["sha256"] for x in originals],
+            )
+            self.assertEqual(_archive_free_forecast_snapshots(**opts)["status"],
+                             "ALREADY_ARCHIVED_BYTE_IDENTICAL")
+            bad=deepcopy(joined)
+            bad["events"][0]["event_name"]="INVENTED"
+            with self.assertRaisesRegex(ValueError,"ARCHIVE_PARITY_INVALID"):
+                _archive_free_forecast_snapshots(
+                    **{**opts,"fed_board_snapshot":bad},
+                )
+            bad=deepcopy(joined)
+            bad["monthly_snapshots"][1]["captured_at"] = (
+                "2026-11-08T08:03:00Z"
+            )
+            with self.assertRaisesRegex(ValueError,"FUTURE_CAPTURE"):
+                _archive_free_forecast_snapshots(
+                    **{**opts,"fed_board_snapshot":bad},
+                )
+            bad=deepcopy(joined)
+            bad["monthly_snapshots"][0]["sha256"]="0"*64
+            with self.assertRaisesRegex(ValueError,"ORIGINAL_SHA_INVALID"):
+                _archive_free_forecast_snapshots(
+                    **{**opts,"fed_board_snapshot":bad},
+                )
+
+    def test_month_without_speech_section_is_unknown_not_empty(self):
+        raw=self.month_html("December").replace(
+            b'<h4 class="col-md-12">Speeches </h4>', b'',
+        )
+        with self.assertRaisesRegex(ValueError,"REQUIRED_SECTIONS_MISSING"):
+            _parse_fed_board_month_speeches(
+                raw,week_id=self.WEEK,month_anchor=date(2026,12,1),
+            )
+        wait={"status":"WAIT_FED_BOARD_MONTH_SOURCE",
+              "month_coverage_verified":False,
+              "zero_events_verified":False,
+              "month_source_audits":[{"status":"SOURCE_ORIGINAL_MONTH_VERIFIED",
+                 "source_month":"2026-11"}]}
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"automation").mkdir()
+            a=_archive_free_forecast_snapshots(
+                state_root=root,week_id=self.WEEK,
+                source_cutoff="2026-11-08T08:01:00Z",
+                snapshots={},bls_snapshot={"status":"WAIT_BLS_SOURCE"},
+                fed_board_snapshot=wait,
+            )
+            envelope=json.loads(Path(a["path"]).read_bytes())
+            fed=envelope["providers"]["FED_BOARD_MONTH"]
+            self.assertEqual(fed["status"],"WAIT_FED_BOARD_MONTH_SOURCE")
+            self.assertFalse(fed["month_coverage_verified"])
+            self.assertFalse(fed["zero_events_verified"])
 
 
 class P05TreasuryNbsOriginalScheduleTests(unittest.TestCase):
