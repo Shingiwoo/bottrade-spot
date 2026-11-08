@@ -291,6 +291,12 @@ class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
             {"provider":"BIQUOTE","value":"0.5"},
         ])
         self.assertIsNone(case["forecast_for_canonical_baseline"])
+        self.assertEqual(
+            case["pre_model_consensus_gate"]["status"], "SOURCE_MATCH_ADVISORY_ONLY",
+        )
+        self.assertTrue(case["pre_model_consensus_gate"]["advisory_eligible"])
+        self.assertFalse(case["pre_model_consensus_gate"]["model_invocation_performed"])
+        self.assertEqual(case["pre_model_consensus_gate"]["model_consensus_authority"], "NONE")
 
     def test_same_period_all_proxy_forecasts_disagree_with_td_no_match(self):
         evidence = _td_evidence_fixture()
@@ -306,6 +312,15 @@ class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
         self.assertIsNone(item["forecast_for_canonical_baseline"])
         self.assertFalse(item["survey_consensus_verified"])
         self.assertFalse(result["auto_publish_allowed"])
+        pre = item["pre_model_consensus_gate"]
+        self.assertEqual(pre["status"], "SKIP_MODEL_CONSENSUS_RECOMMENDATION")
+        self.assertEqual(
+            pre["reason"], "NO_PROVIDER_FORECAST_MATCHES_PUBLISHED_REFERENCE",
+        )
+        self.assertFalse(pre["advisory_eligible"])
+        self.assertFalse(pre["model_invocation_performed"])
+        self.assertEqual(pre["model_consensus_authority"], "NONE")
+        self.assertTrue(pre["source_research_may_continue"])
 
     def test_ppi_headline_matching_published_reference_but_not_verified(self):
         evidence = _td_evidence_fixture()
@@ -365,6 +380,41 @@ class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
         e["items"][0]["period"] = "2026-09"
         out = _reconcile_td_consensus_conflicts(e, _td_fixture())
         self.assertEqual(out["items"][0]["status"], "FORECAST_CONFLICT_UNRESOLVED")
+
+    def test_missing_exact_td_event_blocks_model_consensus(self):
+        evidence = _td_evidence_fixture()
+        evidence["items"][0]["period"] = "2026-09"
+        result = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        item = result["items"][0]
+        self.assertEqual(item["status"], "FORECAST_CONFLICT_UNRESOLVED")
+        self.assertEqual(
+            item["pre_model_consensus_gate"],
+            {
+                "status": "SKIP_MODEL_CONSENSUS_RECOMMENDATION",
+                "advisory_eligible": False,
+                "model_consensus_authority": "NONE",
+                "model_invocation_performed": False,
+                "source_research_may_continue": True,
+                "reason": "NO_MATCHING_SOURCE_EVENT",
+            },
+        )
+        self.assertNotIn("candidate_value", item)
+
+    def test_no_match_gate_skips_any_advisory_callback(self):
+        evidence = _td_evidence_fixture()
+        evidence["items"][0]["observations"] = [
+            {"provider":"BIQUOTE","normalized_forecast":"0.5"},
+            {"provider":"SHOWMYTRADES","normalized_forecast":"0.2"},
+        ]
+        result = _reconcile_td_consensus_conflicts(evidence, _td_fixture())
+        model_calls = []
+        # A future optional advisory consumer MUST check this receipt first.
+        for item in result["items"]:
+            if item["pre_model_consensus_gate"]["advisory_eligible"]:
+                model_calls.append(item["metric"])
+        self.assertEqual(model_calls, [])
+        self.assertEqual(result["items"][0]["status"], "FORECAST_CONFLICT_UNRESOLVED")
+        self.assertFalse(result["auto_publish_allowed"])
 
     def test_unavailable_reference_keeps_wait(self):
         out = _reconcile_td_consensus_conflicts(
