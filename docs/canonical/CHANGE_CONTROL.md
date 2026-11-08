@@ -1,3 +1,17 @@
+## 8 NOV 2026 — P0-3 QWEN INTEGRATION SOURCE PROMOTION ACCEPTANCE
+
+**Scope acceptance:** Explicit owner-scoped exception to the earlier existing-only feature freeze applies **only** to Qwen3.5 2B research advisory inside existing M9B source-preview; no broader architecture unlock. PR #1899 was merged into main at `a5463b1d19f63413cff469b81d2cf2ce2a8928c0`. Guarded detached source checkout `/home/bottrade-spot-sync` was clean at `b716b0140daa7ddd171f1231e2bb5a35e9f7b728`, verified ancestor, and promoted to the exact merged SHA with a clean worktree. Source script Git blob `66f4c74eac3db5bee4d7d506ee84f709f7b2122d`. The previous SHA is the rollback pointer.
+
+**Permanent resource installation and exercised integration:** `sentinelx` privately owns `/var/lib/sentinelx/bottrade-spot-qwen-2b/qwen3.5-2b-q4_k_m.gguf` (1,274,396,992B, SHA256 `20cb277f0967ace47b0b5d5658e5e494a88937f7378b74b5a266496400938f4c`) and pinned llama.cpp CLI (SHA256 `d6cc36e5fdc2eedd6e052dc7eb1e29d21065331e37e31f57ab2ca4720635dba2`). The installed model is **not** a permanently running process. PR #1899 exact-source native test 18 files **333/333 PASS**. Real read-only W46 M9B CLI run from the **promoted Git source checkout** `exit 0`, original BiQuote/ShowMyTrades/TD HTTPS evidence, Qwen `model_invocation_performed=true`, `MODEL_ADVISORY_MATCHES_PYTHON_ONLY=0.3 CPI MOM`. Source output still `M9B gate WAIT_SOURCE`, survey consensus unverified, M1 mutation false. No READY/PAPER/BE/LIVE behavior changed.
+
+**Existing weekly GPT automation:** Sunday 19:00 WIB task `6ad5769fda10819180bae442209ef299` instructions amended in-place to run the `--free-consensus-preview --qwen-local-advisory` source-only command via existing SentinelX when conflict exists, with SHA/RAM guards, and to keep GPT evidence search independent. Task schedule unchanged, **new natural weekly run NOT YET observed**. This is not a new daemon/systemd timer nor unguarded automatic M1 publishing.
+
+**Protected application runtime explicitly NOT modified:** `/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_macro_weekly_source_packet_v1.py` remains a different historical 4,858-byte version SHA256 `5a3a8369ca37ff10612619ef7153255c7c57498ecc5fe8bc968d56dc5691f777`. The **source checkout**, not that protected application release, is the verified operable M9B-Qwen integration path. Treat app-release migration as independent controlled work; do not copy a 73KB Git script over a historical release without dependency parity and rollback.
+
+**Reversal:** Remove `--qwen-local-advisory` from calls and weekly task to stop all Qwen invocation without any market or broker side effects; the source checkout old SHA is `b716b014...`. No permanent service to stop. Provider `LOCAL_QWEN` remains absent from M9C; source-only Qwen advisory has **zero** canonical decision authority.
+
+---
+
 ## 8 NOV 2026 — OWNER-SCOPED P0-3 LOCAL QWEN M9B RESEARCH EXCEPTION
 
 **Current explicit owner directive, received 8 Nov 2026:** Owner authorizes a **narrow exception** to the 24-Oct absolute existing-only feature freeze **for P0-3 integration of local Qwen3.5 2B into existing M9B source-research preview**, notwithstanding that the original freeze said extensions are prohibited even with approval. This is a current, specific instruction, **not** an open-ended revocation of the frozen system architecture.
