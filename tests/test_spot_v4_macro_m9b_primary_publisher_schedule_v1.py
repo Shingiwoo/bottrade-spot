@@ -220,6 +220,7 @@ from base64 import b64encode
 from hashlib import sha256
 from scripts.spot_v4_macro_weekly_source_packet_v1 import (
     _td_consensus_reference_url, _parse_td_consensus_rows,
+    _td_reference_footer_attributed,
     _reconcile_td_consensus_conflicts,
     _qwen_local_consensus_advisory, _qwen_local_parse_proposal,
 )
@@ -231,7 +232,7 @@ _TD_HTML = b"""
 <tr><td>Nov 10</td><td>8:30</td><td></td><td>Consumer Price Index</td><td>Oct</td><td>M/M % Chg.</td><td>0.3</td><td>0.6</td></tr>
 <tr><td>Nov 13</td><td>8:30</td><td></td><td>PPI Final Demand</td><td>Oct</td><td>M/M % Chg.</td><td>0.4</td><td>1.3</td></tr>
 <tr><td>Nov 13</td><td>8:30</td><td></td><td>PPI Ex Food and Energy</td><td>Oct</td><td>M/M % Chg.</td><td>0.3</td><td>0.7</td></tr>
-</table></body></html>
+</table><p>*Eastern Standard Time. Source: Bloomberg, TD Economics.</p></body></html>
 """
 
 def _td_fixture():
@@ -576,6 +577,50 @@ class M9BSecondaryConsensusReconciliationTests(unittest.TestCase):
             "status": "MODEL_JSON_RECEIVED", "invoked": True, "proposal": proposal,
         })
         self.assertEqual(report["items"][0]["status"], "MODEL_ADVISORY_REJECTED_BY_PYTHON")
+
+    def test_p04_typed_credit_from_visible_original_html_not_metadata(self):
+        self.assertTrue(_td_reference_footer_attributed(_TD_HTML))
+        result = _reconcile_td_consensus_conflicts(_td_evidence_fixture(), _td_fixture())
+        self.assertTrue(result["source_footer_attribution_verified"])
+        self.assertEqual(result["source_footer_claimed_sources"],
+                         ["BLOOMBERG","TD_ECONOMICS"])
+        self.assertEqual(result["source_lineage_class"],
+                         "SECONDARY_MIXED_ATTRIBUTION_FOOTER_ONLY")
+        self.assertFalse(result["item_level_source_lineage_verified"])
+        self.assertFalse(result["survey_methodology_verified"])
+        self.assertEqual(result["surveys_counted_as_independent"], 0)
+        self.assertEqual(result["independent_survey_groups_verified"], 0)
+        self.assertFalse(result["auto_publish_allowed"])
+
+    def test_p04_unattributed_original_html_refuses_candidate_and_qwen(self):
+        original = _td_fixture()
+        tampered = _TD_HTML.replace(b"Source: Bloomberg, TD Economics.",
+                                    b"Source: Unspecified Calendar.")
+        original["raw_bytes_b64"] = b64encode(tampered).decode()
+        original["sha256"] = sha256(tampered).hexdigest()
+        self.assertFalse(_td_reference_footer_attributed(tampered))
+        decision = _reconcile_td_consensus_conflicts(_td_evidence_fixture(), original)
+        self.assertEqual(decision["source_status"], "WAIT_TD_SOURCE_LINEAGE_ATTRIBUTION")
+        self.assertFalse(decision["items"])
+        self.assertFalse(decision["survey_consensus_verified"])
+        output = _qwen_local_consensus_advisory(
+            decision, infer=lambda prompt: (_ for _ in ()).throw(
+                AssertionError("Qwen must not see unattributed source")
+            ),
+        )
+        self.assertEqual(output["status"], "WAIT_VALIDATED_SECONDARY_REFERENCE")
+
+    def test_p04_html_comment_or_script_cannot_forge_bloomberg_credit(self):
+        tampered = _TD_HTML.replace(
+            b"Source: Bloomberg, TD Economics.",
+            b"Source: Unknown Reference.",
+        )
+        injected = tampered.replace(
+            b"</body>",
+            b"<!-- Source: Bloomberg, TD Economics. -->"
+            b"<script>Source: Bloomberg, TD Economics.</script></body>",
+        )
+        self.assertFalse(_td_reference_footer_attributed(injected))
 
     def test_p04_td_date_claim_must_match_original_url(self):
         snapshot = _td_fixture()

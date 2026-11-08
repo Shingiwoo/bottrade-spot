@@ -114,6 +114,43 @@ class _TdConsensusRows(HTMLParser):
             self.row = None
 
 
+
+def _td_reference_footer_attributed(raw: bytes) -> bool:
+    """Prove claimed Bloomberg/TD credit is present in *visible source bytes*.
+
+    A publisher footer is not item-level survey lineage, Bloomberg survey
+    methodology, sample definition, survey_as_of or independent survey count.
+    Inline scripts and HTML comments never qualify as a real attribution.
+    """
+    class _VisibleText(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.parts: list[str] = []
+            self.suppressed = 0
+
+        def handle_starttag(self, tag, attrs):
+            if tag in {"script", "style"}:
+                self.suppressed += 1
+
+        def handle_endtag(self, tag):
+            if tag in {"script", "style"} and self.suppressed:
+                self.suppressed -= 1
+
+        def handle_data(self, data):
+            if not self.suppressed:
+                self.parts.append(data)
+
+    if not isinstance(raw, bytes) or not 400 <= len(raw) <= 100_000:
+        return False
+    parser = _VisibleText()
+    parser.feed(raw.decode("cp1252", errors="strict"))
+    visible = " ".join(" ".join(parser.parts).split())
+    return bool(re.search(
+        r"\bSource:\s*Bloomberg\s*,\s*TD Economics\b",
+        visible, flags=re.IGNORECASE,
+    ))
+
+
 def _td_consensus_reference_url(week_id: str) -> str:
     try:
         first, last = (datetime.fromisoformat(v) for v in week_id.split("/"))
@@ -201,6 +238,8 @@ def _fetch_td_consensus_reference(week_id: str) -> dict[str, Any]:
         rows = _parse_td_consensus_rows(raw, week_id=week_id)
         if not rows:
             return {"status": "WAIT_TD_NO_MATCHING_CONSENSUS_ROWS"}
+        if not _td_reference_footer_attributed(raw):
+            return {"status": "WAIT_TD_SOURCE_LINEAGE_ATTRIBUTION"}
         return {
             "status": "TD_SECONDARY_CONSENSUS_ROWS",
             "week_id": week_id, "source_url": url,
@@ -209,6 +248,9 @@ def _fetch_td_consensus_reference(week_id: str) -> dict[str, Any]:
             "sha256": sha256(raw).hexdigest(),
             "raw_bytes_b64": b64encode(raw).decode("ascii"),
             "rows": rows, "survey_consensus_verified": False,
+            "source_footer_attribution_verified": True,
+            "survey_methodology_verified": False,
+            "item_level_source_lineage_verified": False,
         }
     except (ValueError, TypeError, HTTPError, URLError, TimeoutError,
             OSError, UnicodeError) as exc:
@@ -244,6 +286,11 @@ def _reconcile_td_consensus_conflicts(
     rows = _parse_td_consensus_rows(raw, week_id=week_id)
     if rows != snapshot.get("rows"):
         raise ValueError("TD_CONSENSUS_ROWS_NOT_SOURCE_BOUND")
+    if not _td_reference_footer_attributed(raw):
+        # The originally fetched page no longer asserts Bloomberg/TD credit.
+        # Merely hardcoding a group name cannot verify source lineage.
+        result["source_status"] = "WAIT_TD_SOURCE_LINEAGE_ATTRIBUTION"
+        return result
     at = datetime.fromisoformat(str(snapshot["captured_at"]).replace("Z","+00:00"))
     cutoff = datetime.fromisoformat(str(evidence["source_cutoff"]).replace("Z","+00:00"))
     if (at.utcoffset() is None or cutoff.utcoffset() is None
@@ -255,6 +302,12 @@ def _reconcile_td_consensus_conflicts(
         "captured_at": snapshot["captured_at"],
         "publication_date_in_url": snapshot["publication_date_in_url"],
         "source_group": "TD_ECONOMICS_BLOOMBERG",
+        "source_footer_attribution_verified": True,
+        "source_footer_claimed_sources": ["BLOOMBERG", "TD_ECONOMICS"],
+        "item_level_source_lineage_verified": False,
+        "survey_methodology_verified": False,
+        "surveys_counted_as_independent": 0,
+        "source_lineage_class": "SECONDARY_MIXED_ATTRIBUTION_FOOTER_ONLY",
         # Source bytes and retrieval are proven; original Bloomberg survey
         # membership, data-vintage and original survey timing are not.
         "source_as_of": None,
@@ -949,6 +1002,8 @@ def _archive_free_forecast_snapshots(
                 raise ValueError("M9B_TD_ARCHIVE_SHA_INVALID")
             if _parse_td_consensus_rows(raw, week_id=week_id) != consensus_reference.get("rows"):
                 raise ValueError("M9B_TD_ARCHIVE_ROWS_INVALID")
+            if not _td_reference_footer_attributed(raw):
+                raise ValueError("M9B_TD_ARCHIVE_ATTRIBUTION_UNVERIFIED")
             at = datetime.fromisoformat(str(consensus_reference["captured_at"]).replace("Z","+00:00"))
             if at.utcoffset() is None or at > cutoff:
                 raise ValueError("M9B_TD_ARCHIVE_FUTURE_CAPTURE")
