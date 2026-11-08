@@ -1,3 +1,16 @@
+
+## 8 NOV 2026 — P0-3 EXTENDED M9B NATIVE AND NO_MATCH REGRESSION
+
+**PR #1899 latest branch:** `88990b0cd32e82a5ce673a071e3f217d19173a19`. Source-only consensus reference patch unchanged this session; three new unit fixtures in existing M9B test module: (a) **TD CPI 0.3 when both aggregated proxies 0.2/0.5: FORECAST_CONFLICT_UNRESOLVED, no candidate, no publication**, (b) PPI headline 0.4 matched and remains survey-unverified, (c) core PPI 0.3 matched **separately** from headline. Formal original publisher/consensus test module now **35/35 native pytest PASS**.
+
+**Broader native gates:** Per-file clean Python interpreter inside cloned exact PR SHA temporary checkout, venv packages pandas+pytest only. **15 existing M9B test files 225/225 PASS**, plus **M9B source packet 31/31, M9C reasoning bridge 37/37, M9D activation verifier 30/30**. Total **18 files / 323/323 PASS**, not full BS regression nor production natural verification. Native M9C `LOCAL_QWEN` explicit registration attempt returns `provider:UNAPPROVED:LOCAL_QWEN`; no provider changed. All package installations and test checkout under temporary /tmp, deleted after each process. Initial SSH/pandas/pytest/PYTHONPATH environment errors were repaired without production source modifications.
+
+**Qwen 2B local held-out shadow:** 3/4 model suggestions correct (CPI reversed order, PPI headline, PPI core). **One FAIL**: when both proxies disagreed with TD 0.3, model still emitted `TD_MATCHES_PROXY`. Independent Python strict checker correctly rejected and returned candidate null/publication false. Therefore future approved use must **compute match in M9B Python first** and skip AI adjudication of `NO_MATCH`, preserving `FORECAST_CONFLICT_UNRESOLVED`. Exact experiment, verified source SHA and risk boundaries documented in PR #1897 `docs/operations/BS_QWEN_LOCAL_SHADOW_FEASIBILITY_20261108.md` section 12. This is a nonproduction research result, not LLM integration in M9B/M9C.
+
+**Current status:** `PR1899_DRAFT_NATIVE_323_TESTS_PASS / QWEN_NO_MATCH_MODEL_FAIL_PYTHON_FAILCLOSED / LOCAL_QWEN_PROVIDER_UNAPPROVED / NO_CANONICAL_PROMOTION_OR_DEPLOY`.
+
+---
+
 ## 8 NOV 2026 — P0-3 HARDENED SOURCE TRUST BOUNDARY (RESEARCH, NO PRODUCTION PROMOTION)
 
 Existing M9B source-only TD secondary consensus preview: strengthened **four negative regression fixtures** directly in the existing test module `tests/test_spot_v4_macro_m9b_primary_publisher_schedule_v1.py` on draft PR #1899, validating (1) malicious comments/scripts in original HTML do not alter exact TD field extraction, (2) malicious text within the numeric `Consensus Forecast` cell causes CPI row rejection, (3) attempts to set `survey_consensus_verified=true` from source data do not elevate Python's false gate, and (4) raw HTML value modification without SHA update is rejected. **All 15 targeted source-reconciliation tests PASS** using an exact-code isolated import harness on VPS; broad native full M9B CLI and regression suites remain OPEN.
