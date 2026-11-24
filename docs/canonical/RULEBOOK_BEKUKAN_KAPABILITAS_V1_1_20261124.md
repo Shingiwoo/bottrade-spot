@@ -369,6 +369,8 @@ Target skrip: `ops/governance/check_scope_v1.sh` (lokal VPS, wajib lulus sebelum
 
 > **STATUS: BELUM ADA.** Pembuatan skrip ini adalah pekerjaan terpisah **Kelas C** (tooling baca-saja, tidak menambah kapabilitas runtime) dan belum boleh dianggap aktif sampai ada receipt-nya. Sampai itu terjadi, Guardrail-1 diperiksa manual lewat Pohon Keputusan Bagian 3.
 
+**Cakupan yang sudah aktif (24 Nov 2026):** `ops/governance/check_canonical_governance_v1` menegakkan Guardrail-1 pada diff PR, tetapi hanya pada penanda Kelas D yang bisa dibuktikan dari nama path: berkas `.service`/`.timer` baru, path `feeder/`/`gateway/`/`pipeline/` baru, direktori top-level baru di luar himpunan existing, dan URL sumber eksternal baru di `config/`. Delta di dalam pohon existing (Kelas A/B/C) lolos gate ini tetapi tetap wajib bukti delta Bagian 6 — gate ini sinyal, bukan pengganti klasifikasi. `check_scope_v1.sh` tetap dibutuhkan untuk gating deploy di VPS.
+
 Rancangan isi (untuk sesi implementasi berikutnya):
 
 ```bash
@@ -517,8 +519,8 @@ Batas bukti: level siklus/endpoint/JSON/diff — **bukan** kualitas sinyal.
 | Kelas A/B/C/D | **Aktif** |
 | Kelas Deploy R0/R1/R2 | **Aktif** (warisan) |
 | Guardrail Secret | **Aktif** |
-| Pemeriksaan scope otomatis | **Belum ada** (Kelas C, sesi terpisah) |
-| `ops/governance/check_canonical_governance_v1` | **Masih menegakkan hard freeze lama** (`validate_owner_existing_only`). Harus diselaraskan lewat sesi **Kelas C** terpisah; sampai itu terjadi, temuan checker atas "new file" harus dibaca sebagai sinyal, bukan vonis otomatis. |
+| Pemeriksaan scope otomatis | **Sebagian aktif**: Guardrail-1 di gate PR (lihat baris berikut); `check_scope_v1.sh` untuk deploy VPS masih **belum ada** (Kelas C, sesi terpisah) |
+| `ops/governance/check_canonical_governance_v1` | **Selaras** sejak 24 Nov 2026: `validate_owner_existing_only` diganti `validate_capability_freeze` (Kelas D via path `.service`/`.timer`, `feeder`/`gateway`/`pipeline`, top-level baru, URL sumber baru di `config/`). Larangan menyeluruh atas "berkas baru" di luar docs/tests **dicabut**; kedalaman sebenarnya tetap ditentukan klasifikasi Bagian 2. |
 | Unfreeze Ticket | **Aktif**, kuota 0/1 |
 | P1 terbuka | Macro daily `VALID_WEEKLY_BASELINE_REQUIRED` (baseline W45, minggu W47) |
 | Investigasi read-only tertunda | Market mover 1h/4h, Capital Rotation nested STALE, Sonar `activating` |
