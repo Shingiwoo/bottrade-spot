@@ -1,3 +1,12 @@
+## 24 NOV 2026 08:30 CET — Checker governance selaras rulebook v1.1 (guardrail, bukan runtime)
+
+- `ops/governance/check_canonical_governance_v1`: `validate_owner_existing_only` (larangan menyeluruh atas berkas baru di luar docs/.github/tests = hard freeze 24 Okt 2026) diganti `validate_capability_freeze`, yang hanya menolak penanda Kelas D: berkas `.service`/`.timer` baru, path `feeder/`/`gateway/`/`pipeline/`, direktori top-level baru di luar himpunan existing, dan URL sumber eksternal baru di `config/`. Output lama `OWNER_20261024_EXISTING_ONLY_ADDED_FILE_CHECK=PASS` menjadi `CAPABILITY_FREEZE_GUARDRAIL_1=PASS` + `CAPABILITY_FREEZE_PERMITTED_DELTA_FILES=<n>`; kegagalan memakai `GOVERNANCE_ERROR=CAPABILITY_FREEZE_KELAS_D_NEW_CAPABILITY:<path>`.
+- Alasan: aturan di Git (rulebook v1.1) dan gate otomatis sudah berbeda — gate masih memblokir delta Kelas A/B/C padahal aturan menyebutnya boleh. Yang dibekukan tetap penambahan kapabilitas; kelas A/B/C tetap wajib bukti delta Bagian 6 dan klasifikasi manual.
+- Uji: positif = diff dokumentasi & berkas baru di dalam pohon existing (`spot_v4_web/`) lolos; negatif = `deploy/*.timer`, direktori top-level baru, dan URL sumber baru di `config/` ditolak `exit 2`.
+- Tidak ada perubahan kode runtime, release, service, timer, state, READY/PAPER/Telegram/BE/LIVE. Tidak ada deployment VPS yang diperlukan; gate ini hanya berjalan saat ada `--base`/`--head` eksplisit.
+
+---
+
 ## 24 NOV 2026 07:25 CET — Rulebook v1.1 "bekukan kapabilitas, bebaskan delta" (docs only)
 
 - Owner hard freeze 24 Okt 2026 digantikan aturan klasifikasi delta: **A Repair** bebas, **B Simplify** selalu didorong (net-line ≤ 0), **C Bounded Change** butuh bukti delta + rollback 1 langkah, **D New Capability** ditolak kecuali Unfreeze Ticket. Dokumen kanonis: `docs/canonical/RULEBOOK_BEKUKAN_KAPABILITAS_V1_1_20261124.md`; dirujuk dari `docs/canonical/README.md` dan `AGENTS.md`.

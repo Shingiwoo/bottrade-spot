@@ -1,3 +1,17 @@
+## 24 NOV 2026 — GOVERNANCE CHECKER ALIGNED TO RULEBOOK v1.1 (GUARDRAIL, NO RUNTIME CHANGE)
+
+**Class:** Kelas C (bounded change in governance tooling, no runtime capability added). **Scope:** `ops/governance/check_canonical_governance_v1` only. No trading, release, service, timer, state, READY/PAPER/Telegram/BE/LIVE change.
+
+**Replaced rule:** `validate_owner_existing_only` — the 24 Oct 2026 hard freeze that failed any newly added file outside `docs/`, `.github/`, `tests/` and the root doc whitelist — is replaced by `validate_capability_freeze`, which rejects only provable Kelas D markers on the PR diff: new `.service`/`.timer` files, new `feeder/`/`gateway/`/`pipeline/` paths, new top-level directories outside the existing tree set (`config deploy docs ops research research_inputs screener_v33 scripts spot_v4_web tests`), and new external source URLs added under `config/`. Report lines: `CAPABILITY_FREEZE_GUARDRAIL_1=PASS` and `CAPABILITY_FREEZE_PERMITTED_DELTA_FILES=<n>`; failures are `GOVERNANCE_ERROR=CAPABILITY_FREEZE_KELAS_D_NEW_CAPABILITY:<paths>`.
+
+**Hypothesis and limit:** the gate can only see path-level evidence, so a new file inside an existing tree passes — its class is decided by Bagian 2 and its delta receipt (Bagian 6), not by the checker. `ops/governance/check_scope_v1.sh` (VPS deploy-time gating) still does not exist and remains a separate Kelas C item.
+
+**Tests (local, base `b089724`):** positive — docs-only commit and a new file inside `spot_v4_web/` pass; negative — `deploy/spot-v4-test-newgate.timer`, a new top-level package, and a new `config/*.json` containing an external URL all fail with exit 2.
+
+**Rollback:** revert this commit; the previous checker text is the rollback target. No VPS action required (gate runs only with explicit `--base/--head`).
+
+---
+
 ## 24 NOV 2026 — CHANGE-CLASSIFICATION RULEBOOK v1.1 ADOPTED (REPLACES OWNER HARD FREEZE)
 
 **Scope:** governance documentation only. **No** runtime, release, service, timer, state, READY/PAPER/Telegram/BE/LIVE change. Normative document: `docs/canonical/RULEBOOK_BEKUKAN_KAPABILITAS_V1_1_20261124.md`.

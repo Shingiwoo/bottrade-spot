@@ -29,36 +29,63 @@ def changed_files(base: str, head: str) -> list[str]:
     )
     return [x.strip() for x in p.stdout.splitlines() if x.strip()]
 
-def validate_owner_existing_only(base: str, head: str) -> None:
-    """Owner hard freeze 2026-10-24: no new runtime files or sub-systems.
+# Existing top-level trees. A new top-level directory is a new capability
+# surface (Kelas D), not a delta inside an existing module.
+EXISTING_TOP_LEVEL = {
+    "config", "deploy", "docs", "ops", "research", "research_inputs",
+    "screener_v33", "scripts", "spot_v4_web", "tests",
+}
+CAPABILITY_PATH_MARKERS = ("/feeder/", "/gateway/", "/pipeline/")
+UNIT_SUFFIXES = (".service", ".timer")
+SOURCE_URL = re.compile(r"https?://", re.IGNORECASE)
 
-    Even a new feature approved by a user is outside the existing-only
-    engineering scope. Fail closed for newly added or renamed executable,
-    configuration, UI or component files. Tests/documents in their established
-    trees remain permitted. In-place changes still require human functional
-    review for new behavior smuggled into existing files.
+def validate_capability_freeze(base: str, head: str) -> None:
+    """Rulebook v1.1 Guardrail-1: freeze capabilities, free the delta.
+
+    Kelas A/B/C may add or edit files inside existing trees; Kelas D (new
+    service/timer, feeder/gateway/pipeline, new top-level module, new external
+    data source) stays rejected until an Unfreeze Ticket exists. Replaces the
+    24 Oct 2026 existing-only blanket file ban.
     """
     result = subprocess.run(
         ["git", "diff", "--no-renames", "--diff-filter=A", "--name-only",
          f"{base}...{head}"],
         check=True, capture_output=True, text=True,
     )
-    allowed_documentation = ("docs/", ".github/", "tests/")
-    allowed_existing_root_docs = {
-        "AGENTS.md", "README.md", "CHANGELOG.md",
-        "RELEASE_MANIFEST.md", "CONTRIBUTING.md",
-    }
     newly_added = [name.strip() for name in result.stdout.splitlines()
                    if name.strip()]
-    new_components = sorted(
-        name for name in newly_added
-        if not name.startswith(allowed_documentation)
-        and name not in allowed_existing_root_docs
+
+    new_capabilities: list[str] = []
+    for name in newly_added:
+        if name.endswith(UNIT_SUFFIXES):
+            new_capabilities.append(name + " (service/timer)")
+            continue
+        if any(marker in name for marker in CAPABILITY_PATH_MARKERS):
+            new_capabilities.append(name + " (feeder/gateway/pipeline)")
+            continue
+        top = name.split("/", 1)[0]
+        if "/" in name and top not in EXISTING_TOP_LEVEL:
+            new_capabilities.append(name + " (new top-level module)")
+
+    source_diff = subprocess.run(
+        ["git", "diff", "--no-renames", "--diff-filter=A",
+         "--unified=0", f"{base}...{head}", "--", "config",
+         "sources.yaml", "sources.json"],
+        check=True, capture_output=True, text=True,
     )
-    if new_components:
-        fail("OWNER_20261024_NO_NEW_SYSTEM_MODULE_FEATURE_SERVICE_TIMER:"
-             + ",".join(new_components))
-    print("OWNER_20261024_EXISTING_ONLY_ADDED_FILE_CHECK=PASS")
+    added_source_lines = [line for line in source_diff.stdout.splitlines()
+                          if line.startswith("+") and not line.startswith("+++")
+                          and SOURCE_URL.search(line)]
+    if added_source_lines:
+        new_capabilities.append(
+            "config/* new external data source ("
+            + str(len(added_source_lines)) + " url line(s))")
+
+    if new_capabilities:
+        fail("CAPABILITY_FREEZE_KELAS_D_NEW_CAPABILITY:"
+             + ",".join(sorted(new_capabilities)))
+    print("CAPABILITY_FREEZE_GUARDRAIL_1=PASS")
+    print("CAPABILITY_FREEZE_PERMITTED_DELTA_FILES=" + str(len(newly_added)))
 
 
 def is_material(path: str) -> bool:
@@ -248,7 +275,7 @@ def main() -> int:
 
     changed = changed_files(args.base,args.head) if args.base else []
     if args.base:
-        validate_owner_existing_only(args.base, args.head)
+        validate_capability_freeze(args.base, args.head)
     validate_pr_contract(changed,args.require_pr_body)
 
     print("SPOT_CANONICAL_GOVERNANCE_V1")
