@@ -1,3 +1,24 @@
+## 24 NOV 2026 — CHANGE-CLASSIFICATION RULEBOOK v1.1 ADOPTED (REPLACES OWNER HARD FREEZE)
+
+**Scope:** governance documentation only. **No** runtime, release, service, timer, state, READY/PAPER/Telegram/BE/LIVE change. Normative document: `docs/canonical/RULEBOOK_BEKUKAN_KAPABILITAS_V1_1_20261124.md`.
+
+**Replaced rule:** the 24 Oct 2026 owner hard freeze ("existing-only, no new components even with approval") is superseded as the default rule by a **delta-based classification**. What is frozen is the **addition of capability**; reduction and repair are explicitly permitted.
+
+- **Kelas A — Repair:** input/output/authority/consumer/behavior identical; existing tests pass unchanged; free at any time, priority #1 when canonical-blocking.
+- **Kelas B — Simplify:** net-line ≤ 0 outside tests, no new module/source, contract unchanged; always permitted and prioritized after A.
+- **Kelas C — Bounded Change:** behavior changes within an existing module contract; one module per session, written hypothesis, quantitative before/after delta, one-step rollback, contract block updated.
+- **Kelas D — New Capability:** new module/service/timer/feeder/gateway/pipeline/data path/source/authority, or re-enabling a disabled capability (e.g. LIVE). **Rejected** unless a dated Unfreeze Ticket exists (`docs/canonical/unfreeze/`, max 1 active).
+
+**Session and evidence:** one session = one module, one hypothesis, one delta receipt, one rollback point, 20–30 minutes; touching more than one module splits the session. Receipts live at `/mnt/spot/research/ops_audit_receipts/YYYY-MM-DD_M##_<kelas>.md` and are mandatory before deploy. "SHA tested = SHA deployed" — it need not equal GitHub `main` or the source checkout. Deploy classes R0/R1/R2 remain in force and are orthogonal to A/B/C/D.
+
+**Guardrails:** (1) adding capability = Kelas D = reject; (2) reading `.env`, `EnvironmentFile`, API keys, Telegram tokens/chat IDs, SSH keys or `/proc/*/environ` remains prohibited even for audit. Automated scope checking (`ops/governance/check_scope_v1.sh`) does not exist yet; until a receipt proves it, Guardrail-1 is enforced manually through the decision tree.
+
+**Status snapshot used as basis (read-only VPS audit, 24 Nov 2026 07:25 CET):** GitHub `main` `d41076e`; source checkout `0aa1fce90540f28bf0f646bf0a8011a25d8052a0` (detached, clean); executable BS `ea9bc7cc`, PAPER `e82dba91`, Web `web-s3-ui-recovery-a8af9d16-20261101`; Web `/health` FRESH with `decision_authority=NONE`; 947 cumulative READY, 4 PAPER economic open, disk ±51% used. **One failed unit:** `spot-v4-macro-daily-0700-v1.service` exit 1 `VALID_WEEKLY_BASELINE_REQUIRED` — pointer still W45 (`2026-11-02/2026-11-08`) while the active week is W47, `AUTO_PUBLISH_DISABLED`, so `current_macro_context=STALE`. Also open: market mover 1h/4h `MarketOnlyRejected`, Capital Rotation nested UI STALE since 21 Oct, Sonar service `activating`. The three distinct SHAs (main / source / executable) are normal, not a defect.
+
+**Open decision:** macro weekly publication W46/W47 is P1. Read-only investigation first (Kelas A investigation); the final action is Kelas C if the existing publish path and sources suffice, Kelas D if a new source or publication mechanism is required. Frozen W45 must not be rewritten and `source_complete` must not be forced.
+
+---
+
 ## 8 NOV 2026 — P0-3 QWEN INTEGRATION SOURCE PROMOTION ACCEPTANCE
 
 **Scope acceptance:** Explicit owner-scoped exception to the earlier existing-only feature freeze applies **only** to Qwen3.5 2B research advisory inside existing M9B source-preview; no broader architecture unlock. PR #1899 was merged into main at `a5463b1d19f63413cff469b81d2cf2ce2a8928c0`. Guarded detached source checkout `/home/bottrade-spot-sync` was clean at `b716b0140daa7ddd171f1231e2bb5a35e9f7b728`, verified ancestor, and promoted to the exact merged SHA with a clean worktree. Source script Git blob `66f4c74eac3db5bee4d7d506ee84f709f7b2122d`. The previous SHA is the rollback pointer.

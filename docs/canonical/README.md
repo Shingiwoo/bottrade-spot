@@ -12,11 +12,14 @@ That objective governs why research, observation, decision-quality and capture-e
 
 Recommended read order:
 
+0. `RULEBOOK_BEKUKAN_KAPABILITAS_V1_1_20261124.md` — how any change is classified and admitted (replaces the 24 Oct 2026 owner hard freeze);
 1. `PRIMARY_SYSTEM_OBJECTIVE_V1.md` — what the system must achieve;
 2. `SYSTEM_CONTRACT.md` — canonical BS pipeline and authority;
 3. `LANE_CAPTURE_OBJECTIVES_V2.md` — current design/calibration capture semantics;
 4. `SECTOR_REGISTRY.md` / `GLOBAL_INVARIANTS.md` — ownership and invariants;
 5. `CHANGE_CONTROL.md` — how research may become canonical.
+
+The change-classification rulebook is normative for **how** a change may enter the system (Kelas A/B/C/D, evidence delta, rollback, unfreeze ticket). It does not redefine module authority; `SYSTEM_CONTRACT.md` and the sector documents remain the only authority surface.
 
 Precedence:
 
