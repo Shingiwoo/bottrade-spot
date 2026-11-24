@@ -1,3 +1,19 @@
+## 24 NOV 2026 07:25 CET — RULEBOOK v1.1: BEKUKAN KAPABILITAS, BEBASKAN DELTA (MENGGANTIKAN OWNER HARD FREEZE)
+
+**Status:** `DOCUMENTATION_ONLY / NO_RUNTIME_CHANGE / GOVERNANCE_REPLACED`. Dokumen kanonis baru: `docs/canonical/RULEBOOK_BEKUKAN_KAPABILITAS_V1_1_20261124.md`. Owner hard freeze 24 Okt 2026 **digantikan** sebagai aturan default klasifikasi perubahan. Tidak ada kode, release, service, timer, state, READY/PAPER/Telegram/BE/LIVE yang diubah oleh commit dokumentasi ini.
+
+**Prinsip tunggal:** yang dibekukan adalah **penambahan kapabilitas**; yang dibebaskan adalah **pengurangan dan perbaikan**. Empat kelas perubahan ditentukan oleh delta, bukan niat: **A Repair** (perilaku identik, bebas), **B Simplify** (net-line ≤ 0, selalu didorong, prioritas tinggi setelah A), **C Bounded Change** (perilaku berubah di dalam kontrak modul existing, butuh bukti delta + rollback 1 langkah), **D New Capability** (modul/service/timer/feeder/gateway/pipeline/sumber/authority baru, atau mengaktifkan kapabilitas yang dimatikan = **TOLAK** kecuali Unfreeze Ticket). Jika ragu antar kelas, naik kelas.
+
+**Prosedur sesi (pengganti pembacaan longgar atas one-fix):** 1 sesi = 1 modul, 1 hipotesis, 1 bukti delta, 1 rollback point, 20–30 menit. Menyentuh >1 modul = sesi berhenti dan harus dipecah. Bukti delta wajib ada di `/mnt/spot/research/ops_audit_receipts/YYYY-MM-DD_M##_<kelas>.md` sebelum deploy; SHA yang dites harus sama dengan SHA executable yang dideploy. Kelas deploy R0/R1/R2 tetap berlaku dan terpisah dari kelas perubahan.
+
+**Dua guardrail mutlak:** (1) menambah kapabilitas = Kelas D = tolak; (2) dilarang membaca `.env`, `EnvironmentFile`, API key, token Telegram, chat ID, SSH key, `/proc/*/environ` — bahkan untuk audit. Pemeriksaan scope otomatis (`ops/governance/check_scope_v1.sh`) **belum ada**; sampai ada receipt-nya, Guardrail-1 diperiksa manual lewat pohon keputusan.
+
+**Audit read-only VPS 24 Nov 2026 07:25 CET (basis status, bukan klaim test):** GitHub main `d41076e`, source checkout `/home/bottrade-spot-sync` `0aa1fce9` (detached, clean), executable produksi BS `ea9bc7cc`, PAPER `e82dba91`, Web `web-s3-ui-recovery-a8af9d16-20261101`, custom signal `g1b-customsignal-direct-hold-48c91f06-20261023`. BS/PAPER/custom-signal/healthcheck/Telegram/Web berjalan `exit 0`; Web `/health` FRESH `decision_authority=NONE`; `canonical_ready_count=947` kumulatif dengan 4 posisi PAPER terbuka; disk 194G/194G (±51% terpakai). Satu unit gagal: `spot-v4-macro-daily-0700-v1.service` exit 1 `VALID_WEEKLY_BASELINE_REQUIRED` karena pointer baseline masih W45 (`2026-11-02/2026-11-08`) sementara minggu berjalan W47 dan `AUTO_PUBLISH_DISABLED`; konsekuensinya `current_macro_context=STALE`. Temuan lain: market mover window 1h/4h `MarketOnlyRejected`, Capital Rotation nested UI STALE sejak 21 Okt, Skrip `spot-v4-dev-sonar-fresh` `activating` (long-running, bukan failed).
+
+**P1 saat ini:** macro weekly publish W46/W47. Investigasi read-only dulu (Kelas A investigasi); keputusan akhir C (terbitkan dengan logika publish existing) atau D (butuh sumber/mekanisme baru). Jangan klaim FRESH, jangan paksa `source_complete`, jangan menyentuh W45 yang frozen.
+
+---
+
 ## 8 NOV 2026 19:44 WIB — GLOBAL BS ARCHITECTURE / REAL WEEKLY RUN RECONCILIATION
 
 **Latest evidence:** `docs/operations/BS_GLOBAL_ARCHITECTURE_AUDIT_20261108_1944.md`. At read-only audit GitHub main and VPS detached source HEAD were `0aa1fce90540f28bf0f646bf0a8011a25d8052a0` (post-PR #1915), distinct from effective immutable BS `ea9bc7cc`, PAPER `e82dba91` and Web `web-s3-ui-recovery-a8af9d16-20261101`. This is **documentation only**; no VPS source checkout sync, runtime change, restart, code patch, new timer/owner, BE/LIVE or Web UI edit.

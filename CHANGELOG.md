@@ -1,3 +1,12 @@
+## 24 NOV 2026 07:25 CET — Rulebook v1.1 "bekukan kapabilitas, bebaskan delta" (docs only)
+
+- Owner hard freeze 24 Okt 2026 digantikan aturan klasifikasi delta: **A Repair** bebas, **B Simplify** selalu didorong (net-line ≤ 0), **C Bounded Change** butuh bukti delta + rollback 1 langkah, **D New Capability** ditolak kecuali Unfreeze Ticket. Dokumen kanonis: `docs/canonical/RULEBOOK_BEKUKAN_KAPABILITAS_V1_1_20261124.md`; dirujuk dari `docs/canonical/README.md` dan `AGENTS.md`.
+- Prosedur sesi: 1 modul, 1 hipotesis, 1 bukti delta, 1 rollback, 20–30 menit; >1 modul = pecah sesi. Bukti wajib di `/mnt/spot/research/ops_audit_receipts/` sebelum deploy, dengan SHA dites = SHA dideploy. Guardrail ganda: kapabilitas + larangan membaca secret.
+- Audit read-only VPS 24 Nov 2026 07:25 CET sebagai basis status: BS `ea9bc7cc`, PAPER `e82dba91`, Web `web-s3-ui-recovery-a8af9d16-20261101`, source checkout `0aa1fce9` (detached, clean), GitHub main `d41076e`. Timers/cycles `exit 0`, Web FRESH/`decision_authority=NONE`, 947 READY kumulatif, 4 posisi PAPER terbuka, disk ±51% terpakai.
+- Satu kegagalan: `spot-v4-macro-daily-0700-v1` `VALID_WEEKLY_BASELINE_REQUIRED` (baseline W45, minggu W47, `AUTO_PUBLISH_DISABLED`), sehingga `current_macro_context=STALE`. Juga tercatat: market mover 1h/4h `MarketOnlyRejected`, Capital Rotation nested STALE, Sonar `activating`. Tidak ada perubahan kode, release, service, timer, atau trading authority.
+
+---
+
 ## 8 NOV 2026 19:44 WIB — BS architecture, natural W46 partial (docs only)
 
 - Git main/VPS source before docs update `0aa1fce90540f28bf0f646bf0a8011a25d8052a0`; BS/PAPER executable unchanged, M21 sole READY, BE/LIVE OFF. Weekly GPT task ran 19:20–19:24 WIB **OPERATOR PARTIAL**, report and receipt SHA verified, NOT_CANONICAL_M1, M9B WAIT_SOURCE/M9C blocked/M9D blocked/M1 NOT_PUBLISHED.
