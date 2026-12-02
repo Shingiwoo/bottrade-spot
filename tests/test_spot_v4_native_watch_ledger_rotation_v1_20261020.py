@@ -1,4 +1,5 @@
 """Native Pattern/Lane rotation safety: original Opportunity owner, no orders."""
+import errno
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ class NativeReceiptRotation(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.active = self.root / rotation.ACTIVE
+        rotation.LAST_TAIL_REPAIR = None
 
     def receipt(self, i, pad=120):
         body = {
@@ -120,6 +122,175 @@ class NativeReceiptRotation(unittest.TestCase):
         p.chmod(0o600)
         with self.assertRaisesRegex(ValueError, "ARCHIVE_SEQUENCE"):
             rotation.load_receipt_ids(self.root)
+
+    def test_manifest_is_written_at_seal(self):
+        with patch.object(rotation, "MAX_BYTES", 700):
+            one, two = self.receipt(1), self.receipt(2)
+            rotation.append_native_receipt(self.root, one)
+            rotation.append_native_receipt(self.root, two)
+            document = json.loads(rotation._manifest_path(self.root).read_text())
+            self.assertEqual(document["model"], rotation.MANIFEST_MODEL)
+            self.assertEqual(document["schema_version"], rotation.MANIFEST_SCHEMA)
+            self.assertEqual(len(document["segments"]), 1)
+            entry = document["segments"][0]
+            archive = self.root / f"{rotation.PREFIX}000001{rotation.SUFFIX}"
+            self.assertEqual(entry["segment_id"], "000001")
+            self.assertEqual(entry["previous_segment_sha256"], "")
+            self.assertEqual(entry["size_bytes"], archive.stat().st_size)
+            self.assertEqual(entry["record_count"], 1)
+            self.assertEqual(entry["first_receipt_id"], one["receipt_id"])
+            self.assertTrue(rotation.append_native_receipt(self.root, self.receipt(3)))
+            self.assertEqual(stat.S_IMODE(rotation._manifest_path(self.root).stat().st_mode), 0o600)
+
+    def test_manifest_stat_tamper_fails_closed(self):
+        with patch.object(rotation, "MAX_BYTES", 700):
+            rotation.append_native_receipt(self.root, self.receipt(1))
+            rotation.append_native_receipt(self.root, self.receipt(2))
+            path = rotation._manifest_path(self.root)
+            document = json.loads(path.read_text())
+            document["segments"][0]["mtime_ns"] += 1
+            path.write_text(json.dumps(document))
+            with self.assertRaisesRegex(ValueError, "SEGMENT_STAT_MISMATCH"):
+                rotation.append_native_receipt(self.root, self.receipt(3))
+
+    def test_manifest_chain_tamper_fails_closed(self):
+        with patch.object(rotation, "MAX_BYTES", 700):
+            for i in (1, 2, 3, 4):
+                rotation.append_native_receipt(self.root, self.receipt(i))
+            path = rotation._manifest_path(self.root)
+            document = json.loads(path.read_text())
+            self.assertGreaterEqual(len(document["segments"]), 2)
+            document["segments"][1]["previous_segment_sha256"] = "f" * 64
+            path.write_text(json.dumps(document))
+            with self.assertRaisesRegex(ValueError, "MANIFEST_MISMATCH"):
+                rotation.append_native_receipt(self.root, self.receipt(5))
+
+    def test_missing_manifest_is_rebuilt_once_and_recorded(self):
+        rotation.LAST_MANIFEST_REBUILD = None
+        with patch.object(rotation, "MAX_BYTES", 700):
+            one, two = self.receipt(1), self.receipt(2)
+            rotation.append_native_receipt(self.root, one)
+            rotation.append_native_receipt(self.root, two)
+            rotation._manifest_path(self.root).unlink()
+            self.assertTrue(rotation.append_native_receipt(self.root, self.receipt(3)))
+            self.assertEqual(rotation.LAST_MANIFEST_REBUILD["sealed_segments"], 1)
+            self.assertFalse(rotation.append_native_receipt(self.root, one))
+            self.assertEqual(len(rotation.load_receipt_ids(self.root)[0]), 3)
+
+    def test_missing_index_is_rebuilt_and_duplicates_still_rejected(self):
+        with patch.object(rotation, "MAX_BYTES", 700):
+            one, two = self.receipt(1), self.receipt(2)
+            rotation.append_native_receipt(self.root, one)
+            rotation.append_native_receipt(self.root, two)
+            index = rotation._index_path(self.root)
+            self.assertTrue(index.is_file())
+            index.unlink()
+            self.assertTrue(rotation.append_native_receipt(self.root, self.receipt(3)))
+            self.assertTrue(index.is_file())
+            self.assertFalse(rotation.append_native_receipt(self.root, one))
+            self.assertFalse(rotation.append_native_receipt(self.root, two))
+
+    def test_stale_index_is_reconciled_before_accepting_a_receipt(self):
+        with patch.object(rotation, "MAX_BYTES", 700):
+            one, two = self.receipt(1), self.receipt(2)
+            rotation.append_native_receipt(self.root, one)
+            rotation.append_native_receipt(self.root, two)
+            connection = rotation._open_index(self.root)
+            try:
+                connection.execute("DELETE FROM receipts WHERE receipt_id=?",
+                                   (one["receipt_id"],))
+                connection.commit()
+            finally:
+                connection.close()
+            self.assertFalse(rotation.append_native_receipt(self.root, one))
+            self.assertEqual(len(rotation.load_receipt_ids(self.root)[0]), 2)
+
+    def test_append_does_not_read_sealed_segments_or_full_history(self):
+        with patch.object(rotation, "MAX_BYTES", 700):
+            rotation.append_native_receipt(self.root, self.receipt(1))
+            rotation.append_native_receipt(self.root, self.receipt(2))
+        # A large cap keeps this append from rotating, so any sealed-segment read
+        # during it is a genuine hot-path violation.
+        with patch.object(rotation, "MAX_BYTES", 100_000), \
+             patch.object(rotation, "_verify_segment",
+                          side_effect=AssertionError("sealed segment re-read")), \
+             patch.object(rotation, "load_receipt_ids",
+                          side_effect=AssertionError("full history verified")):
+            self.assertTrue(rotation.append_native_receipt(self.root, self.receipt(3)))
+
+    def test_torn_tail_is_repaired_before_next_append(self):
+        one, two = self.receipt(1), self.receipt(2)
+        rotation.append_native_receipt(self.root, one)
+        before = self.active.read_bytes()
+        partial = b'{"model":"TORN'
+        with self.active.open("ab") as handle:
+            handle.write(partial)
+        with self.assertRaisesRegex(ValueError, "INCOMPLETE_RECORD"):
+            rotation.load_receipt_ids(self.root)
+        self.assertTrue(rotation.append_native_receipt(self.root, two))
+        self.assertEqual(rotation.LAST_TAIL_REPAIR["trimmed_bytes"], len(partial))
+        self.assertTrue(self.active.read_bytes().startswith(before))
+        self.assertTrue(self.active.read_bytes().endswith(b"\n"))
+        self.assertEqual(rotation.load_receipt_ids(self.root)[0],
+                         {one["receipt_id"], two["receipt_id"]})
+
+    def test_crashed_append_without_rollback_is_repaired_by_next_append(self):
+        one, two = self.receipt(1), self.receipt(2)
+        rotation.append_native_receipt(self.root, one)
+        real_write = os.write
+        calls = 0
+
+        def torn_write(fd, payload):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return real_write(fd, payload[:40])
+            raise OSError(errno.ENOSPC, "synthetic disk full")
+
+        with patch.object(rotation.os, "write", side_effect=torn_write), \
+             patch.object(rotation.os, "ftruncate",
+                          side_effect=OSError(errno.EIO, "no rollback")):
+            with self.assertRaises(OSError):
+                rotation.append_native_receipt(self.root, two)
+        # Rollback failed: the torn tail is visible and still fails closed.
+        with self.assertRaisesRegex(ValueError, "INCOMPLETE_RECORD"):
+            rotation.load_receipt_ids(self.root)
+        self.assertTrue(rotation.append_native_receipt(self.root, two))
+        self.assertEqual(rotation.load_receipt_ids(self.root)[0],
+                         {one["receipt_id"], two["receipt_id"]})
+
+    def test_tail_repair_does_not_swallow_unterminated_garbage_lines(self):
+        rotation.append_native_receipt(self.root, self.receipt(1))
+        garbled = b'{"not_a_receipt":true}\n'
+        partial = b'{"partial":'
+        with self.active.open("ab") as handle:
+            handle.write(garbled + partial)
+        with self.assertRaisesRegex(ValueError, "UNVERIFIED_RECEIPT"):
+            rotation.append_native_receipt(self.root, self.receipt(2))
+        self.assertEqual(rotation.LAST_TAIL_REPAIR["trimmed_bytes"], len(partial))
+        contents = self.active.read_bytes()
+        self.assertTrue(contents.endswith(garbled))
+        self.assertNotIn(partial, contents)
+        with self.assertRaisesRegex(ValueError, "UNVERIFIED_RECEIPT"):
+            rotation.load_receipt_ids(self.root)
+
+    def test_tail_repair_never_trims_an_inode_published_as_archive(self):
+        with patch.object(rotation, "MAX_BYTES", 700):
+            one, two = self.receipt(1), self.receipt(2)
+            rotation.append_native_receipt(self.root, one)
+            with patch.object(rotation, "_new_empty_active",
+                              side_effect=OSError("SIMULATED_CRASH")):
+                with self.assertRaisesRegex(OSError, "SIMULATED_CRASH"):
+                    rotation.append_native_receipt(self.root, two)
+            archived = self.root / f"{rotation.PREFIX}000001{rotation.SUFFIX}"
+            self.assertTrue(os.path.samefile(self.active, archived))
+            with self.active.open("ab") as handle:
+                handle.write(b'{"torn":')
+            size = self.active.stat().st_size
+            with self.assertRaisesRegex(ValueError, "INCOMPLETE_RECORD"):
+                rotation.append_native_receipt(self.root, self.receipt(3))
+            self.assertEqual(self.active.stat().st_size, size)
+            self.assertIsNone(rotation.LAST_TAIL_REPAIR)
 
     def test_signed_new_record_required(self):
         row = self.receipt(1)

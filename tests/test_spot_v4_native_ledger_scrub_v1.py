@@ -1,0 +1,104 @@
+"""Read-only scrub: manifest chain plus full receipt verification, no authority."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from screener_v33.spot_v4 import native_watch_ledger_rotation_v1 as rotation
+from scripts.ops import spot_v4_native_ledger_scrub_v1 as scrub
+
+
+def receipt(i, pad=120):
+    body = {
+        "model": "SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1",
+        "status": "PASS_NATIVE_PATTERN_LANE_WATCH_ONLY",
+        "symbol": "TESTUSDT",
+        "sequence": i,
+        "payload_test_only": "X" * pad,
+        "decision_authority": "NONE",
+        "ready_mutation": False, "live_order_change": False,
+    }
+    return dict(body, receipt_id=rotation._digest(body))
+
+
+class LedgerScrub(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.anchor = Path(tmp.name) / "anchor"
+        self.anchor.mkdir()
+        with patch.object(rotation, "MAX_BYTES", 700):
+            for i in (1, 2, 3):
+                rotation.append_native_receipt(self.root, receipt(i))
+
+    def archive(self, number=1):
+        return self.root / f"{rotation.PREFIX}{number:06d}{rotation.SUFFIX}"
+
+    def test_clean_ledger_passes(self):
+        report = scrub.scrub(self.root)
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["problems"], [])
+        self.assertEqual(report["segment_count"], len(rotation._segments(self.root)))
+        self.assertEqual(report["record_count"], 3)
+        self.assertFalse(report["state_write"])
+
+    def test_sealed_segment_byte_flip_is_detected_by_stat_guard(self):
+        path = self.archive()
+        payload = path.read_bytes()
+        path.write_bytes(payload.replace(b"TESTUSDT", b"FAKEUSDT"))
+        report = scrub.scrub(self.root)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertEqual(report["reason"], "NATIVE_LEDGER_SEGMENT_STAT_MISMATCH")
+
+    def test_sealed_segment_byte_flip_is_detected_by_hash(self):
+        # Same length, and the timestamp is restored: only the sealed sha256 can
+        # still prove the segment. This is what the scheduled scrub exists for.
+        path = self.archive()
+        meta = path.stat()
+        payload = path.read_bytes()
+        path.write_bytes(payload.replace(b"TESTUSDT", b"FAKEUSDT"))
+        os.utime(path, ns=(meta.st_atime_ns, meta.st_mtime_ns))
+        report = scrub.scrub(self.root)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertIn("SHA256_MISMATCH:000001", report["problems"])
+
+    def test_missing_manifest_is_reported_without_writing(self):
+        rotation._manifest_path(self.root).unlink()
+        report = scrub.scrub(self.root)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertEqual(report["reason"], "MANIFEST_MISSING")
+        self.assertFalse(rotation._manifest_path(self.root).exists())
+        self.assertFalse(report["state_write"])
+
+    def test_explicit_manifest_bootstrap_is_recorded_and_then_passes(self):
+        rotation._manifest_path(self.root).unlink()
+        report = scrub.scrub(self.root, init_manifest=True)
+        self.assertEqual(report["status"], "PASS")
+        self.assertTrue(report["manifest_initialized"])
+        self.assertTrue(report["state_write"])
+        self.assertTrue(rotation._manifest_path(self.root).is_file())
+        self.assertEqual(scrub.scrub(self.root)["status"], "PASS")
+
+    def test_anchor_records_last_segment_hash(self):
+        report = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(report["status"], "PASS")
+        anchor = json.loads((self.anchor / scrub.ANCHOR).read_text())
+        self.assertEqual(anchor["segment_count"], len(rotation._segments(self.root)))
+        self.assertEqual(anchor["record_count"], 3)
+        manifest = json.loads(rotation._manifest_path(self.root).read_text())
+        self.assertEqual(anchor["last_segment_sha256"],
+                         manifest["segments"][-1]["sha256"])
+
+    def test_scrub_cli_exit_codes(self):
+        with patch("builtins.print"):
+            self.assertEqual(scrub.main(["--root", str(self.root)]), 0)
+        self.archive().write_bytes(self.archive().read_bytes().replace(b"TESTUSDT", b"FAKEUSDT"))
+        with patch("builtins.print"):
+            self.assertEqual(scrub.main(["--root", str(self.root)]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

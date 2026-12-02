@@ -66,29 +66,20 @@ class FaultsAndArchivePreflight(unittest.TestCase):
         self.assertEqual(rotation.load_receipt_ids(self.root)[0], {one["receipt_id"]})
         self.assertFalse(list(self.root.glob(".native_watch_append-*")))
 
-    def test_post_replace_directory_fsync_failure_remains_valid_and_deduped(self):
+    def test_in_place_append_never_rewrites_active_segment(self):
+        # A4a removed the full-segment staging copy + os.replace, so there is no
+        # post-replace directory fsync to fail. The surviving invariant is that
+        # an append either commits exactly once in place or is rolled back.
         one, two = self.row(1), self.row(2)
         rotation.append_native_receipt(self.root, one)
-        actual_fsync = os.fsync
-        calls = 0
-
-        def fail_dir(fd):
-            nonlocal calls
-            calls += 1
-            if calls == 2:
-                raise OSError(errno.ENOSPC, "synthetic directory fsync error")
-            return actual_fsync(fd)
-
-        with patch.object(rotation.os, "fsync", side_effect=fail_dir):
-            with self.assertRaises(OSError):
-                rotation.append_native_receipt(self.root, two)
-        # A failed directory fsync does not authorize success, but either
-        # state is acceptable if it is fully signed and idempotently retried.
-        seen, meta = rotation.load_receipt_ids(self.root)
-        self.assertIn(one["receipt_id"], seen)
-        self.assertEqual(meta["archive_count"], 0)
-        self.assertTrue(seen.issubset({one["receipt_id"], two["receipt_id"]}))
-        rotation.append_native_receipt(self.root, two)
+        before = self.active.read_bytes()
+        inode = self.active.stat().st_ino
+        payload = (json.dumps(two, sort_keys=True, separators=(",", ":")) + "\n").encode()
+        self.assertTrue(rotation.append_native_receipt(self.root, two))
+        self.assertEqual(self.active.stat().st_ino, inode)
+        self.assertEqual(self.active.read_bytes(), before + payload)
+        self.assertFalse(list(self.root.glob(".native_watch_append-*")))
+        self.assertFalse(rotation.append_native_receipt(self.root, two))
         self.assertEqual(len(rotation.load_receipt_ids(self.root)[0]), 2)
 
     def test_rotation_fsync_crash_recovery_is_archive_aware_and_no_duplicates(self):
