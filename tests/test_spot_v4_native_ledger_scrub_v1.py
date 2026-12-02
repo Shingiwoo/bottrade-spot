@@ -92,6 +92,41 @@ class LedgerScrub(unittest.TestCase):
         self.assertEqual(anchor["last_segment_sha256"],
                          manifest["segments"][-1]["sha256"])
 
+    def test_anchor_is_written_once_then_compared_not_overwritten(self):
+        first = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertTrue(first["state_write"])
+        anchor_file = self.anchor / scrub.ANCHOR
+        frozen = anchor_file.read_bytes()
+        second = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(second["status"], "PASS")
+        self.assertFalse(second["state_write"])
+        self.assertEqual(anchor_file.read_bytes(), frozen)
+
+    def test_rebuilt_manifest_cannot_launder_a_tampered_segment(self):
+        # D1: a valid-looking rebuild must still be caught by the anchor.
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        path = self.archive(1)
+        row = json.loads(path.read_bytes().splitlines()[0])
+        row["symbol"] = "EVILUSDT"  # same length, still a valid signature
+        row.pop("receipt_id")
+        row["receipt_id"] = rotation._digest(row)
+        path.write_bytes(
+            json.dumps(row, sort_keys=True, separators=(",", ":")).encode() + b"\n")
+        rotation._manifest_path(self.root).unlink()
+        rebuilt = scrub.scrub(self.root, init_manifest=True, anchor_dir=self.anchor)
+        self.assertEqual(rebuilt["status"], "INVALID")
+        self.assertEqual(rebuilt["reason"], "MANIFEST_ANCHOR_MISMATCH")
+        self.assertIn("ANCHOR_MISMATCH", rebuilt["problems"])
+
+    def test_unreadable_anchor_fails_closed(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        (self.anchor / scrub.ANCHOR).write_text("not-json", encoding="utf-8")
+        report = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertEqual(report["reason"], "MANIFEST_ANCHOR_MISMATCH")
+
     def test_scrub_cli_exit_codes(self):
         with patch("builtins.print"):
             self.assertEqual(scrub.main(["--root", str(self.root)]), 0)

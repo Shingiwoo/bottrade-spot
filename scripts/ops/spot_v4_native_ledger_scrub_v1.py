@@ -27,6 +27,22 @@ def _anchor_path(directory: Path) -> Path:
     return Path(directory) / ANCHOR
 
 
+def _load_anchor(directory: Path) -> dict | None:
+    """Return the stored anchor, None when absent, {} when unreadable.
+
+    D1: a rebuilt manifest must be compared with the external anchor, otherwise
+    deleting the manifest and editing a sealed segment would silently pass.
+    """
+    path = _anchor_path(directory)
+    if not path.exists():
+        return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def scrub(root: Path, init_manifest: bool = False, anchor_dir: Path | None = None) -> dict:
     root = Path(root)
     report = {
@@ -84,27 +100,44 @@ def scrub(root: Path, init_manifest: bool = False, anchor_dir: Path | None = Non
                     report["problems"].append(f"{field.upper()}_MISMATCH:{number:06d}")
             previous = entry.get("sha256")
             total += verified["record_count"]
+        sealed_total = total
         active = root / ledger.ACTIVE
         if active.exists():
             total += len(list(ledger._iter_record_rows(active)))
         report["record_count"] = total
-        if report["problems"]:
-            report.update(status="INVALID", reason="MANIFEST_OR_SEGMENT_MISMATCH")
+        # Hash the whole manifest chain, not only its head: a rebuilt manifest
+        # must not be able to hide a change in an earlier sealed segment.
+        manifest_sha = hashlib.sha256(json.dumps(
+            entries, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode()).hexdigest()
+        anchor_core = {
+            "model": "SPOT_V4_NATIVE_LEDGER_MANIFEST_ANCHOR_V1",
+            "ledger_root": str(root),
+            "segment_count": len(entries),
+            "manifest_sha256": manifest_sha,
+            "last_segment_sha256": previous,
+            "last_segment_id": entries[-1]["segment_id"] if entries else "",
+        }
         if anchor_dir is not None:
-            ledger._atomic_write_json(
-                _anchor_path(anchor_dir),
-                {
-                    "model": "SPOT_V4_NATIVE_LEDGER_MANIFEST_ANCHOR_V1",
-                    "ledger_root": str(root),
-                    "segment_count": len(entries),
-                    "last_segment_sha256": previous,
-                    "last_segment_id": entries[-1]["segment_id"] if entries else "",
-                    "record_count": total,
-                    "scrubbed_at": ledger._utc_now(),
-                },
-            )
-            report["anchor"] = str(_anchor_path(anchor_dir))
-            report["state_write"] = True
+            anchor = _load_anchor(anchor_dir)
+            if anchor is None:
+                # First anchor: record it once. Later runs compare, never
+                # overwrite, so a rebuilt manifest cannot launder tampering.
+                ledger._atomic_write_json(
+                    _anchor_path(anchor_dir),
+                    dict(anchor_core, sealed_record_count=sealed_total,
+                         record_count=total, scrubbed_at=ledger._utc_now()),
+                )
+                report["anchor"] = str(_anchor_path(anchor_dir))
+                report["state_write"] = True
+            elif any(anchor.get(key) != value
+                     for key, value in anchor_core.items()):
+                report["problems"].append("ANCHOR_MISMATCH")
+        if report["problems"]:
+            reason = ("MANIFEST_ANCHOR_MISMATCH"
+                      if "ANCHOR_MISMATCH" in report["problems"]
+                      else "MANIFEST_OR_SEGMENT_MISMATCH")
+            report.update(status="INVALID", reason=reason)
         return report
     except ValueError as exc:
         report.update(status="INVALID", reason=str(exc))
@@ -121,7 +154,8 @@ def main(argv=None) -> int:
     parser.add_argument("--init-manifest", action="store_true",
                         help="create/rebuild segment_manifest.json once (explicit write)")
     parser.add_argument("--anchor-dir", type=Path, default=None,
-                        help="optional directory to record the manifest anchor hash")
+                        help="directory holding the manifest anchor: write once,"
+                             " then compare (D1)")
     args = parser.parse_args(argv)
     report = scrub(args.root, args.init_manifest, args.anchor_dir)
     print(json.dumps(report, sort_keys=True))
