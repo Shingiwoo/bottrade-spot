@@ -20,7 +20,10 @@ class OwnerWiring(unittest.TestCase):
                    and node.module == "screener_v33.spot_v4.native_watch_ledger_rotation_v1"]
         self.assertEqual(len(imports), 1)
         names = {a.name for a in imports[0].names}
-        self.assertEqual(names, {"append_native_receipt", "load_receipt_ids"})
+        # R1: the per-cycle owner keeps only the writer entry point and the
+        # segment prefix constant; reloading the whole archive is forbidden.
+        self.assertEqual(names, {"append_native_receipt", "PREFIX"})
+        self.assertNotIn("load_receipt_ids", self.source)
 
     def test_append_called_only_inside_existing_locked_owner(self):
         writer = next(node for node in ast.walk(self.tree)

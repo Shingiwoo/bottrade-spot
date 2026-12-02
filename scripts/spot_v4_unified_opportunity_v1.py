@@ -124,17 +124,21 @@ def _publish_stage_cycle_diagnostics(state_root: Path, status: dict) -> dict:
             or native_appended < 0 or native_appended > native_checked):
             raise ValueError("NATIVE_WATCH_DIAGNOSTIC_COUNTERS_INVALID")
         native_blockers = status.get("native_watch_blocker_counts") or {}
+        native_segments = status.get("native_watch_segment_count", 0)
         if (not isinstance(native_blockers, dict)
             or len(native_blockers) > 16
             or any(not isinstance(key, str) or not key or len(key) > 96
                    or type(value) is not int or value < 0
                    for key, value in native_blockers.items())):
             raise ValueError("NATIVE_WATCH_DIAGNOSTIC_BLOCKERS_INVALID")
+        if type(native_segments) is not int or native_segments < 0:
+            raise ValueError("NATIVE_WATCH_DIAGNOSTIC_COUNTERS_INVALID")
         payload.update({
             "native_watch_enabled": True,
             "native_watch_checked": native_checked,
             "native_watch_appended": native_appended,
             "native_watch_blocker_counts": dict(sorted(native_blockers.items())),
+            "native_watch_segment_count": native_segments,
         })
     if state_root.is_symlink() or not state_root.is_dir():
         raise OSError("UNTRUSTED_STAGE_OWNER_STATE_ROOT")
@@ -248,7 +252,7 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
     )
     from screener_v33.spot_v4.unified_opportunity_v1 import build_stage_provenance_receipt_v1
     from screener_v33.spot_v4.native_watch_ledger_rotation_v1 import (
-        append_native_receipt, load_receipt_ids,
+        PREFIX as NATIVE_SEGMENT_PREFIX, append_native_receipt,
     )
 
     root = args.state_root
@@ -259,12 +263,31 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
         "phase3": research / "spot_v4_unified_invalidation_research_v1" / "latest.json",
         "generation": research / "spot_v4_unified_generation_requalification_v1" / "latest.json",
     }
-    def hold_capacity(reason="NATIVE_LEDGER_SEGMENT_LIMIT_REACHED"):
-        """Capacity exhaustion is a HOLD: healthy ledger, no room to append."""
+    def native_segment_count():
+        """Count sealed segments by name only; never reads their contents."""
+        try:
+            return sum(1 for item in root.iterdir()
+                       if item.name.startswith(NATIVE_SEGMENT_PREFIX)
+                       and not item.is_symlink())
+        except OSError:
+            return 0
+    def hold_capacity(reason="NATIVE_LEDGER_SEGMENT_LIMIT_REACHED", checked=0):
+        """Capacity exhaustion is a HOLD: healthy ledger, no room to append.
+
+        `checked` and native_watch_segment_count carry real values so a HOLD is
+        verifiable against the same cycle instead of hardcoded zeros.
+        """
+        blockers={"NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT":1}
         status = {
             "status": "HOLD_NATIVE_LEDGER_CAPACITY", "reason": reason,
             "evaluated_at": datetime.now(timezone.utc).isoformat(),
-            "receipts_appended": 0, "blocker_counts": {},
+            "checked": int(checked),
+            "receipts_appended": 0, "blocker_counts": dict(blockers),
+            "native_watch_enabled": True,
+            "native_watch_checked": int(checked),
+            "native_watch_appended": 0,
+            "native_watch_blocker_counts": dict(blockers),
+            "native_watch_segment_count": native_segment_count(),
             "stage_carryover_authorized": False,
             "execution_effect": "NONE",
             "ready_mutation": False, "paper_mutation": False,
@@ -377,12 +400,11 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
             native_rows=[]
             native_blockers={}
             native_ledger=root / "native_pattern_lane_watch_receipts.jsonl"
+            # Dedupe deliberately does NOT reload the whole archive here. The
+            # sealed history is proven by the manifest chain and the append
+            # returns False for an id that is already indexed. Re-verifying
+            # ~519 MB every cycle bought nothing and cost ~7,7 s (R1).
             known_native=set()
-            if emit_native:
-                # Original Opportunity owner still controls writes. Verify the
-                # complete immutable archive chain plus active ledger before
-                # admitting another Native Pattern/Lane receipt.
-                known_native, _native_archive_meta = load_receipt_ids(root)
             # Bounded per cycle; no separate scanner, no new scheduler.
             eligible=[
                 (oid,row) for oid,row in sorted(
@@ -507,6 +529,8 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 "native_watch_checked":checked if emit_native else 0,
                 "native_watch_appended":native_appended,
                 "native_watch_blocker_counts":native_blockers,
+                "native_watch_segment_count":(native_segment_count()
+                                              if emit_native else 0),
                 "stage_carryover_authorized":False,
                 "decision_authority":"NONE","execution_effect":"NONE",
                 "ready_mutation":False,"paper_mutation":False,
@@ -523,7 +547,8 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
             # Keep capacity exhaustion distinguishable from real corruption even
             # if it ever escapes the native append loop above.
             if str(exc)=="NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT":
-                print(json.dumps(hold_capacity()))
+                # `checked` is bound before the native loop; before that it is 0.
+                print(json.dumps(hold_capacity(checked=locals().get("checked",0))))
                 return 3
             print(json.dumps(wait("EXISTING_STAGE_LEDGER_CORRUPT_OR_WRITE_FAILED")))
             return 2
