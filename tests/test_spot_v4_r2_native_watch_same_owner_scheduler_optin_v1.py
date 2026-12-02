@@ -128,6 +128,79 @@ def test_native_optin_persisted_source_must_match_stdout_and_no_authority(tmp_pa
     assert m._native_watch_cycle_telemetry_verified(state,stdout) is False
 
 
+def capacity_fixture(tmp_path,monkeypatch,*, overrides=None, stored=None, returncode=3):
+    monkeypatch.setenv('SPOT_V4_S8_NATIVE_PATTERN_LANE_WATCH_OPT_IN','WATCH_ONLY')
+    m=runner()
+    app_root=tmp_path/'owner'
+    code=app_root/'app';script=code/'scripts/spot_v4_unified_opportunity_v1.py'
+    script.parent.mkdir(parents=True)
+    script.write_text('# mocked stage source, no execution')
+    m._S8_UNIFIED_CODE_ROOT=code
+    out={
+        'status':'HOLD_NATIVE_LEDGER_CAPACITY',
+        'reason':'NATIVE_LEDGER_SEGMENT_LIMIT_REACHED',
+        'evaluated_at':'2026-12-01T22:50:00+00:00',
+        'checked':5,'receipts_appended':0,'blocker_counts':{},
+        'native_watch_enabled':True,'native_watch_checked':5,
+        'native_watch_appended':0,
+        'native_watch_blocker_counts':{'NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT':1},
+        'decision_authority':'NONE','execution_effect':'NONE',
+        'ready_mutation':False,'paper_mutation':False,
+        'be_mutation':False,'live_order_change':False,
+        'stage_carryover_authorized':False,
+    }
+    out.update(overrides or {})
+    source=app_root/'research/spot_v4_unified_opportunity_v1'
+    source.mkdir(parents=True,exist_ok=True)
+    diagnostic=dict(out,model='SPOT_V4_STAGE_RECEIPT_CYCLE_DIAGNOSTICS_V1',
+                    schema_version='1.0.0')
+    diagnostic.update(stored or {})
+    path=source/'stage_provenance_cycle_diagnostics.json'
+    path.write_text(json.dumps(diagnostic));path.chmod(0o600)
+    monkeypatch.setattr(m.subprocess,'run',lambda argv,**kw:SimpleNamespace(
+        returncode=returncode,stdout=json.dumps(out),stderr=''))
+    return m,app_root
+
+
+def test_capacity_limit_is_a_hold_not_pass_and_not_corruption(tmp_path,monkeypatch):
+    m,root=capacity_fixture(tmp_path,monkeypatch)
+    result=m._run_unified_opportunity_stage_receipt_sidecar(root,upstream_status='PASS')
+    assert result['status']=='HOLD_NATIVE_LEDGER_CAPACITY'
+    assert result['reason']=='NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT'
+    assert result['returncode']==3
+    assert result['decision_authority']=='NONE'
+    assert result['execution_effect']=='NONE'
+    assert all(result[k] is False for k in
+               ('ready_mutation','paper_mutation','be_mutation','live_order_change'))
+
+
+def test_capacity_hold_requires_matching_durable_diagnostics(tmp_path,monkeypatch):
+    m,root=capacity_fixture(tmp_path,monkeypatch,stored={'status':'PASS_RESEARCH_STAGE_RECEIPT_CYCLE'})
+    result=m._run_unified_opportunity_stage_receipt_sidecar(root,upstream_status='PASS')
+    assert result['status']=='FAIL_CLOSED_STAGE_RESEARCH_ONLY'
+    assert result['reason']=='NATIVE_WATCH_CAPACITY_HOLD_UNVERIFIED'
+
+
+def test_capacity_hold_rejects_missing_capacity_blocker(tmp_path,monkeypatch):
+    m,root=capacity_fixture(tmp_path,monkeypatch,overrides={
+        'native_watch_blocker_counts':{'SOMETHING_ELSE':1}})
+    result=m._run_unified_opportunity_stage_receipt_sidecar(root,upstream_status='PASS')
+    assert result['status']=='FAIL_CLOSED_STAGE_RESEARCH_ONLY'
+
+
+def test_capacity_hold_rejects_authority_mutation(tmp_path,monkeypatch):
+    m,root=capacity_fixture(tmp_path,monkeypatch,overrides={'ready_mutation':True})
+    result=m._run_unified_opportunity_stage_receipt_sidecar(root,upstream_status='PASS')
+    assert result['status']=='FAIL_CLOSED_STAGE_RESEARCH_ONLY'
+
+
+def test_generic_nonzero_returncode_stays_fail_closed(tmp_path,monkeypatch):
+    m,root=capacity_fixture(tmp_path,monkeypatch,returncode=2)
+    result=m._run_unified_opportunity_stage_receipt_sidecar(root,upstream_status='PASS')
+    assert result['status']=='FAIL_CLOSED_STAGE_RESEARCH_ONLY'
+    assert result['reason']=='NATIVE_WATCH_TELEMETRY_MISSING_OR_UNTRUSTED'
+
+
 def test_native_optin_rejects_false_success_without_durable_diagnostics(tmp_path,monkeypatch):
     monkeypatch.setenv('SPOT_V4_S8_NATIVE_PATTERN_LANE_WATCH_OPT_IN','WATCH_ONLY')
     m,root,calls=fixture(tmp_path,monkeypatch,s8=True)

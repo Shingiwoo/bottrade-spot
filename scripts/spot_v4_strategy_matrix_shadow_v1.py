@@ -588,6 +588,59 @@ def _native_watch_cycle_telemetry_verified(state_root: Path, stdout: str) -> boo
         return False
 
 
+def _native_watch_capacity_hold_verified(state_root: Path, stdout: str) -> bool:
+    """Same-cycle proof that the Native lane stopped only on archive capacity.
+
+    A capacity HOLD is neither PASS nor corruption. It still requires the
+    persisted same-cycle diagnostics to mirror stdout and carry no authority.
+    """
+    import stat
+    try:
+        if not isinstance(stdout,str) or len(stdout)>12000:
+            return False
+        out=json.loads(stdout)
+        path=state_root/"stage_provenance_cycle_diagnostics.json"
+        meta=path.lstat()
+        if (not stat.S_ISREG(meta.st_mode) or path.is_symlink()
+            or meta.st_uid not in (0,979) or meta.st_mode & 0o002
+            or not 0<meta.st_size<=12000):
+            return False
+        stored=json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(out,dict) or not isinstance(stored,dict):
+            return False
+        if (out.get("status")!="HOLD_NATIVE_LEDGER_CAPACITY"
+            or out.get("reason")!="NATIVE_LEDGER_SEGMENT_LIMIT_REACHED"
+            or stored.get("status")!=out["status"]
+            or stored.get("reason")!=out["reason"]
+            or stored.get("model")!="SPOT_V4_STAGE_RECEIPT_CYCLE_DIAGNOSTICS_V1"
+            or stored.get("schema_version")!="1.0.0"):
+            return False
+        observed=out.get("evaluated_at")
+        if not isinstance(observed,str) or not observed or stored.get("evaluated_at")!=observed:
+            return False
+        if out.get("native_watch_enabled") is True:
+            blockers=stored.get("native_watch_blocker_counts") or {}
+            if blockers.get("NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT")!=1:
+                return False
+            if out.get("native_watch_appended")!=0:
+                return False
+        for key in ("checked","receipts_appended","blocker_counts",
+                    "native_watch_enabled","native_watch_checked",
+                    "native_watch_appended","native_watch_blocker_counts"):
+            if stored.get(key)!=out.get(key):
+                return False
+        for packet in (out,stored):
+            if (packet.get("decision_authority")!="NONE"
+                or packet.get("execution_effect")!="NONE"
+                or any(packet.get(key) is not False for key in (
+                    "ready_mutation","paper_mutation","be_mutation",
+                    "live_order_change","stage_carryover_authorized"))):
+                return False
+        return True
+    except (OSError,ValueError,TypeError,UnicodeError,OverflowError):
+        return False
+
+
 def _run_unified_opportunity_stage_receipt_sidecar(
     app_root: Path, *, upstream_status: str,
 ) -> dict[str, Any]:
@@ -640,14 +693,31 @@ def _run_unified_opportunity_stage_receipt_sidecar(
     except Exception as exc:
         return {"status":"FAIL_CLOSED_STAGE_RESEARCH_ONLY",
                 "error_type":type(exc).__name__,"execution_effect":"NONE"}
+    if (native_flag=="WATCH_ONLY" and proc.returncode==3
+            and _native_watch_capacity_hold_verified(root,proc.stdout or "")):
+        # Healthy ledger, no append capacity. Never reported as PASS, never as
+        # corruption; the operator must open capacity (A4c) or stay frozen (A3).
+        return {
+            "status":"HOLD_NATIVE_LEDGER_CAPACITY",
+            "reason":"NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT",
+            "returncode":int(proc.returncode),"execution_effect":"NONE",
+            "decision_authority":"NONE","ready_mutation":False,
+            "paper_mutation":False,"be_mutation":False,"live_order_change":False,
+            "stdout_tail":(proc.stdout or "")[-1000:],
+        }
     native_attested = (native_flag != "WATCH_ONLY"
         or (proc.returncode == 0 and
             _native_watch_cycle_telemetry_verified(root,proc.stdout or "")))
+    if native_flag=="WATCH_ONLY" and proc.returncode==3:
+        reason="NATIVE_WATCH_CAPACITY_HOLD_UNVERIFIED"
+    elif native_flag=="WATCH_ONLY" and not native_attested:
+        reason="NATIVE_WATCH_TELEMETRY_MISSING_OR_UNTRUSTED"
+    else:
+        reason=""
     return {
         "status":("PASS" if proc.returncode==0 and native_attested
                   else "FAIL_CLOSED_STAGE_RESEARCH_ONLY"),
-        "reason":("NATIVE_WATCH_TELEMETRY_MISSING_OR_UNTRUSTED"
-                  if native_flag=="WATCH_ONLY" and not native_attested else ""),
+        "reason":reason,
         "returncode":int(proc.returncode),"execution_effect":"NONE",
         "decision_authority":"NONE","ready_mutation":False,
         "paper_mutation":False,"be_mutation":False,"live_order_change":False,
