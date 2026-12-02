@@ -259,6 +259,22 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
         "phase3": research / "spot_v4_unified_invalidation_research_v1" / "latest.json",
         "generation": research / "spot_v4_unified_generation_requalification_v1" / "latest.json",
     }
+    def hold_capacity(reason="NATIVE_LEDGER_SEGMENT_LIMIT_REACHED"):
+        """Capacity exhaustion is a HOLD: healthy ledger, no room to append."""
+        status = {
+            "status": "HOLD_NATIVE_LEDGER_CAPACITY", "reason": reason,
+            "evaluated_at": datetime.now(timezone.utc).isoformat(),
+            "receipts_appended": 0, "blocker_counts": {},
+            "stage_carryover_authorized": False,
+            "execution_effect": "NONE",
+            "ready_mutation": False, "paper_mutation": False,
+            "be_mutation": False, "live_order_change": False,
+        }
+        try:
+            _publish_stage_cycle_diagnostics(root, status)
+        except OSError:
+            pass
+        return status
     def wait(reason):
         status = {
             "status": "WAIT_SOURCE_PROVENANCE", "reason": reason,
@@ -454,16 +470,36 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 if rec.get("context_snapshot_rollover_verified") is True:
                     context_rollover_verified+=1
             native_appended=0
+            native_limit_reached=False
             if emit_native:
                 for watch in native_rows:
                     if watch["receipt_id"] in known_native:
                         continue
-                    if append_native_receipt(root, watch):
+                    try:
+                        native_written=append_native_receipt(root, watch)
+                    except ValueError as exc:
+                        # A full immutable archive is a capacity fact, not
+                        # corruption. Report it verbatim instead of letting the
+                        # generic handler relabel the ledger as corrupt.
+                        if str(exc)!="NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT":
+                            raise
+                        native_limit_reached=True
+                        native_blockers["NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT"]=(
+                            native_blockers.get("NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT",0)+1
+                        )
+                        break
+                    if native_written:
                         known_native.add(watch["receipt_id"])
                         native_appended+=1
             cycle_status={
                 "evaluated_at":now.isoformat(),
-                "status":"PASS_RESEARCH_STAGE_RECEIPT_CYCLE",
+                # A full immutable archive is a capacity HOLD, not a PASS and
+                # not corruption: the Stage owner succeeded, the Native lane
+                # could not persist evidence.
+                "status":("HOLD_NATIVE_LEDGER_CAPACITY" if native_limit_reached
+                          else "PASS_RESEARCH_STAGE_RECEIPT_CYCLE"),
+                "reason":("NATIVE_LEDGER_SEGMENT_LIMIT_REACHED"
+                          if native_limit_reached else ""),
                 "checked":checked,"receipts_appended":appended,
                 "context_snapshot_rollovers_verified":context_rollover_verified,
                 "blocker_counts":blockers,
@@ -480,8 +516,15 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
             # appended count means NO NATURAL STAGE, never an artificial READY.
             _publish_stage_cycle_diagnostics(root, cycle_status)
             print(json.dumps(cycle_status,sort_keys=True))
-            return 0
-        except (OSError,ValueError,TypeError,KeyError):
+            # Distinct exit code so the launcher can report a capacity HOLD
+            # without pretending PASS and without claiming corruption.
+            return 3 if native_limit_reached else 0
+        except (OSError,ValueError,TypeError,KeyError) as exc:
+            # Keep capacity exhaustion distinguishable from real corruption even
+            # if it ever escapes the native append loop above.
+            if str(exc)=="NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT":
+                print(json.dumps(hold_capacity()))
+                return 3
             print(json.dumps(wait("EXISTING_STAGE_LEDGER_CORRUPT_OR_WRITE_FAILED")))
             return 2
         finally:

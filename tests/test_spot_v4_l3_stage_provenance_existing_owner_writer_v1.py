@@ -319,3 +319,48 @@ def test_native_diagnostics_gate_keeps_real_zero_and_rejects_fake_counts(tmp_pat
         with pytest.raises(ValueError,match='NATIVE_WATCH_DIAGNOSTIC'):
             m._publish_stage_cycle_diagnostics(root,variant)
     assert json.loads((root/'stage_provenance_cycle_diagnostics.json').read_text())==stored
+
+
+def test_full_native_archive_reports_capacity_not_corruption(tmp_path,monkeypatch,capsys):
+    """A 64/64 archive is a capacity fact; it must never read as corruption."""
+    import hashlib
+    import screener_v33.spot_v4.native_pattern_lane_watch_source_v1 as watch_mod
+    import screener_v33.spot_v4.native_watch_ledger_rotation_v1 as ledger_mod
+
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    args.emit_native_lane_watch=True
+    def fake_watch(**kw):
+        payload={'model':'SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1',
+                 'status':'PASS_NATIVE_PATTERN_LANE_WATCH_ONLY',
+                 'opportunity_id':kw['opportunity']['opportunity_id'],
+                 'market_context_id':kw['market_context']['market_context_id'],
+                 'episode_index':kw['opportunity']['episode_index'],
+                 'lanes':{'FAST':{},'MEDIUM':{},'SWING':{}},
+                 'decision_authority':'NONE','ready_mutation':False,
+                 'paper_mutation':False,'be_mutation':False,'live_order_change':False}
+        payload['receipt_id']=hashlib.sha256(json.dumps(
+            payload,sort_keys=True,separators=(',',':'),allow_nan=False
+        ).encode()).hexdigest()
+        return payload
+    monkeypatch.setattr(watch_mod,'build_native_pattern_lane_watch_source_v1',fake_watch)
+
+    def full_archive(root,row):
+        raise ValueError('NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT')
+    monkeypatch.setattr(ledger_mod,'append_native_receipt',full_archive)
+
+    # Distinct exit code: Stage owner succeeded, but capacity held the lane.
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==3
+    cycle=json.loads(capsys.readouterr().out)
+    assert cycle['status']=='HOLD_NATIVE_LEDGER_CAPACITY'
+    assert cycle['reason']=='NATIVE_LEDGER_SEGMENT_LIMIT_REACHED'
+    assert cycle['native_watch_appended']==0
+    assert cycle['native_watch_blocker_counts']=={'NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT':1}
+    assert cycle['decision_authority']=='NONE'
+    assert cycle['ready_mutation'] is False
+    persisted=json.loads((args.state_root/'stage_provenance_cycle_diagnostics.json').read_text())
+    assert persisted['status']=='HOLD_NATIVE_LEDGER_CAPACITY'
+    assert persisted['reason']=='NATIVE_LEDGER_SEGMENT_LIMIT_REACHED'
+    assert persisted['native_watch_blocker_counts']=={'NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT':1}
+    assert persisted['schema_version']=='1.0.0'
+    # Nothing was fabricated on disk.
+    assert not (args.state_root/'native_pattern_lane_watch_receipts.jsonl').exists()
