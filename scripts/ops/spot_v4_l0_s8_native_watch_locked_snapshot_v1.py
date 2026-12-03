@@ -15,6 +15,7 @@ import argparse
 from datetime import datetime, timezone
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -29,9 +30,21 @@ DEST_PARENT = Path("/mnt/spot/research/ops_audit_receipts/root/staging")
 LOCK_NAME = ".stage_provenance.lock"
 ACTIVE = "native_pattern_lane_watch_receipts.jsonl"
 PART_RE = re.compile(r"native_pattern_lane_watch_receipts\.part-(\d{6})\.jsonl\Z")
-MAX_SEGMENTS = 64
-MAX_FILE_BYTES = 8_000_000
-MAX_TOTAL_BYTES = 160_000_000
+# A4c (Option X): one source of truth for capacity. Loaded by path rather than
+# as a package import so this root-only tool keeps zero third-party dependencies
+# (importing screener_v33 would pull pandas).
+_LIMITS_PATH = (Path(__file__).resolve().parents[2]
+                / "screener_v33" / "spot_v4"
+                / "native_watch_ledger_limits_v1.py")
+_LIMITS_SPEC = importlib.util.spec_from_file_location(
+    "spot_v4_native_watch_ledger_limits_v1", _LIMITS_PATH)
+if _LIMITS_SPEC is None or _LIMITS_SPEC.loader is None:
+    raise RuntimeError("NATIVE_LEDGER_LIMITS_UNAVAILABLE")
+_LIMITS = importlib.util.module_from_spec(_LIMITS_SPEC)
+_LIMITS_SPEC.loader.exec_module(_LIMITS)
+MAX_SEGMENTS = _LIMITS.MAX_SEGMENTS
+MAX_FILE_BYTES = _LIMITS.MAX_BYTES
+MAX_TOTAL_BYTES = _LIMITS.MAX_TOTAL_BYTES
 MAX_LOCK_SECONDS = 5.0
 SNAPSHOT_PREFIX = "l0-s8-watch-locked-native-only-"
 

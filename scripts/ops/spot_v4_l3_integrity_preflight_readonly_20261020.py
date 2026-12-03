@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import stat
 from screener_v33.spot_v4 import native_watch_ledger_rotation_v1 as native_archive
+from screener_v33.spot_v4 import native_watch_ledger_limits_v1 as limits
 
 MODEL="BS_L3_INTEGRITY_PREFLIGHT_READONLY_V1"
 STAGES=frozenset(("PRE_GAINER","EARLY_IGNITION","ACTIVE_MOVER","HEALTHY_PULLBACK","SECOND_LEG_REACCELERATION","POST_EXPANSION","POST_EXPANSION_REJECTION","FAILED_IGNITION"))
@@ -15,7 +16,7 @@ PATTERNS=frozenset(("DOUBLE_BOTTOM","INVERSE_HEAD_AND_SHOULDERS","FALLING_WEDGE"
 STAGE="stage_provenance_receipts.jsonl"
 NATIVE="native_pattern_lane_watch_receipts.jsonl"
 DIAG="stage_provenance_cycle_diagnostics.json"
-MAX_BYTES=8_000_000
+MAX_BYTES=limits.MAX_BYTES
 
 def digest(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
@@ -111,6 +112,7 @@ def check_native_archive(root: Path):
             "status": status, "reason": reason,
             "count": len(ids), "minimum_record_bytes": minimum,
             "remaining_bytes": MAX_BYTES - active_size,
+            "segment_cap": limits.MAX_SEGMENTS,
             "archive_count": metadata["archive_count"],
             "archived_count": metadata["archived_count"],
             "active_count": metadata["active_count"],
@@ -156,6 +158,8 @@ def inspect(state_root):
         return out
     stage=check_ledger(root/STAGE)
     native=check_native_archive(root)
+    capacity=limits.capacity_alarm(native.get("archive_count",0)
+                                   if native["status"]=="VERIFIED" else 0)
     try:
         with (root/DIAG).open(encoding="utf-8") as f: diag=json.load(f)
         if not isinstance(diag,dict) or diag.get("model")!="SPOT_V4_STAGE_RECEIPT_CYCLE_DIAGNOSTICS_V1":
@@ -173,16 +177,21 @@ def inspect(state_root):
         reasons.append("CYCLE_"+str(current.get("reason") or "NOT_PASS"))
     if native["status"]=="VERIFIED" and native["remaining_bytes"]<native["minimum_record_bytes"]:
         reasons.append("NATIVE_REMAINING_SPACE_BELOW_ALL_PREVIOUS_RECEIPTS")
+    if capacity["alarm"]:
+        # A4c operational alarm: capacity warning, never a corruption signal.
+        reasons.append("NATIVE_SEGMENT_CAPACITY_ALARM_80PCT")
     out.update({
         "status":"HOLD" if reasons else "READ_ONLY_INTEGRITY_PASS",
         "reasons":reasons,"stage_ledger":stage,
         "pattern_lane_ledger":{"status":native["status"],"reason":native["reason"],"count":native["count"],
             "remaining_bytes":native.get("remaining_bytes"),
+            "segment_cap":native.get("segment_cap"),
             "minimum_record_bytes":native.get("minimum_record_bytes"),
             "archive_count":native.get("archive_count",0),
             "archived_count":native.get("archived_count",0),
             "active_count":native.get("active_count",0),
             "pending_split":native.get("pending_split",False)},
+        "capacity":capacity,
         "cycle":current,"eight_stage_count":len(STAGES),
         "fourteen_pattern_count":len(PATTERNS),
         "per_lane_lifecycle_verified":False,

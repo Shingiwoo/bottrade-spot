@@ -24,12 +24,15 @@ import sys
 import tempfile
 from typing import Mapping
 
+from screener_v33.spot_v4.native_watch_ledger_limits_v1 import (
+    MAX_BYTES,
+    MAX_SEGMENTS,
+)
+
 MODEL = "SPOT_V4_NATIVE_WATCH_LEDGER_SEGMENTS_V1"
 ACTIVE = "native_pattern_lane_watch_receipts.jsonl"
 PREFIX = "native_pattern_lane_watch_receipts.part-"
 SUFFIX = ".jsonl"
-MAX_BYTES = 8_000_000
-MAX_SEGMENTS = 64
 _TAIL_SCAN_CHUNK = 65536
 META_DIR = "native_ledger_meta"
 MANIFEST = "segment_manifest.json"
