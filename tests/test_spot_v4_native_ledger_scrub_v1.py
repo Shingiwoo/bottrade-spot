@@ -127,6 +127,94 @@ class LedgerScrub(unittest.TestCase):
         self.assertEqual(report["status"], "INVALID")
         self.assertEqual(report["reason"], "MANIFEST_ANCHOR_MISMATCH")
 
+    def _rotate(self):
+        """Force a legitimate rotation so the anchor becomes stale."""
+        before = len(rotation._segments(self.root))
+        with patch.object(rotation, "MAX_BYTES", 700):
+            for i in range(10, 60):
+                rotation.append_native_receipt(self.root, receipt(i))
+                if len(rotation._segments(self.root)) > before:
+                    return before
+        self.fail("expected a rotation")
+
+    def test_stale_anchor_fails_closed_without_advance(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        self._rotate()
+        report = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertEqual(report["reason"], "MANIFEST_ANCHOR_MISMATCH")
+        self.assertFalse(report["state_write"])
+
+    def test_advance_anchor_archives_previous_and_writes_current(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        anchor_file = self.anchor / scrub.ANCHOR
+        previous = json.loads(anchor_file.read_text())
+        self._rotate()
+
+        report = scrub.scrub(self.root, anchor_dir=self.anchor, advance_anchor=True)
+        self.assertEqual(report["status"], "PASS")
+        self.assertTrue(report["state_write"])
+        self.assertTrue(report["anchor_advanced"])
+        archived = Path(report["anchor_previous_archived"])
+        self.assertEqual(archived.parent, self.anchor / "anchors")
+        self.assertEqual(json.loads(archived.read_text()), previous)
+        current = json.loads(anchor_file.read_text())
+        self.assertEqual(current["segment_count"], len(rotation._segments(self.root)))
+        self.assertNotEqual(current["manifest_sha256"], previous["manifest_sha256"])
+
+        # Compare-only again: the new anchor is not overwritten.
+        frozen = anchor_file.read_bytes()
+        second = scrub.scrub(self.root, anchor_dir=self.anchor, advance_anchor=True)
+        self.assertEqual(second["status"], "PASS")
+        self.assertFalse(second["anchor_advanced"])
+        self.assertFalse(second["state_write"])
+        self.assertEqual(anchor_file.read_bytes(), frozen)
+
+    def test_advance_anchor_refuses_when_data_does_not_scrub_clean(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        anchor_file = self.anchor / scrub.ANCHOR
+        frozen = anchor_file.read_bytes()
+        self._rotate()
+        path = self.archive(len(rotation._segments(self.root)))
+        meta = path.stat()
+        path.write_bytes(path.read_bytes().replace(b"TESTUSDT", b"FAKEUSDT"))
+        os.utime(path, ns=(meta.st_atime_ns, meta.st_mtime_ns))
+
+        report = scrub.scrub(self.root, anchor_dir=self.anchor, advance_anchor=True)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertEqual(report["reason"], "MANIFEST_OR_SEGMENT_MISMATCH")
+        self.assertIn("ANCHOR_NOT_ADVANCED_DATA_INVALID", report["problems"])
+        self.assertNotIn("ANCHOR_MISMATCH", report["problems"])
+        self.assertNotIn("anchor_advanced", report)
+        self.assertEqual(anchor_file.read_bytes(), frozen)
+        self.assertFalse((self.anchor / "anchors").exists())
+
+    def test_advance_anchor_refuses_after_manifest_rebuild(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        rotation._manifest_path(self.root).unlink()
+        report = scrub.scrub(self.root, init_manifest=True, anchor_dir=self.anchor,
+                             advance_anchor=True)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertIn("ANCHOR_NOT_ADVANCED_MANIFEST_REBUILT", report["problems"])
+        self.assertFalse(report.get("anchor_advanced"))
+
+    def test_unreadable_anchor_fails_closed_even_with_advance(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        (self.anchor / scrub.ANCHOR).write_text("not-json", encoding="utf-8")
+        report = scrub.scrub(self.root, anchor_dir=self.anchor, advance_anchor=True)
+        self.assertEqual(report["status"], "INVALID")
+        self.assertIn("ANCHOR_UNREADABLE", report["problems"])
+        self.assertEqual((self.anchor / scrub.ANCHOR).read_text(), "not-json")
+
+    def test_advance_anchor_requires_anchor_dir(self):
+        with self.assertRaises(SystemExit):
+            scrub.main(["--root", str(self.root), "--advance-anchor"])
+
     def test_scrub_cli_exit_codes(self):
         with patch("builtins.print"):
             self.assertEqual(scrub.main(["--root", str(self.root)]), 0)
