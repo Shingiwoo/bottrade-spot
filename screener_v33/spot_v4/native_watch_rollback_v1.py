@@ -16,11 +16,18 @@ import stat
 import tempfile
 from collections.abc import Mapping
 
+# Capacity is not logic: take the numbers from the single dependency-free
+# source the writer, preflight and L0 tool already share, so this recovery path
+# cannot drift behind a ledger that has already rotated past the old cap. The
+# independence rule is about not importing the primary rotation module.
+from screener_v33.spot_v4.native_watch_ledger_limits_v1 import (
+    MAX_BYTES,
+    MAX_SEGMENTS as MAX_PARTS,
+)
+
 ACTIVE = "native_pattern_lane_watch_receipts.jsonl"
 PART_PREFIX = "native_pattern_lane_watch_receipts.part-"
 PART_SUFFIX = ".jsonl"
-MAX_BYTES = 8_000_000
-MAX_PARTS = 64
 _PART_RE = re.compile(r"^native_pattern_lane_watch_receipts\.part-(\d{6})\.jsonl$")
 
 

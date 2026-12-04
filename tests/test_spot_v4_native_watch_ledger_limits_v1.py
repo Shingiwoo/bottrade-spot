@@ -45,6 +45,14 @@ class CapacityLimits(unittest.TestCase):
             "scripts/ops/spot_v4_l3_integrity_preflight_readonly_20261020.py")
         self.assertIs(preflight.MAX_BYTES, limits.MAX_BYTES)
 
+    def test_rollback_path_uses_the_same_capacity_objects(self):
+        # The recovery writer is an independent code path, not an independent
+        # capacity policy: it used to keep MAX_PARTS = 64 and would have refused
+        # a ledger that already sealed segment 65.
+        from screener_v33.spot_v4 import native_watch_rollback_v1 as recovery
+        self.assertIs(recovery.MAX_BYTES, limits.MAX_BYTES)
+        self.assertIs(recovery.MAX_PARTS, limits.MAX_SEGMENTS)
+
     def test_l0_uses_the_same_values(self):
         l0 = _load("a4c_l0",
                    "scripts/ops/spot_v4_l0_s8_native_watch_locked_snapshot_v1.py")
