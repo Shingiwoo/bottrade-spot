@@ -165,6 +165,43 @@ class NativeReceiptRotation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "MANIFEST_MISMATCH"):
                 rotation.append_native_receipt(self.root, self.receipt(5))
 
+    def test_shorter_manifest_is_extended_from_the_unknown_tail(self):
+        # The independent rollback writer seals segments without touching this
+        # metadata, so a short manifest must be extendable — but only downwards:
+        # the entries already recorded stay pinned.
+        rotation.LAST_MANIFEST_REBUILD = None
+        with patch.object(rotation, "MAX_BYTES", 700):
+            for i in (1, 2, 3, 4):
+                rotation.append_native_receipt(self.root, self.receipt(i))
+            path = rotation._manifest_path(self.root)
+            document = json.loads(path.read_text())
+            self.assertGreaterEqual(len(document["segments"]), 2)
+            pinned = dict(document["segments"][0])
+            document["segments"] = document["segments"][:1]
+            path.write_text(json.dumps(document))
+
+            extended = rotation.load_segment_manifest(self.root)
+            self.assertEqual(len(extended["segments"]), len(rotation._segments(self.root)))
+            self.assertEqual(extended["segments"][0], pinned)
+            self.assertEqual(
+                rotation.LAST_MANIFEST_REBUILD["event"],
+                "NATIVE_LEDGER_MANIFEST_EXTENDED")
+            # Persisted, and the next append still works through the same path.
+            persisted = json.loads(path.read_text())
+            self.assertEqual(len(persisted["segments"]), len(extended["segments"]))
+            self.assertTrue(rotation.append_native_receipt(self.root, self.receipt(5)))
+
+    def test_longer_manifest_than_segments_still_fails_closed(self):
+        with patch.object(rotation, "MAX_BYTES", 700):
+            for i in (1, 2, 3, 4):
+                rotation.append_native_receipt(self.root, self.receipt(i))
+            path = rotation._manifest_path(self.root)
+            document = json.loads(path.read_text())
+            document["segments"].append(dict(document["segments"][-1]))
+            path.write_text(json.dumps(document))
+            with self.assertRaisesRegex(ValueError, "MANIFEST_MISMATCH"):
+                rotation.load_segment_manifest(self.root)
+
     def test_missing_manifest_is_rebuilt_once_and_recorded(self):
         rotation.LAST_MANIFEST_REBUILD = None
         with patch.object(rotation, "MAX_BYTES", 700):

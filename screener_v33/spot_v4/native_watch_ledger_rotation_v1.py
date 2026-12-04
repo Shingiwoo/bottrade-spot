@@ -307,6 +307,17 @@ def _note_manifest_rebuild(root: Path, sealed: int):
     print(json.dumps(LAST_MANIFEST_REBUILD, sort_keys=True), file=sys.stderr)
 
 
+def _note_manifest_extension(root: Path, sealed: int, extended: int):
+    global LAST_MANIFEST_REBUILD
+    LAST_MANIFEST_REBUILD = {
+        "event": "NATIVE_LEDGER_MANIFEST_EXTENDED",
+        "path": str(_manifest_path(root)),
+        "sealed_segments": sealed,
+        "extended_segments": extended,
+    }
+    print(json.dumps(LAST_MANIFEST_REBUILD, sort_keys=True), file=sys.stderr)
+
+
 def _seal_missing_manifest(root: Path, segments: list) -> dict:
     entries = []
     previous = ""
@@ -325,7 +336,10 @@ def load_segment_manifest(root: Path, segments: list | None = None) -> dict:
     """Return the sealed-segment manifest, validating stat and hash chain.
 
     A missing manifest is rebuilt once from the authoritative ledger and
-    recorded; a present-but-inconsistent manifest always fails closed.
+    recorded. A manifest that is longer than the segment list, or whose stored
+    entries disagree with the segments, fails closed. A manifest that is only
+    shorter is extended after fully verifying the unknown tail, because the
+    independent rollback writer seals segments without touching this metadata.
     """
     root = _directory(Path(root))
     if segments is None:
@@ -346,7 +360,11 @@ def load_segment_manifest(root: Path, segments: list | None = None) -> dict:
             or not isinstance(document.get("segments"), list)):
         raise ValueError("NATIVE_LEDGER_MANIFEST_UNVERIFIED")
     entries = document["segments"]
-    if len(entries) != len(segments):
+    # A manifest with *more* entries than segments means a sealed segment was
+    # deleted; that always fails closed. A *shorter* manifest means another
+    # writer sealed a segment without updating it (the independent rollback
+    # path does exactly that), so the tail is verified and appended below.
+    if len(entries) > len(segments):
         raise ValueError("NATIVE_LEDGER_MANIFEST_MISMATCH")
     previous = ""
     for number, (entry, segment) in enumerate(zip(entries, segments), 1):
@@ -360,6 +378,19 @@ def load_segment_manifest(root: Path, segments: list | None = None) -> dict:
                 or entry.get("mtime_ns") != meta.st_mtime_ns):
             raise ValueError("NATIVE_LEDGER_SEGMENT_STAT_MISMATCH")
         previous = entry.get("sha256")
+    if len(entries) < len(segments):
+        # Only the unknown tail is verified in full; the entries that were
+        # already sealed stay pinned to their recorded stat and hash, so a short
+        # manifest can never rewrite earlier history. The external anchor is
+        # what notices that the chain grew without an explicit advance.
+        first_unknown = len(entries) + 1
+        for number in range(first_unknown, len(segments) + 1):
+            entry = _seal_entry(segments[number - 1], number, previous)
+            entries.append(entry)
+            previous = entry["sha256"]
+        document = _manifest_document(entries)
+        _atomic_write_json(path, document)
+        _note_manifest_extension(root, len(entries), len(segments) - first_unknown + 1)
     return document
 
 
