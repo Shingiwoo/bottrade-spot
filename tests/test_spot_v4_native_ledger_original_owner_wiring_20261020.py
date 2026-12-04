@@ -20,7 +20,10 @@ class OwnerWiring(unittest.TestCase):
                    and node.module == "screener_v33.spot_v4.native_watch_ledger_rotation_v1"]
         self.assertEqual(len(imports), 1)
         names = {a.name for a in imports[0].names}
-        self.assertEqual(names, {"append_native_receipt", "load_receipt_ids"})
+        # R1: the per-cycle owner keeps only the writer entry point and the
+        # segment prefix constant; reloading the whole archive is forbidden.
+        self.assertEqual(names, {"append_native_receipt", "PREFIX"})
+        self.assertNotIn("load_receipt_ids", self.source)
 
     def test_append_called_only_inside_existing_locked_owner(self):
         writer = next(node for node in ast.walk(self.tree)
@@ -38,9 +41,23 @@ class OwnerWiring(unittest.TestCase):
     def test_no_legacy_unbounded_writer_or_override(self):
         self.assertNotIn("raise ValueError(\"NATIVE_LEDGER_MAX_BYTES\")", self.source)
         self.assertNotIn("native_ledger.read_text", self.source)
-        self.assertNotIn("os.ftruncate", self.helper)
         self.assertNotIn("os.remove(", self.helper)
         self.assertNotIn("os.unlink(active)", self.helper)
+        # Bounded truncation is permitted ONLY to roll back a failed append or
+        # to drop an unterminated trailing record. Truncation anywhere else,
+        # and any unbounded/whole-file truncation, stays forbidden.
+        tree = ast.parse(self.helper)
+        bounded = {"_repair_torn_tail", "_restore_size"}
+        offenders = [
+            node.name for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name not in bounded
+            and any(isinstance(call, ast.Attribute)
+                    and call.attr in {"ftruncate", "truncate"}
+                    for call in ast.walk(node))
+        ]
+        self.assertEqual(offenders, [])
+        self.assertEqual(self.helper.count("os.ftruncate("), 2)
 
     def test_research_owner_has_no_trade_executor(self):
         forbidden = ("create_order", "order_market_buy", "place_limit_order",

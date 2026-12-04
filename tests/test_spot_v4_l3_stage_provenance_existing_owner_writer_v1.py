@@ -314,8 +314,210 @@ def test_native_diagnostics_gate_keeps_real_zero_and_rejects_fake_counts(tmp_pat
     for bad in (dict(native_watch_checked=6),dict(native_watch_appended=6),
                 dict(native_watch_checked=True),
                 dict(native_watch_blocker_counts={'BAD':-1}),
-                dict(native_watch_blocker_counts={'BAD':1.4})):
+                dict(native_watch_blocker_counts={'BAD':1.4}),
+                dict(native_watch_segment_count=-1),
+                dict(native_watch_segment_count=True)):
         variant=dict(observed,**bad)
         with pytest.raises(ValueError,match='NATIVE_WATCH_DIAGNOSTIC'):
             m._publish_stage_cycle_diagnostics(root,variant)
     assert json.loads((root/'stage_provenance_cycle_diagnostics.json').read_text())==stored
+
+
+def test_full_native_archive_reports_capacity_not_corruption(tmp_path,monkeypatch,capsys):
+    """A 64/64 archive is a capacity fact; it must never read as corruption."""
+    import hashlib
+    import screener_v33.spot_v4.native_pattern_lane_watch_source_v1 as watch_mod
+    import screener_v33.spot_v4.native_watch_ledger_rotation_v1 as ledger_mod
+
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    args.emit_native_lane_watch=True
+    def fake_watch(**kw):
+        payload={'model':'SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1',
+                 'status':'PASS_NATIVE_PATTERN_LANE_WATCH_ONLY',
+                 'opportunity_id':kw['opportunity']['opportunity_id'],
+                 'market_context_id':kw['market_context']['market_context_id'],
+                 'episode_index':kw['opportunity']['episode_index'],
+                 'lanes':{'FAST':{},'MEDIUM':{},'SWING':{}},
+                 'decision_authority':'NONE','ready_mutation':False,
+                 'paper_mutation':False,'be_mutation':False,'live_order_change':False}
+        payload['receipt_id']=hashlib.sha256(json.dumps(
+            payload,sort_keys=True,separators=(',',':'),allow_nan=False
+        ).encode()).hexdigest()
+        return payload
+    monkeypatch.setattr(watch_mod,'build_native_pattern_lane_watch_source_v1',fake_watch)
+
+    def full_archive(root,row):
+        raise ValueError('NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT')
+    monkeypatch.setattr(ledger_mod,'append_native_receipt',full_archive)
+
+    # Distinct exit code: Stage owner succeeded, but capacity held the lane.
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==3
+    cycle=json.loads(capsys.readouterr().out)
+    assert cycle['status']=='HOLD_NATIVE_LEDGER_CAPACITY'
+    assert cycle['reason']=='NATIVE_LEDGER_SEGMENT_LIMIT_REACHED'
+    assert cycle['native_watch_appended']==0
+    assert cycle['native_watch_blocker_counts']=={'NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT':1}
+    assert cycle['decision_authority']=='NONE'
+    assert cycle['ready_mutation'] is False
+    persisted=json.loads((args.state_root/'stage_provenance_cycle_diagnostics.json').read_text())
+    assert persisted['status']=='HOLD_NATIVE_LEDGER_CAPACITY'
+    assert persisted['reason']=='NATIVE_LEDGER_SEGMENT_LIMIT_REACHED'
+    assert persisted['native_watch_blocker_counts']=={'NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT':1}
+    assert persisted['schema_version']=='1.0.0'
+    # §12.3: real counters, not hardcoded zeros.
+    assert cycle['checked']==1
+    assert cycle['native_watch_segment_count']==0
+    assert persisted['checked']==1
+    assert persisted['native_watch_segment_count']==0
+    # Nothing was fabricated on disk.
+    assert not (args.state_root/'native_pattern_lane_watch_receipts.jsonl').exists()
+
+
+def test_native_cycle_does_not_reload_history_or_read_sealed_segments(
+        tmp_path,monkeypatch,capsys):
+    """R1: a 64-segment replica must never be re-verified by the cycle."""
+    import hashlib
+    import screener_v33.spot_v4.native_pattern_lane_watch_source_v1 as watch_mod
+    import screener_v33.spot_v4.native_watch_ledger_rotation_v1 as ledger_mod
+
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    args.emit_native_lane_watch=True
+    root=args.state_root
+    root.mkdir(parents=True,exist_ok=True)
+    monkeypatch.setattr(ledger_mod,'MAX_BYTES',2000)
+    def fake_watch(**kw):
+        payload={'model':'SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1',
+                 'status':'PASS_NATIVE_PATTERN_LANE_WATCH_ONLY',
+                 'opportunity_id':kw['opportunity']['opportunity_id'],
+                 'market_context_id':kw['market_context']['market_context_id'],
+                 'episode_index':kw['opportunity']['episode_index'],
+                 'lanes':{'FAST':{},'MEDIUM':{},'SWING':{}},
+                 'decision_authority':'NONE','ready_mutation':False,
+                 'paper_mutation':False,'be_mutation':False,'live_order_change':False}
+        payload['receipt_id']=hashlib.sha256(json.dumps(
+            payload,sort_keys=True,separators=(',',':'),allow_nan=False
+        ).encode()).hexdigest()
+        return payload
+    monkeypatch.setattr(watch_mod,
+                        'build_native_pattern_lane_watch_source_v1',fake_watch)
+
+    def signed(i):
+        payload={'model':'SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1',
+                 'symbol':f'S{i:03d}USDT',
+                 'market_data_as_of':f'2026-01-01T00:{i//60:02d}:{i%60:02d}+00:00',
+                 'padding':'x'*600,'lanes':{}}
+        payload['receipt_id']=hashlib.sha256(json.dumps(
+            payload,sort_keys=True,separators=(',',':'),allow_nan=False
+        ).encode()).hexdigest()
+        return payload
+
+    i=0
+    while len(ledger_mod._segments(root))<64:
+        assert ledger_mod.append_native_receipt(root,signed(i)) is True
+        i+=1
+    assert len(ledger_mod._segments(root))==64
+    # Headroom in the bounded active segment: capacity is A1/A1b territory,
+    # this test proves the cycle does not re-read the sealed history.
+    monkeypatch.setattr(ledger_mod,'MAX_BYTES',4000)
+    assert (root/ledger_mod.ACTIVE).stat().st_size<ledger_mod.MAX_BYTES
+    sealed={path.name for path in ledger_mod._segments(root)}
+    reads=[]
+    real_rows=ledger_mod._iter_record_rows
+    def spy_rows(path):
+        reads.append(path.name)
+        return real_rows(path)
+    monkeypatch.setattr(ledger_mod,'_iter_record_rows',spy_rows)
+    real_read=ledger_mod._read_records
+    def spy_read(path,seen):
+        reads.append(path.name)
+        return real_read(path,seen)
+    monkeypatch.setattr(ledger_mod,'_read_records',spy_read)
+    real_verify=ledger_mod._verify_segment
+    def spy_verify(path):
+        reads.append(path.name)
+        return real_verify(path)
+    monkeypatch.setattr(ledger_mod,'_verify_segment',spy_verify)
+    def forbidden_reload(*_a,**_k):
+        raise AssertionError('load_receipt_ids must not run per cycle')
+    monkeypatch.setattr(ledger_mod,'load_receipt_ids',forbidden_reload)
+
+    assert m._record_stage_receipts(
+        args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    cycle=json.loads(capsys.readouterr().out)
+    assert cycle['native_watch_appended']==1,json.dumps(cycle,sort_keys=True)
+    # The appended row is the cycle's own receipt, not a fabricated duplicate.
+    assert cycle['checked']==1
+    assert not (sealed & set(reads)),sorted(sealed & set(reads))
+    assert cycle['native_watch_segment_count']==64
+    assert cycle['ready_mutation'] is False
+
+
+def test_capacity_hold_reports_checked_and_segment_count(tmp_path,monkeypatch,capsys):
+    """§12.3: both the loop path and the generic fallback fill real counters."""
+    import hashlib
+    import screener_v33.spot_v4.native_pattern_lane_watch_source_v1 as watch_mod
+    import screener_v33.spot_v4.native_watch_ledger_rotation_v1 as ledger_mod
+
+    def fake_watch(**kw):
+        payload={'model':'SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1',
+                 'status':'PASS_NATIVE_PATTERN_LANE_WATCH_ONLY',
+                 'opportunity_id':kw['opportunity']['opportunity_id'],
+                 'market_context_id':kw['market_context']['market_context_id'],
+                 'episode_index':kw['opportunity']['episode_index'],
+                 'lanes':{'FAST':{},'MEDIUM':{},'SWING':{}},
+                 'decision_authority':'NONE','ready_mutation':False,
+                 'paper_mutation':False,'be_mutation':False,'live_order_change':False}
+        payload['receipt_id']=hashlib.sha256(json.dumps(
+            payload,sort_keys=True,separators=(',',':'),allow_nan=False
+        ).encode()).hexdigest()
+        return payload
+
+    def prepare_root(base):
+        m=runner();args=prepare(base,monkeypatch)
+        args.emit_native_lane_watch=True
+        root=args.state_root
+        root.mkdir(parents=True,exist_ok=True)
+        for n in range(1,65):
+            (root/f'{ledger_mod.PREFIX}{n:06d}{ledger_mod.SUFFIX}').write_bytes(b'')
+        monkeypatch.setattr(watch_mod,
+                            'build_native_pattern_lane_watch_source_v1',fake_watch)
+        return m,args
+
+    def limit(error):
+        def raise_limit(root,row):
+            raise error('NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT')
+        return raise_limit
+
+    # Loop path: the limit is caught where the append happens.
+    m,args=prepare_root(tmp_path/'loop')
+    monkeypatch.setattr(ledger_mod,'append_native_receipt',limit(ValueError))
+    assert m._record_stage_receipts(
+        args,_test_evaluated_at=NOW+timedelta(seconds=10))==3
+    cycle=json.loads(capsys.readouterr().out)
+    assert cycle['status']=='HOLD_NATIVE_LEDGER_CAPACITY'
+    assert cycle['checked']==1
+    assert cycle['native_watch_checked']==1
+    assert cycle['native_watch_segment_count']==64
+    persisted=json.loads((args.state_root/'stage_provenance_cycle_diagnostics.json').read_text())
+    assert persisted['checked']==1
+    assert persisted['native_watch_segment_count']==64
+    assert persisted['native_watch_blocker_counts']=={'NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT':1}
+
+    # Fallback path: the same capacity fact escapes as an OSError.
+    m,args=prepare_root(tmp_path/'fallback')
+    monkeypatch.setattr(ledger_mod,'append_native_receipt',limit(OSError))
+    assert m._record_stage_receipts(
+        args,_test_evaluated_at=NOW+timedelta(seconds=10))==3
+    fallback=json.loads(capsys.readouterr().out)
+    assert fallback['status']=='HOLD_NATIVE_LEDGER_CAPACITY'
+    assert fallback['reason']=='NATIVE_LEDGER_SEGMENT_LIMIT_REACHED'
+    assert fallback['checked']==1
+    assert fallback['native_watch_checked']==1
+    assert fallback['native_watch_appended']==0
+    assert fallback['native_watch_segment_count']==64
+    assert fallback['native_watch_blocker_counts']=={'NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT':1}
+    stored=json.loads((args.state_root/'stage_provenance_cycle_diagnostics.json').read_text())
+    assert stored['status']==fallback['status']
+    assert stored['checked']==1
+    assert stored['native_watch_segment_count']==64
+    assert stored['decision_authority']=='NONE'
