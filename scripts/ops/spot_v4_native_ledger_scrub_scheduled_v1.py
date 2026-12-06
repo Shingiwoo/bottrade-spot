@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""Scheduled native-ledger scrub with SYSTEM-channel alerting (Class D, ops glue).
+
+Runs the *existing* read-only scrub (`--advance-anchor` is never passed here),
+classifies the result, writes a status snapshot, and — only on a real change of
+state, or after a cooldown for a persisting condition — sends one alert to the
+existing Telegram **SYSTEM** route. It never falls back to the generic/signal
+chat: if no SYSTEM route is configured it records `TELEGRAM_SYSTEM_ROUTE_MISSING`
+and sends nothing.
+
+No trading authority, no ledger writes, no anchor writes.
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+MODEL = "SPOT_V4_NATIVE_LEDGER_SCRUB_SCHEDULED_V1"
+DEFAULT_RELEASE_ROOT = Path("/opt/bottrade-spot/releases/eb93c4885e8cd2b136fc2916d23448a85446ea60")
+DEFAULT_STATE_DIR = Path("/var/lib/bottrade-spot-ledger-scrub")
+DEFAULT_ENV_FILE = Path("/home/coin_screener_v4_0_0_rc1_1/.env")
+DEFAULT_LEDGER = Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1")
+DEFAULT_ANCHOR_DIR = Path("/mnt/spot/research/ops_audit_receipts")
+ANCHOR_NAME = "native-ledger-manifest-anchor.json"
+LEVELS = ("OK", "WARN", "ALERT")
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _atomic_json(path: Path, payload: dict, mode: int = 0o600) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=1, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def classify(report: dict | None, returncode: int, *, segment_cap: int,
+             alarm_fraction: float, anchor_segment_count: int | None,
+             stale_segments: int) -> dict:
+    """Pure decision function: scrub output -> (level, reasons, facts)."""
+    reasons: list[str] = []
+    facts: dict = {"scrub_returncode": returncode}
+    if not report:
+        return {"level": "ALERT", "reasons": ["SCRUB_TOOL_FAILED"],
+                "facts": facts, "segment_count": None}
+
+    problems = list(report.get("problems") or [])
+    segment_count = report.get("segment_count")
+    facts.update(segment_count=segment_count, record_count=report.get("record_count"),
+                 status=report.get("status"), problems=problems,
+                 anchor_segment_count=anchor_segment_count)
+    gap = None
+    if isinstance(segment_count, int) and isinstance(anchor_segment_count, int):
+        gap = segment_count - anchor_segment_count
+        facts["anchor_segment_gap"] = gap
+
+    data_problems = [p for p in problems if p != "ANCHOR_MISMATCH"]
+    if "ANCHOR_UNREADABLE" in problems:
+        reasons.append("ANCHOR_UNREADABLE")
+    if data_problems:
+        reasons.extend(data_problems)
+    if returncode not in (0, 2):
+        reasons.append(f"SCRUB_EXIT_{returncode}")
+    if not problems and returncode != 0:
+        reasons.append("SCRUB_NONZERO_WITHOUT_PROBLEMS")
+
+    alarm_at = math.ceil(segment_cap * alarm_fraction)
+    facts["capacity_alarm_segments"] = alarm_at
+    if isinstance(segment_count, int) and segment_count >= alarm_at:
+        reasons.append(f"CAPACITY_ALARM:{segment_count}/{segment_cap}")
+
+    level = "ALERT" if reasons else "OK"
+    if level == "OK" and problems == ["ANCHOR_MISMATCH"]:
+        level = "WARN"
+        reasons.append("ANCHOR_STALE")
+        if gap is not None and gap >= stale_segments:
+            reasons.append(f"ANCHOR_STALE_DEEP:{gap}seg")
+    elif level == "OK" and gap is not None and gap >= stale_segments:
+        level = "WARN"
+        reasons.append(f"ANCHOR_STALE_DEEP:{gap}seg")
+    return {"level": level, "reasons": reasons, "facts": facts,
+            "segment_count": segment_count}
+
+
+def _load_env_file(path: Path) -> None:
+    """Same contract as `screener_v33.telegram_notifier.load_env_file`.
+
+    Existing environment variables always win, and values are never logged.
+    """
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and not os.environ.get(key, "").strip():
+            os.environ[key] = value
+
+
+def _route_system(env_file: Path | None = None) -> tuple[str, str, int | None] | None:
+    """Resolve ONLY the SYSTEM topic of the existing group.
+
+    The SYSTEM destination is the family thread (`TELEGRAM_THREAD_SYSTEM` /
+    `TELEGRAM_SYSTEM_THREAD_ID`) inside the existing chat. Without an explicit
+    SYSTEM thread there is no guarantee the message lands in System rather than
+    General or a signal/dev topic, so nothing is sent.
+    """
+    if env_file is not None:
+        _load_env_file(env_file)
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN")
+             or os.environ.get("TELEGRAM_SPOT_BOT_TOKEN")
+             or os.environ.get("TELEGRAM_TOKEN") or "").strip()
+    chat = (os.environ.get("TELEGRAM_CHAT_SYSTEM")
+            or os.environ.get("TELEGRAM_SYSTEM_CHAT_ID")
+            or os.environ.get("TELEGRAM_CHAT_ID")
+            or os.environ.get("TELEGRAM_SPOT_CHAT_ID") or "").strip()
+    raw = (os.environ.get("TELEGRAM_THREAD_SYSTEM")
+           or os.environ.get("TELEGRAM_SYSTEM_THREAD_ID") or "").strip()
+    if not token or not chat or not raw:
+        return None
+    try:
+        thread = int(raw)
+    except ValueError:
+        return None
+    return token, chat, thread
+
+
+def build_payload(chat_id: str, text: str, thread_id: int | None) -> dict:
+    """Telegram Bot API payload: HTML parse mode, no link preview, ≤4096 chars."""
+    payload = {"chat_id": chat_id, "text": text[:4096], "parse_mode": "HTML",
+               "disable_web_page_preview": True}
+    if thread_id is not None:
+        payload["message_thread_id"] = thread_id
+    return payload
+
+
+def send_system_message(text: str, timeout: int = 15,
+                        env_file: Path | None = None) -> dict:
+    route = _route_system(env_file)
+    if route is None:
+        return {"ok": False, "reason": "TELEGRAM_SYSTEM_ROUTE_MISSING"}
+    token, chat, thread = route
+    payload = build_payload(chat, text, thread)
+    request = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            body = json.loads(response.read())
+    except (urllib.error.URLError, ValueError, OSError) as exc:
+        return {"ok": False, "reason": f"TELEGRAM_SEND_ERROR:{type(exc).__name__}"}
+    if not body.get("ok"):
+        return {"ok": False, "reason": "TELEGRAM_API_REJECTED"}
+    return {"ok": True, "reason": "DELIVERED",
+            "message_id": (body.get("result") or {}).get("message_id"),
+            "chat_id_suffix": str(chat)[-4:], "message_thread_id": thread}
+
+
+def _cooldown_hours(level: str, args) -> float:
+    return args.warn_cooldown_hours if level == "WARN" else args.alert_cooldown_hours
+
+
+def should_notify(result: dict, state: dict, *, now: datetime, args) -> dict:
+    """Decide whether to send, keeping notifications change-driven (no spam)."""
+    level = result["level"]
+    signature = f"{level}|" + ",".join(sorted(result["reasons"]))
+    notified_signature = state.get("last_notified_signature")
+    last_level = state.get("last_level")
+    decision = {"notify": False, "kind": None, "signature": signature}
+
+    if level == "OK":
+        if last_level in ("ALERT", "WARN") and state.get("last_notified_reasons"):
+            decision.update(notify=True, kind="RECOVERY")
+        return decision
+
+    if signature != notified_signature:
+        decision.update(notify=True, kind="NEW_" + level)
+        return decision
+
+    if level == "WARN" and not any(r.startswith("ANCHOR_STALE_DEEP") for r in result["reasons"]):
+        # Benign rotation with a shallow anchor gap: one message per change only.
+        return decision
+
+    sent_at = state.get("last_notified_at")
+    if sent_at:
+        try:
+            previous = datetime.fromisoformat(sent_at)
+            if previous.tzinfo is None:
+                previous = previous.replace(tzinfo=timezone.utc)
+            if now - previous < timedelta(hours=_cooldown_hours(level, args)):
+                return decision
+        except ValueError:
+            pass
+    decision.update(notify=True, kind="REMINDER_" + level)
+    return decision
+
+
+def format_message(result: dict, decision: dict) -> str:
+    level = result["level"]
+    reasons = ", ".join(html.escape(r) for r in result["reasons"])
+    facts = result["facts"]
+    kind = decision["kind"]
+    if kind == "RECOVERY":
+        head = "✅ <b>Native ledger scrub pulih</b>"
+    elif level == "ALERT":
+        head = "🚨 <b>Native ledger scrub ALERT</b>"
+    else:
+        head = "⚠️ <b>Native ledger scrub WARN</b>"
+    lines = [head, f"• Alasan: <code>{reasons}</code>"]
+    if facts.get("segment_count") is not None:
+        lines.append(f"• Segmen: {facts['segment_count']} · record: {facts.get('record_count')}")
+    if facts.get("anchor_segment_count") is not None:
+        lines.append(f"• Anchor: seg-{facts['anchor_segment_count']}"
+                     f" · selisih: {facts.get('anchor_segment_gap')}")
+    if facts.get("capacity_alarm_segments"):
+        lines.append(f"• Kapasitas: alarm di {facts['capacity_alarm_segments']} segmen")
+    if kind and kind.startswith("REMINDER"):
+        lines.append("<i>Peringatan berulang (cooldown); bukan pesan baru.</i>")
+    if level == "WARN" and any(r.startswith("ANCHOR_STALE") for r in result["reasons"]):
+        lines.append("Rotasi sah: jalankan scrub bersih lalu "
+                     "<code>--advance-anchor</code>.")
+    lines.append(f"<i>{MODEL}</i>")
+    return "\n".join(lines)
+
+
+def run_scrub(args) -> tuple[dict | None, int]:
+    release_root = Path(os.environ.get("SPOT_V4_RELEASE_ROOT",
+                                       str(args.release_root))).resolve()
+    python = release_root / "venv/bin/python"
+    tool = release_root / "app/scripts/ops/spot_v4_native_ledger_scrub_v1.py"
+    if not python.exists() or not tool.exists():
+        return None, 127
+    command = [str(python), str(tool), "--root", str(args.root),
+               "--anchor-dir", str(args.anchor_dir)]
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(release_root / "app")
+    completed = subprocess.run(command, capture_output=True, text=True,
+                               timeout=args.timeout_seconds, env=env)
+    report = None
+    for line in reversed((completed.stdout or "").strip().splitlines()):
+        line = line.strip()
+        if line.startswith("{") and line.endswith("}"):
+            try:
+                report = json.loads(line)
+                break
+            except ValueError:
+                continue
+    return report, completed.returncode
+
+
+def read_anchor_segment_count(anchor_dir: Path) -> int | None:
+    try:
+        payload = json.loads((anchor_dir / ANCHOR_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    value = payload.get("segment_count")
+    return value if isinstance(value, int) else None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=DEFAULT_LEDGER)
+    parser.add_argument("--anchor-dir", type=Path, default=DEFAULT_ANCHOR_DIR)
+    parser.add_argument("--state-dir", type=Path, default=DEFAULT_STATE_DIR)
+    parser.add_argument("--release-root", type=Path, default=DEFAULT_RELEASE_ROOT)
+    parser.add_argument("--segment-cap", type=int, default=512)
+    parser.add_argument("--alarm-fraction", type=float, default=0.8)
+    parser.add_argument("--stale-segments", type=int, default=6)
+    parser.add_argument("--alert-cooldown-hours", type=float, default=12.0)
+    parser.add_argument("--warn-cooldown-hours", type=float, default=24.0)
+    parser.add_argument("--timeout-seconds", type=int, default=600)
+    parser.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+    parser.add_argument("--no-notify", action="store_true")
+    args = parser.parse_args(argv)
+
+    report, returncode = run_scrub(args)
+    result = classify(report, returncode, segment_cap=args.segment_cap,
+                      alarm_fraction=args.alarm_fraction,
+                      anchor_segment_count=read_anchor_segment_count(args.anchor_dir),
+                      stale_segments=args.stale_segments)
+
+    now = datetime.now(timezone.utc)
+    state_path = args.state_dir / "notify_state.json"
+    try:
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+
+    decision = should_notify(result, state, now=now, args=args)
+    delivery = {"notify": decision["notify"], "kind": decision["kind"],
+                "sent": False, "reason": "NOT_ATTEMPTED"}
+    if decision["notify"] and not args.no_notify:
+        delivery = send_system_message(format_message(result, decision),
+                                       env_file=args.env_file)
+        delivery["kind"] = decision["kind"]
+        if delivery.get("ok"):
+            state["last_notified_signature"] = decision["signature"]
+            state["last_notified_at"] = now.isoformat()
+            state["last_notified_reasons"] = result["reasons"]
+    elif not decision["notify"]:
+        delivery["reason"] = "SUPPRESSED_NO_CHANGE_OR_COOLDOWN"
+
+    status = {
+        "model": MODEL, "evaluated_at": now.isoformat(),
+        "level": result["level"], "reasons": result["reasons"],
+        "signature": decision["signature"], **result["facts"],
+        "notification": delivery,
+        "ledger_root": str(args.root), "anchor_dir": str(args.anchor_dir),
+        "authority": "OPERATIONS_READ_ONLY", "ledger_write": False,
+        "anchor_write": False, "strategy_mutation": False,
+        "paper_mutation": False, "telegram_signal_mutation": False,
+    }
+    _atomic_json(args.state_dir / "status.json", status)
+    _atomic_json(state_path, {**state, "last_level": result["level"],
+                              "last_reasons": result["reasons"],
+                              "last_evaluated_at": now.isoformat()})
+    print(json.dumps(status, sort_keys=True))
+    return 3 if result["level"] == "ALERT" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
