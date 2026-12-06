@@ -245,6 +245,7 @@ P7  presentation refinement that helps the operator use the above
 
 ## Canonical navigation
 
+- **AI architecture handoff (read first):** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Primary system objective:** [docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md](docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md)
 - System contract: [docs/canonical/SYSTEM_CONTRACT.md](docs/canonical/SYSTEM_CONTRACT.md)
 - Lane capture objectives: [docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md](docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md)

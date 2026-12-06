@@ -1,3 +1,5 @@
+> Fast AI-oriented map: [`../ARCHITECTURE.md`](../ARCHITECTURE.md). This file is the append-only operational log; read only its newest 1–3 sections.
+
 ## 8 NOV 2026 19:44 WIB — GLOBAL BS ARCHITECTURE / REAL WEEKLY RUN RECONCILIATION
 
 **Latest evidence:** `docs/operations/BS_GLOBAL_ARCHITECTURE_AUDIT_20261108_1944.md`. At read-only audit GitHub main and VPS detached source HEAD were `0aa1fce90540f28bf0f646bf0a8011a25d8052a0` (post-PR #1915), distinct from effective immutable BS `ea9bc7cc`, PAPER `e82dba91` and Web `web-s3-ui-recovery-a8af9d16-20261101`. This is **documentation only**; no VPS source checkout sync, runtime change, restart, code patch, new timer/owner, BE/LIVE or Web UI edit.
