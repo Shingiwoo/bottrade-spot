@@ -34,6 +34,46 @@ DEFAULT_ANCHOR_DIR = Path("/mnt/spot/research/ops_audit_receipts")
 ANCHOR_NAME = "native-ledger-manifest-anchor.json"
 LEVELS = ("OK", "WARN", "ALERT")
 
+# Scrub vocabulary this wrapper understands. Anything else is fail-closed:
+# a new status/reason must never be silently reported as OK (D1 gap).
+LEGACY_STATUSES = frozenset({"PASS", "INVALID", "UNAVAILABLE"})
+WARN_STATUSES = frozenset({"PASS_GROWTH", "ANCHOR_STALE_DEEP"})
+ALERT_STATUSES = frozenset({
+    "ALERT_PREFIX_TAMPERED",
+    "ALERT_PREFIX_MISSING_OR_GAP",
+    "ALERT_LEDGER_SHORTER_THAN_ANCHOR",
+    "ADVANCE_REFUSED_LEDGER_SHORTER",
+    "ADVANCE_REFUSED_PREFIX_CHANGED",
+    "ADVANCE_REFUSED_ANCHOR_UNREADABLE",
+})
+KNOWN_STATUSES = LEGACY_STATUSES | WARN_STATUSES | ALERT_STATUSES | {"OK"}
+KNOWN_REASON_BASES = frozenset({
+    "MANIFEST_MISSING", "MANIFEST_SEGMENT_COUNT_MISMATCH",
+    "MANIFEST_ANCHOR_MISMATCH", "MANIFEST_OR_SEGMENT_MISMATCH",
+    "PASS_GROWTH", "ANCHOR_STALE", "ANCHOR_STALE_DEEP", "PREFIX_VERIFIED",
+    "ALERT_PREFIX_TAMPERED", "PREFIX_TAMPERED",
+    "ALERT_PREFIX_MISSING_OR_GAP", "PREFIX_MISSING_OR_GAP",
+    "ALERT_LEDGER_SHORTER_THAN_ANCHOR",
+    "ADVANCE_REFUSED_LEDGER_SHORTER", "ADVANCE_REFUSED_PREFIX_CHANGED",
+    "ADVANCE_REFUSED_ANCHOR_UNREADABLE",
+})
+ALERT_REASON_BASES = frozenset({
+    "ALERT_PREFIX_TAMPERED", "PREFIX_TAMPERED",
+    "ALERT_PREFIX_MISSING_OR_GAP", "PREFIX_MISSING_OR_GAP",
+    "ALERT_LEDGER_SHORTER_THAN_ANCHOR",
+    "ADVANCE_REFUSED_LEDGER_SHORTER", "ADVANCE_REFUSED_PREFIX_CHANGED",
+    "ADVANCE_REFUSED_ANCHOR_UNREADABLE",
+})
+
+
+def _base(token) -> object:
+    return token.split(":", 1)[0] if isinstance(token, str) else token
+
+
+def _known_reason(reason) -> bool:
+    return reason is None or (isinstance(reason, str)
+                              and _base(reason) in KNOWN_REASON_BASES)
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -57,18 +97,24 @@ def _atomic_json(path: Path, payload: dict, mode: int = 0o600) -> None:
 
 def classify(report: dict | None, returncode: int, *, segment_cap: int,
              alarm_fraction: float, anchor_segment_count: int | None,
-             stale_segments: int) -> dict:
+             stale_segments: int, timed_out: bool = False) -> dict:
     """Pure decision function: scrub output -> (level, reasons, facts)."""
     reasons: list[str] = []
     facts: dict = {"scrub_returncode": returncode}
+    if timed_out:
+        facts["scrub_timeout"] = True
+        return {"level": "ALERT", "reasons": ["SCRUB_TIMEOUT"],
+                "facts": facts, "segment_count": None}
     if not report:
         return {"level": "ALERT", "reasons": ["SCRUB_TOOL_FAILED"],
                 "facts": facts, "segment_count": None}
 
     problems = list(report.get("problems") or [])
     segment_count = report.get("segment_count")
+    status = report.get("status")
+    reason = report.get("reason")
     facts.update(segment_count=segment_count, record_count=report.get("record_count"),
-                 status=report.get("status"), problems=problems,
+                 status=status, reason=reason, problems=problems,
                  anchor_segment_count=anchor_segment_count)
     gap = None
     if isinstance(segment_count, int) and isinstance(anchor_segment_count, int):
@@ -85,20 +131,49 @@ def classify(report: dict | None, returncode: int, *, segment_cap: int,
     if not problems and returncode != 0:
         reasons.append("SCRUB_NONZERO_WITHOUT_PROBLEMS")
 
+    # D1 gap: v1 only looked at `problems`. A new status/reason with
+    # problems=[] and rc=0 used to be silent OK; fail closed instead.
+    # INVALID/UNAVAILABLE keep their free-form exception reason (rc=2 already
+    # maps to ALERT), so existing v1 output is unchanged.
+    if status not in KNOWN_STATUSES:
+        reasons.append(f"SCRUB_UNKNOWN_STATUS:{status}")
+    elif status not in ("INVALID", "UNAVAILABLE") and not _known_reason(reason):
+        reasons.append(f"SCRUB_UNKNOWN_STATUS:{reason}")
+
+    # B2 vocabulary can also arrive as a reason/problem on a legacy status.
+    for token in list(problems) + ([reason] if isinstance(reason, str) else []):
+        if _base(token) in ALERT_REASON_BASES and token not in reasons:
+            reasons.append(token)
+
     alarm_at = math.ceil(segment_cap * alarm_fraction)
     facts["capacity_alarm_segments"] = alarm_at
     if isinstance(segment_count, int) and segment_count >= alarm_at:
         reasons.append(f"CAPACITY_ALARM:{segment_count}/{segment_cap}")
 
     level = "ALERT" if reasons else "OK"
-    if level == "OK" and problems == ["ANCHOR_MISMATCH"]:
-        level = "WARN"
-        reasons.append("ANCHOR_STALE")
-        if gap is not None and gap >= stale_segments:
+    if level == "OK" and status in LEGACY_STATUSES:
+        # Legacy v1 threshold stays gap>=6: v1 does not prove the prefix, so
+        # the new 30-segment threshold must NOT be applied to its output.
+        if problems == ["ANCHOR_MISMATCH"]:
+            level = "WARN"
+            reasons.append("ANCHOR_STALE")
+            if gap is not None and gap >= stale_segments:
+                reasons.append(f"ANCHOR_STALE_DEEP:{gap}seg")
+        elif gap is not None and gap >= stale_segments:
+            level = "WARN"
             reasons.append(f"ANCHOR_STALE_DEEP:{gap}seg")
-    elif level == "OK" and gap is not None and gap >= stale_segments:
+    elif level == "OK" and status == "PASS_GROWTH":
         level = "WARN"
-        reasons.append(f"ANCHOR_STALE_DEEP:{gap}seg")
+        reasons.append("PASS_GROWTH")
+        if gap is not None and gap > 0:
+            reasons.append(f"ANCHOR_STALE:{gap}seg")
+    elif level == "OK" and status == "ANCHOR_STALE_DEEP":
+        level = "WARN"
+        reasons.append("ANCHOR_STALE_DEEP" if gap is None
+                       else f"ANCHOR_STALE_DEEP:{gap}seg")
+    elif level == "OK" and status in ALERT_STATUSES:
+        level = "ALERT"
+        reasons.append(status)
     return {"level": level, "reasons": reasons, "facts": facts,
             "segment_count": segment_count}
 
@@ -250,19 +325,27 @@ def format_message(result: dict, decision: dict) -> str:
     return "\n".join(lines)
 
 
-def run_scrub(args) -> tuple[dict | None, int]:
+def run_scrub(args) -> tuple[dict | None, int, bool]:
+    """Run the read-only scrub. Returns (report, returncode, timed_out).
+
+    `subprocess.run(timeout=...)` kills and reaps the child before raising
+    `TimeoutExpired`, so no scrub process is left behind.
+    """
     release_root = Path(os.environ.get("SPOT_V4_RELEASE_ROOT",
                                        str(args.release_root))).resolve()
     python = release_root / "venv/bin/python"
     tool = release_root / "app/scripts/ops/spot_v4_native_ledger_scrub_v1.py"
     if not python.exists() or not tool.exists():
-        return None, 127
+        return None, 127, False
     command = [str(python), str(tool), "--root", str(args.root),
                "--anchor-dir", str(args.anchor_dir)]
     env = dict(os.environ)
     env["PYTHONPATH"] = str(release_root / "app")
-    completed = subprocess.run(command, capture_output=True, text=True,
-                               timeout=args.timeout_seconds, env=env)
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True,
+                                   timeout=args.timeout_seconds, env=env)
+    except subprocess.TimeoutExpired:
+        return None, 124, True
     report = None
     for line in reversed((completed.stdout or "").strip().splitlines()):
         line = line.strip()
@@ -272,7 +355,7 @@ def run_scrub(args) -> tuple[dict | None, int]:
                 break
             except ValueError:
                 continue
-    return report, completed.returncode
+    return report, completed.returncode, False
 
 
 def read_anchor_segment_count(anchor_dir: Path) -> int | None:
@@ -300,11 +383,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-notify", action="store_true")
     args = parser.parse_args(argv)
 
-    report, returncode = run_scrub(args)
+    report, returncode, timed_out = run_scrub(args)
     result = classify(report, returncode, segment_cap=args.segment_cap,
                       alarm_fraction=args.alarm_fraction,
                       anchor_segment_count=read_anchor_segment_count(args.anchor_dir),
-                      stale_segments=args.stale_segments)
+                      stale_segments=args.stale_segments, timed_out=timed_out)
 
     now = datetime.now(timezone.utc)
     state_path = args.state_dir / "notify_state.json"
