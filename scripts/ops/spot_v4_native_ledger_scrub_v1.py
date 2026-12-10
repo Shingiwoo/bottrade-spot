@@ -15,12 +15,28 @@ anchor is archived under `<anchor-dir>/anchors/`, and only then is the new
 anchor written. Without it a rotated ledger keeps failing closed
 (`MANIFEST_ANCHOR_MISMATCH`) forever, which is what D1 intended for tampering
 but not for normal growth.
+
+Tahap 1 (v1-compatible prefix check): with an anchor present, the scrub
+recomputes `sha256(manifest[:anchor.segment_count])` and compares it with the
+anchor's `manifest_sha256` and `last_segment_sha256`. A verified prefix plus a
+longer ledger is reported as `PASS_GROWTH` (or `ANCHOR_STALE_DEEP` after 30
+segments) instead of a generic anchor mismatch; a changed prefix is
+`ALERT_PREFIX_TAMPERED`; a shorter ledger is
+`ALERT_LEDGER_SHORTER_THAN_ANCHOR`. The anchor schema itself is unchanged.
+
+`--advance-anchor` now guards magnitude and prefix as well: a shorter ledger or
+a changed prefix is refused unless `--acknowledge-loss --loss-reason "..."` is
+given, in which case the old anchor is archived and an append-only
+`advance-receipts.jsonl` records the acknowledged loss. A corrupt anchor is
+always refused, even with the acknowledgement flags.
 """
 from __future__ import annotations
 
 import argparse
+import getpass
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -28,6 +44,49 @@ from screener_v33.spot_v4 import native_watch_ledger_rotation_v1 as ledger
 
 MODEL = "SPOT_V4_NATIVE_LEDGER_SCRUB_V1"
 ANCHOR = "native-ledger-manifest-anchor.json"
+ADVANCE_RECEIPTS = "advance-receipts.jsonl"
+DEEP_ANCHOR_GAP = 30
+
+
+def _entries_sha256(entries: list) -> str:
+    """Canonical digest of a manifest slice, byte-for-byte the v1 anchor form."""
+    return hashlib.sha256(json.dumps(
+        entries, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+
+
+def _document_sha256(document: dict) -> str:
+    return hashlib.sha256(json.dumps(
+        document, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+
+
+def _problem_segment(token) -> int | None:
+    """Extract the 6-digit segment id from `PROBLEM:000001[:...]` tokens."""
+    if not isinstance(token, str):
+        return None
+    for part in token.split(":")[1:]:
+        if len(part) == 6 and part.isdigit():
+            return int(part)
+    return None
+
+
+def _in_anchored_prefix(token, anchored: int) -> bool:
+    number = _problem_segment(token)
+    return number is not None and 1 <= number <= anchored
+
+
+def _append_advance_receipt(directory: Path, receipt: dict) -> None:
+    """Append one line to the anchor-directory audit trail (never rewritten)."""
+    path = Path(directory) / ADVANCE_RECEIPTS
+    payload = (json.dumps(receipt, sort_keys=True, separators=(",", ":"),
+                          allow_nan=False) + "\n").encode("utf-8")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        ledger._write_all(fd, payload)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def _anchor_path(directory: Path) -> Path:
@@ -70,7 +129,9 @@ def _archive_anchor(directory: Path, anchor: dict) -> Path:
 
 
 def scrub(root: Path, init_manifest: bool = False, anchor_dir: Path | None = None,
-          advance_anchor: bool = False) -> dict:
+          advance_anchor: bool = False, acknowledge_loss: bool = False,
+          loss_reason: str | None = None, operator: str | None = None,
+          deep_gap_segments: int = DEEP_ANCHOR_GAP) -> dict:
     root = Path(root)
     report = {
         "model": MODEL,
@@ -145,6 +206,9 @@ def scrub(root: Path, init_manifest: bool = False, anchor_dir: Path | None = Non
             "last_segment_sha256": previous,
             "last_segment_id": entries[-1]["segment_id"] if entries else "",
         }
+        anchor_state = None
+        anchor_gap = None
+        anchored = 0
         if anchor_dir is not None:
             anchor = _load_anchor(anchor_dir)
             if anchor is None:
@@ -157,44 +221,144 @@ def scrub(root: Path, init_manifest: bool = False, anchor_dir: Path | None = Non
                 )
                 report["anchor"] = str(_anchor_path(anchor_dir))
                 report["state_write"] = True
+                anchor_state = "INITIALIZED"
             elif not anchor:
                 # Unreadable anchor: fail closed even with --advance-anchor. A
                 # corrupted comparator must never be replaced by a fresh one.
                 report["problems"].append("ANCHOR_UNREADABLE")
                 report["problems"].append("ANCHOR_MISMATCH")
-            elif any(anchor.get(key) != value
-                     for key, value in anchor_core.items()):
-                # Never advance over a manifest this run rebuilt: that is the
-                # exact laundering path D1 exists to block.
-                if not advance_anchor:
+                anchor_state = "UNREADABLE"
+            else:
+                count = anchor.get("segment_count")
+                if not isinstance(count, int) or count < 0:
+                    report["problems"].append("ANCHOR_UNREADABLE")
                     report["problems"].append("ANCHOR_MISMATCH")
-                elif report["problems"]:
+                    anchor_state = "UNREADABLE"
+                else:
+                    anchored = count
+                    if count > len(entries):
+                        # L5 on the compare path: the anchor commits to more
+                        # segments than the ledger still has.
+                        anchor_state = "LEDGER_SHORTER"
+                    else:
+                        # Tahap 1 keeps the v1 anchor schema: the anchor only
+                        # stores the aggregate digest of `manifest[:count]`.
+                        # Recomputing it proves no anchored entry was rewritten.
+                        prefix_sha = _entries_sha256(entries[:count])
+                        prefix_last = (entries[count - 1].get("sha256")
+                                       if count else "")
+                        if (prefix_sha == anchor.get("manifest_sha256")
+                                and prefix_last == anchor.get("last_segment_sha256")
+                                and anchor.get("ledger_root") == str(root)):
+                            anchor_state = "PREFIX_VERIFIED"
+                        elif report.get("manifest_initialized"):
+                            # A rebuild stamps a fresh sealed_at, so an anchor
+                            # mismatch is expected; keep the old refusal.
+                            anchor_state = "MANIFEST_REBUILT"
+                        else:
+                            anchor_state = "PREFIX_CHANGED"
+                    if anchor_state == "PREFIX_VERIFIED":
+                        anchor_gap = len(entries) - count
+
+            if advance_anchor:
+                if anchor_state == "UNREADABLE":
+                    report.update(
+                        status="ADVANCE_REFUSED_ANCHOR_UNREADABLE",
+                        reason="ADVANCE_REFUSED_ANCHOR_UNREADABLE")
+                    return report
+                if report["problems"]:
                     # The ledger itself is already bad; blaming the anchor would
                     # hide that, so keep the data problem as the reason.
                     report["problems"].append("ANCHOR_NOT_ADVANCED_DATA_INVALID")
-                elif report.get("manifest_initialized"):
-                    report["problems"].append("ANCHOR_MISMATCH")
+                elif anchor_state == "MANIFEST_REBUILT":
                     report["problems"].append("ANCHOR_NOT_ADVANCED_MANIFEST_REBUILT")
-                else:
+                elif anchor_state in ("LEDGER_SHORTER", "PREFIX_CHANGED"):
+                    refusal = ("ADVANCE_REFUSED_LEDGER_SHORTER"
+                               if anchor_state == "LEDGER_SHORTER"
+                               else "ADVANCE_REFUSED_PREFIX_CHANGED")
+                    if not acknowledge_loss:
+                        report.update(status=refusal, reason=refusal)
+                        return report
+                    if not loss_reason:
+                        report.update(
+                            status="ADVANCE_REFUSED_LOSS_REASON_REQUIRED",
+                            reason="ADVANCE_REFUSED_LOSS_REASON_REQUIRED")
+                        return report
                     archived = _archive_anchor(anchor_dir, anchor)
-                    ledger._atomic_write_json(
-                        _anchor_path(anchor_dir),
-                        dict(anchor_core, sealed_record_count=sealed_total,
-                             record_count=total, scrubbed_at=ledger._utc_now()),
-                    )
+                    new_anchor = dict(
+                        anchor_core, sealed_record_count=sealed_total,
+                        record_count=total, scrubbed_at=ledger._utc_now())
+                    _append_advance_receipt(anchor_dir, {
+                        "at": ledger._utc_now(),
+                        "old_segment_count": anchored,
+                        "new_segment_count": len(entries),
+                        "records_lost": max(
+                            0, int(anchor.get("record_count") or 0) - total),
+                        "prefix_mismatch_segments": (
+                            max(0, anchored - len(entries))
+                            if anchor_state == "LEDGER_SHORTER" else None),
+                        "prefix_mismatch_localized": False,
+                        "reason": loss_reason,
+                        "operator": operator or getpass.getuser(),
+                        "acknowledge_loss": True,
+                        "old_anchor_sha256": _document_sha256(anchor),
+                        "new_anchor_sha256": _document_sha256(new_anchor),
+                    })
+                    ledger._atomic_write_json(_anchor_path(anchor_dir), new_anchor)
                     report["anchor"] = str(_anchor_path(anchor_dir))
                     report["anchor_advanced"] = True
                     report["anchor_previous_archived"] = str(archived)
                     report["state_write"] = True
-            elif advance_anchor:
-                # Nothing to advance; explicit so a caller can tell the
-                # difference between "already current" and "never asked".
-                report["anchor_advanced"] = False
+                    anchor_state = "ADVANCED"
+                    anchor_gap = None
+                elif anchor_state == "PREFIX_VERIFIED":
+                    if any(anchor.get(key) != value
+                           for key, value in anchor_core.items()):
+                        archived = _archive_anchor(anchor_dir, anchor)
+                        ledger._atomic_write_json(
+                            _anchor_path(anchor_dir),
+                            dict(anchor_core, sealed_record_count=sealed_total,
+                                 record_count=total,
+                                 scrubbed_at=ledger._utc_now()),
+                        )
+                        report["anchor"] = str(_anchor_path(anchor_dir))
+                        report["anchor_advanced"] = True
+                        report["anchor_previous_archived"] = str(archived)
+                        report["state_write"] = True
+                        anchor_state = "ADVANCED"
+                        anchor_gap = None
+                    else:
+                        # Nothing to advance; explicit so a caller can tell the
+                        # difference between "already current" and "never asked".
+                        report["anchor_advanced"] = False
+        if anchor_state == "MANIFEST_REBUILT" and not report["problems"]:
+            report["problems"].append("ANCHOR_MISMATCH")
         if report["problems"]:
-            reason = ("MANIFEST_ANCHOR_MISMATCH"
-                      if "ANCHOR_MISMATCH" in report["problems"]
-                      else "MANIFEST_OR_SEGMENT_MISMATCH")
-            report.update(status="INVALID", reason=reason)
+            if (anchor_state == "PREFIX_VERIFIED"
+                    and any(_in_anchored_prefix(token, anchored)
+                            for token in report["problems"])):
+                # T3b/T3c: anchored bytes no longer match their sealed entry.
+                report.update(status="ALERT_PREFIX_TAMPERED",
+                              reason="PREFIX_TAMPERED")
+            else:
+                reason = ("MANIFEST_ANCHOR_MISMATCH"
+                          if "ANCHOR_MISMATCH" in report["problems"]
+                          else "MANIFEST_OR_SEGMENT_MISMATCH")
+                report.update(status="INVALID", reason=reason)
+        elif anchor_state == "LEDGER_SHORTER":
+            report.update(
+                status="ALERT_LEDGER_SHORTER_THAN_ANCHOR",
+                reason=(f"ALERT_LEDGER_SHORTER_THAN_ANCHOR:"
+                        f"{len(entries)}/{anchored}"))
+        elif anchor_state == "PREFIX_CHANGED":
+            report.update(status="ALERT_PREFIX_TAMPERED",
+                          reason="PREFIX_TAMPERED")
+        elif anchor_state == "PREFIX_VERIFIED" and anchor_gap:
+            if anchor_gap >= deep_gap_segments:
+                report.update(status="ANCHOR_STALE_DEEP",
+                              reason=f"ANCHOR_STALE_DEEP:{anchor_gap}seg")
+            else:
+                report.update(status="PASS_GROWTH", reason="PASS_GROWTH")
         return report
     except ValueError as exc:
         report.update(status="INVALID", reason=str(exc))
@@ -216,13 +380,26 @@ def main(argv=None) -> int:
     parser.add_argument("--advance-anchor", action="store_true",
                         help="after a clean scrub, archive the previous anchor"
                              " and write the current one (explicit write)")
+    parser.add_argument("--acknowledge-loss", action="store_true",
+                        help="allow --advance-anchor to accept a shorter ledger"
+                             " or a changed prefix; requires --loss-reason")
+    parser.add_argument("--loss-reason", default=None,
+                        help="operator reason stored in advance-receipts.jsonl")
+    parser.add_argument("--operator", default=None,
+                        help="operator name stored in the advance receipt")
     args = parser.parse_args(argv)
     if args.advance_anchor and args.anchor_dir is None:
         parser.error("--advance-anchor requires --anchor-dir")
+    if args.acknowledge_loss and not args.loss_reason:
+        parser.error("--acknowledge-loss requires --loss-reason")
     report = scrub(args.root, args.init_manifest, args.anchor_dir,
-                   args.advance_anchor)
+                   args.advance_anchor, args.acknowledge_loss,
+                   args.loss_reason, args.operator)
     print(json.dumps(report, sort_keys=True))
-    return 0 if report["status"] == "PASS" else 2
+    # Growth and a deep-but-proven stale anchor are warnings, not failures. A
+    # non-zero exit here would make the scheduled wrapper alert on them.
+    return 0 if report["status"] in ("PASS", "PASS_GROWTH",
+                                     "ANCHOR_STALE_DEEP") else 2
 
 
 if __name__ == "__main__":
