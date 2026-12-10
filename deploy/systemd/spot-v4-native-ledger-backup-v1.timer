@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily Spot v4 native WATCH ledger backup (03:45, after the scrub)
+
+[Timer]
+# 03:45 is after the 03:17+0..10 min scrub, so the manifest/anchor are current.
+OnCalendar=*-*-* 03:45:00
+RandomizedDelaySec=300
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
