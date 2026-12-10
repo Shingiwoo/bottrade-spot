@@ -1,13 +1,14 @@
 # Runbook Kapasitas — Native WATCH Ledger ke 2048 Segmen
 
 **Tanggal:** 2026-12-09
-**Status:** `DESIGN + SANDBOX BENCHMARK / NO PRODUCTION CHANGE`
+**Status:** `IMPLEMENTED ON BRANCH ledger-capacity-2048-20261210 / NO DEPLOY`
 **Target:** `MAX_SEGMENTS = 2048` (alarm 80% = 1638, batas keras 2048)
 **Dasar:** generator sintetis A4c bertanda tangan valid; sandbox `/var/tmp/ledger_next_20261209_capacity`
 (dihapus setelah pengukuran). Disk tersedia di awal **195 GB**; pemakaian benchmark ±250 MB; bersih.
 
-> Dokumen ini **tidak** mengubah kode/konstanta. Implementasi menunggu persetujuan operator
-> dan **setelah** Tahap 1 anchor (lihat §7).
+> Implementasi ada di branch `ledger-capacity-2048-20261210` (PR terpisah). Konstanta di
+> produksi **belum berubah**; deploy menunggu persetujuan operator dan **setelah** wrapper v2
+> serta Tahap 1 anchor (lihat §7 dan §9).
 
 ---
 
@@ -155,7 +156,37 @@ Alasan:
 sebelum tanggal itu, dengan buffer minimal satu bulan (target internal **2027-02-01**).
 Batas keras 512 sekitar **2027-04-02**; jangan dekati tanpa cap baru.
 
-## 8. Bukti dan batasan
+## 8a. Implementasi di branch (2026-12-10)
+
+| Berkas | Perubahan |
+|---|---|
+| `screener_v33/spot_v4/native_watch_ledger_limits_v1.py` | `MAX_SEGMENTS=2048`, `MAX_TOTAL_BYTES=18_500_000_000`, `MAX_MANIFEST_BYTES=4_000_000` (baru, sumber terpusat) |
+| `screener_v33/spot_v4/native_watch_ledger_rotation_v1.py` | impor `MAX_MANIFEST_BYTES` dari modul limits (literal 2 MB dihapus) |
+| `scripts/ops/spot_v4_native_ledger_status_v1.py` | target proyeksi + field alarm diturunkan dari limits (`1638`, `2048`) |
+| wrapper repo | alarm memakai `round()` (bukan `ceil`) agar 2048 × 0,8 = **1638**, konsisten dengan limits |
+| test | limits/status/alarm diparameterkan untuk cap 512 dan 2048 |
+
+Bukti sandbox (2026-12-10, dihapus setelah diukur):
+
+- `test-runs/capacity-bench-2048-20261210.json` — N=2048: manifest **1.003.582 B** (< 4 MB),
+  indeks 7.577.600 B, bootstrap manifest 5.860 ms, append steady median **39,35 ms**,
+  scrub **1.792 ms**, `PASS`, 82.017 record.
+- `test-runs/capacity-boundary-2048-20261210.json` — 2048 segmen tersegel + aktif
+  7.999.900 B: append berikutnya ditolak `ValueError:NATIVE_LEDGER_ARCHIVE_SEGMENT_LIMIT`
+  dan panjang aktif **tidak berubah** (`active_unchanged=true`).
+- Suite fokus: `67 passed` (rotation, limits, status, alarm 512/2048, wrapper).
+
+## 8b. Rencana rilis + rollback
+
+1. Merge PR kapasitas setelah review; bangun **rilis immutable baru** dari SHA hasil merge.
+2. Deploy konstanta lebih dulu; wrapper/status boleh menyusul. Tidak ada migrasi data.
+3. Canary read-only: status + scrub pada salinan produksi harus `PASS`, alarm `1638`, target
+   proyeksi `1638/2048`; wrapper dengan `--segment-cap 2048`.
+4. **Rollback** `MAX_SEGMENTS` ke 512 **hanya selama segmen tersegel <= 512**. Setelah ledger
+   melewati 512, rollback membuat segmen >512 tidak terbaca (fail closed) — rollback wrapper/
+   status tetap aman kapan saja. `MAX_TOTAL_BYTES` rollback aman selama total <= 4,5 GB.
+
+## 8c. Bukti dan batasan
 
 - Angka benchmark: `test-runs/capacity-bench-1024-2048-20261209.json` (N=1024, 2048).
 - Generator 2 KB/record, 40 record/segmen → ukuran absolut lebih kecil dari produksi

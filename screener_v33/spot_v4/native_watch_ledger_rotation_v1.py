@@ -26,6 +26,7 @@ from typing import Mapping
 
 from screener_v33.spot_v4.native_watch_ledger_limits_v1 import (
     MAX_BYTES,
+    MAX_MANIFEST_BYTES,
     MAX_SEGMENTS,
 )
 
@@ -39,7 +40,6 @@ MANIFEST = "segment_manifest.json"
 INDEX = "receipt_index.sqlite3"
 MANIFEST_MODEL = "SPOT_V4_NATIVE_WATCH_LEDGER_MANIFEST_V1"
 MANIFEST_SCHEMA = 1
-MAX_MANIFEST_BYTES = 2_000_000
 LAST_TAIL_REPAIR = None
 LAST_MANIFEST_REBUILD = None
 _PATTERN = re.compile(r"^native_pattern_lane_watch_receipts\.part-([0-9]{6})\.jsonl$")

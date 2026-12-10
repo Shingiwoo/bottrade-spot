@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from screener_v33.spot_v4 import native_watch_ledger_rotation_v1 as rotation
+from screener_v33.spot_v4.native_watch_ledger_limits_v1 import CAPACITY_ALARM_SEGMENTS
 from scripts.ops import spot_v4_native_ledger_status_v1 as status
 
 HOUR_NS = 3_600_000_000_000
@@ -142,10 +143,11 @@ class LedgerStatus(unittest.TestCase):
             self.assertAlmostEqual(window["median_gap_hours"], 6.0, places=3)
             self.assertAlmostEqual(window["segments_per_day"], 4.0, places=3)
 
-        projected = report["projection"]["410"]
-        self.assertEqual(projected["target_segment"], 410)
+        projected = report["projection"][str(CAPACITY_ALARM_SEGMENTS)]
+        self.assertEqual(projected["target_segment"], CAPACITY_ALARM_SEGMENTS)
         self.assertEqual(projected["basis"], "3d")
-        self.assertAlmostEqual(projected["days"], (410 - 20) / 4.0, places=2)
+        self.assertAlmostEqual(
+            projected["days"], (CAPACITY_ALARM_SEGMENTS - 20) / 4.0, places=2)
         self.assertIn("date_utc", projected)
         self.assertIn("7d", projected["by_window"])
         # Headline is the earliest of the two windows.
