@@ -9,6 +9,22 @@
 > (`--advance-anchor`, `--init-manifest`) dilarang dijalankan agen pada root produksi.
 > Jangan pernah menjalankan `--advance-anchor` pada root produksi dari sesi otomatis.
 
+## Kriteria kapan agen boleh mengusulkan advance
+
+Piagam agen tetap **produksi hanya dibaca**: agen tidak mengeksekusi advance di produksi.
+Agen hanya boleh **mengusulkan** (dan menyiapkan perintah untuk operator) bila **keempat**
+syarat ini benar sekaligus, dengan bukti di receipt:
+
+| # | Syarat | Bukti yang harus ada |
+|---|---|---|
+| 1 | **gap >= 30 segmen** (`N - anchor.segment_count >= 30`) | keluaran scrub `PASS_GROWTH`/`ANCHOR_STALE_DEEP:<gap>seg` + `segment_count`/`segment_count` anchor |
+| 2 | **scrub bersih** | `problems=[]`, tanpa `SHA256_MISMATCH`/`RECEIPT_INVALID`/`CHAIN_BROKEN` |
+| 3 | **prefix cocok** | `PREFIX_VERIFIED` (Tahap 1) atau `native_ledger_prefix_check.py` `all_match=true` |
+| 4 | **arsip tersedia** | salinan anchor pra-advance + salinan `segment_manifest.json` (lihat §1d) |
+
+Jika salah satu tidak terpenuhi: **jangan usulkan advance**. Gap < 30 adalah rotasi biasa dan
+sengaja `OK/INFO`; tidak perlu tindakan harian.
+
 ---
 
 ## 0. Prasyarat
@@ -62,9 +78,12 @@ PY
 ```
 
 - `ledger_segment_count >= anchor_segment_count` **wajib**.
-- Bila ledger **lebih pendek**: **BERHENTI**. Ini temuan L5 — `--advance-anchor` v1
-  menerima ledger lebih pendek secara diam-diam. Terapkan runbook restore §2a:
-  arsipkan anchor, minta pengakuan tertulis operator, jangan advance.
+- Bila ledger **lebih pendek**: **BERHENTI**. Ini temuan L5. Scrub Tahap 1 menolak dengan
+  `ADVANCE_REFUSED_LEDGER_SHORTER`; v1 menerima diam-diam. Terapkan runbook restore §2a/§2b:
+  arsipkan anchor, verifikasi sha256, minta pengakuan tertulis operator, jangan advance tanpa
+  `--acknowledge-loss --loss-reason`.
+- Bila `gap >= 30`: prosedur ini boleh dilanjutkan (kriteria agen #1–#4). Bila `gap < 30`:
+  tidak perlu advance; cukup pantau.
 
 ### 1d. Snapshot arsip (bukti)
 
@@ -89,9 +108,15 @@ PYTHONPATH="$REL/app" "$REL/venv/bin/python" \
   --anchor-dir "$A" --advance-anchor
 ```
 
-- Harus melaporkan `anchor_advanced=true` dan `anchor_previous_archived=<path>`.
+- Harus melaporkan `anchor_advanced=true`, `anchor_previous_archived=<path>`, dan menulis
+  baris baru di `$A/advance-receipts.jsonl`.
 - Bila `anchor_advanced=false` dan tidak ada error: anchor sudah sama (tidak ada rotasi baru).
 - Bila `ANCHOR_NOT_ADVANCED_*`: **BERHENTI**, jangan paksa; periksa keluaran.
+- `--acknowledge-loss` **hanya** untuk restore yang lebih pendek dari anchor (runbook restore
+  §2a/§2b), **bukan** untuk rotasi normal. Contoh: `--advance-anchor --acknowledge-loss --loss-reason "restore 2026-12-10: backup seg-80 < anchor seg-82; 2 segmen/58 record hilang; disetujui operator <tiket>"`.
+- Tanpa `--acknowledge-loss`, ledger lebih pendek ditolak
+  `ADVANCE_REFUSED_LEDGER_SHORTER`; prefix berubah ditolak `ADVANCE_REFUSED_PREFIX_CHANGED`.
+  Jangan memberi `--acknowledge-loss` untuk prefix yang berubah.
 
 ## 3. Verifikasi setelah advance
 
@@ -108,7 +133,8 @@ PYTHONPATH="$REL/app" "$REL/venv/bin/python" \
 
 ## 4. Larangan eksplisit
 
-- **Jangan** `--advance-anchor` bila ledger lebih pendek dari anchor (L5).
+- **Jangan** `--advance-anchor` bila ledger lebih pendek dari anchor (L5) tanpa proses restore
+  §2a/§2b dan `--acknowledge-loss` yang disetujui operator.
 - **Jangan** `--advance-anchor` untuk menutupi `SHA256_MISMATCH`/`RECEIPT_INVALID`/`CHAIN_BROKEN`.
 - **Jangan** `--init-manifest` pada root produksi sebagai bagian dari advance; advance
   bukan re-seal.
@@ -133,8 +159,11 @@ PYTHONPATH="$REL/app" "$REL/venv/bin/python" \
 
 ## 6. Hubungan dengan desain anchor v2
 
-Prosedur ini adalah kontrol manual sampai GUARD ADVANCE di implementasikan
-(lihat `BOTTRADE_SPOT_NATIVE_LEDGER_ANCHOR_PREFIX_DESIGN_20261209.md` §TAHAP 1):
-v2 wajib menolak advance bila `segment_count < anchor` atau prefix berubah tanpa
-`--acknowledge-loss`. Setelah v2 terpasang, §1b–§1c tetap dijalankan sebagai
-verifikasi independen, bukan pengganti guard.
+Prosedur ini adalah kontrol manual **dan** lapisan independen di atas GUARD ADVANCE Tahap 1
+(lihat `BOTTRADE_SPOT_NATIVE_LEDGER_ANCHOR_PREFIX_DESIGN_20261209.md` §B3). Guard menolak
+advance bila `segment_count < anchor` (`ADVANCE_REFUSED_LEDGER_SHORTER`) atau prefix berubah
+(`ADVANCE_REFUSED_PREFIX_CHANGED`) tanpa `--acknowledge-loss`. Setelah Tahap 1 terpasang,
+§1b–§1c tetap dijalankan sebagai verifikasi independen, bukan pengganti guard.
+
+Ambang advance: **gap >= 30 segmen** + scrub bersih + prefix cocok + arsip. Gap < 30 tidak perlu
+advance dan dilaporkan sebagai `OK` dengan `info` `PASS_GROWTH`/`ANCHOR_STALE:<gap>seg`.

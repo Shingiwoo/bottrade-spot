@@ -73,6 +73,7 @@ wc -l /tmp/restore-backup.sha256
 
 - Bandingkan tiap `sha256` dengan **manifest backup** (§5) **dan** dengan manifest/anchor produksi terakhir yang diketahui. Catat secara eksplisit bahwa anchor v1 hanya hash keseluruhan manifest (lihat §0).
 - **Berhenti** bila ada perbedaan, segmen hilang, atau nomor segmen tidak berurutan 1..N.
+- Verifikasi ini **wajib selesai sebelum** §5 (re-seal). Re-seal menulis ulang `sealed_at`, sehingga `manifest_sha256` baru tidak lagi bisa dibandingkan dengan arsip; yang harus cocok adalah `sha256` **isi tiap segmen**.
 - Periksa aktif tidak berakhir dengan baris robek:
   `tail -c 1 native_pattern_lane_watch_receipts.jsonl | od -An -c` → harus `\n`.
 
@@ -87,7 +88,27 @@ Bandingkan `segment_count` backup dengan `segment_count` anchor aktif
      `cp -a <anchor> <anchor>.pre-restore-<ts>`.
   3. Minta **pengakuan tertulis operator** di receipt Class C: jumlah record dan rentang waktu yang hilang (hitung dari manifest backup vs anchor: `sealed_record_count`/`record_count`), serta alasan restore.
   4. Baru lanjut; kehilangan tidak boleh dilegitimasi diam-diam.
-- **Temuan terukur (L5):** `--advance-anchor` saat ini **menerima diam-diam** ledger yang lebih pendek (tidak ada pembanding magnitude, hanya `ANCHOR_MISMATCH`). Karena itu aturan di atas adalah kontrol manual wajib sampai v2 menambahkan pemeriksaan eksplisit. Jangan mengandalkan skrip untuk menolak.
+- **Temuan terukur (L5):** `--advance-anchor` v1 **menerima diam-diam** ledger yang lebih pendek (tidak ada pembanding magnitude, hanya `ANCHOR_MISMATCH`). Scrub Tahap 1 menggantinya dengan `ADVANCE_REFUSED_LEDGER_SHORTER` kecuali diberi `--acknowledge-loss` + `--loss-reason`. Aturan di atas tetap wajib sebagai kontrol operator, bukan pengganti guard.
+
+### 2b. Gerbang sha256 sebelum `--acknowledge-loss` `[SANDBOX-TESTED logika]`
+
+`--acknowledge-loss` hanya boleh dipakai setelah **tiga** pembandingan ini dicatat di receipt,
+berurutan, sebelum re-seal dan sebelum swap:
+
+1. **Backup vs manifest backup.** `sha256` tiap berkas segmen backup = entri `sha256` di
+   `native_ledger_meta/segment_manifest.json` milik backup (bukan hanya `sha256sum` lokal).
+2. **Backup vs manifest arsip terakhir.** Bandingkan `sha256` segmen yang beririsan dengan
+   salinan manifest arsip (`$A/manual-advance-*-segment_manifest.json`, atau salinan manifest
+   di receipt advance/restore sebelumnya). Anchor v1 di `anchors/*.json` **hanya** menyimpan
+   `manifest_sha256` agregat + `last_segment_sha256`; ia **tidak** menyimpan `sha256`
+   per-segmen. Bila tidak ada salinan manifest arsip, verifikasi yang bisa diklaim hanya:
+   `last_segment_sha256` segmen terakhir yang beririsan + `record_count`/`sealed_record_count`.
+   Tulis batas ini secara eksplisit; jangan mengklaim verifikasi per-segmen dari anchor v1.
+3. **Rekonstruksi loss.** Hitung `N_backup`, `k_anchor`, jumlah segmen hilang (`k-N`), dan
+   `sealed_record_count` yang hilang. Angka ini yang masuk `--loss-reason`.
+
+Bila salah satu pembandingan gagal: **BERHENTI**; itu bukan kehilangan yang disahkan, melainkan
+korupsi/salah backup, dan `--acknowledge-loss` tidak boleh menutupinya.
 
 ## 3. Restore ke staging (berkas native saja) `[SANDBOX-TESTED]`
 
@@ -128,7 +149,7 @@ PYTHONPATH="$REL/app" "$REL/venv/bin/python" \
   --root "$STAGE" --init-manifest
 ```
 
-- `--init-manifest` **hanya** menulis manifest; jalankan **tanpa** `--anchor-dir` (anchor root path staging berbeda; anchor baru dibuat setelah swap).
+- Prasyarat: §2b sudah lulus. `--init-manifest` **hanya** menulis manifest; jalankan **tanpa** `--anchor-dir` (anchor root path staging berbeda; anchor baru dibuat setelah swap).
 - Harus `status=PASS`, `manifest_initialized=true`.
 - Catat `segment_count`, `record_count`, durasi.
 - Samakan kepemilikan/mode:
@@ -247,12 +268,14 @@ menukarnya), sehingga ACL lock tetap seperti semula.
 > **Label uji:** keputusan ACL berdasarkan inspeksi produksi read-only + drill L3 sandbox
 > (owner/mode `0600` terverifikasi). `[BELUM-DIUJI-PRODUKSI]` untuk restore nyata.
 
-## 8. Anchor setelah restore `[SANDBOX-TESTED]`
+## 8. Anchor setelah restore `[SANDBOX-TESTED dengan scrub Tahap 1]`
 
-Re-seal mengubah `manifest_sha256` (inode baru), jadi anchor lama akan `ANCHOR_MISMATCH`. Ini **diharapkan**, bukan tamper.
+Re-seal mengubah `manifest_sha256` (inode/`sealed_at` baru), jadi anchor lama akan
+`ANCHOR_MISMATCH`. Ini **diharapkan**, bukan tamper. Urutannya tetap: **sha256 §2b dulu**,
+re-seal §5, swap §7, lalu baru anchor.
 
 ```bash
-# 1) compare-only: harus INVALID dengan HANYA ANCHOR_MISMATCH / reason MANIFEST_ANCHOR_MISMATCH
+# 1) compare-only
 PYTHONPATH="$REL/app" "$REL/venv/bin/python" \
   "$REL/app/scripts/ops/spot_v4_native_ledger_scrub_v1.py" --root "$LIVE" \
   --anchor-dir /mnt/spot/research/ops_audit_receipts
@@ -266,9 +289,28 @@ PYTHONPATH="$REL/app" "$REL/venv/bin/python" \
   --anchor-dir /mnt/spot/research/ops_audit_receipts
 ```
 
-- Jika (1) menunjukkan problem selain `ANCHOR_MISMATCH`, **berhenti**.
-- **Sebelum (2):** jika `segment_count` hasil restore < `segment_count` anchor, terapkan §2a (berhenti + pengakuan operator + arsip anchor). `--advance-anchor` menerima secara diam-diam (temuan L5).
-- `--advance-anchor` harus melaporkan `anchor_advanced=true` dan `anchor_previous_archived=<path>`.
+- Jika (1) menunjukkan `ALERT_PREFIX_TAMPERED`/`ALERT_PREFIX_MISSING_OR_GAP`/problem data
+  selain `ANCHOR_MISMATCH`, **berhenti**. Itu bukan efek re-seal.
+- **Jika `segment_count` restore < `segment_count` anchor (L5):** scrub Tahap 1 menolak (2)
+  dengan `ADVANCE_REFUSED_LEDGER_SHORTER:<N>/<k>` dan **tidak menulis**. Ulangi hanya setelah
+  §2a + §2b selesai dan pengakuan operator tertulis ada. Contoh (satu baris):
+  ```bash
+  PYTHONPATH="$REL/app" "$REL/venv/bin/python" \
+    "$REL/app/scripts/ops/spot_v4_native_ledger_scrub_v1.py" --root "$LIVE" \
+    --anchor-dir /mnt/spot/research/ops_audit_receipts --advance-anchor \
+    --acknowledge-loss \
+    --loss-reason "restore 2026-12-10: backup seg-80 < anchor seg-82; 2 segmen/58 record hilang 2026-12-09T00:00Z..12:00Z; disetujui operator <tiket>"
+  ```
+  `--loss-reason` wajib memuat: tanggal restore, `N` vs `k`, jumlah segmen/record hilang,
+  rentang waktu, dan rujukan persetujuan. Tanpa `--acknowledge-loss`, guard menolak.
+- Jika 2 segmen yang sama isinya tapi urutan/`segment_id` berubah, advance juga ditolak
+  `ADVANCE_REFUSED_PREFIX_CHANGED`; jangan diberi `--acknowledge-loss` — itu bukan kehilangan,
+  melainkan prefix yang berubah (tamper/salah restore).
+- `--advance-anchor` harus melaporkan `anchor_advanced=true` dan
+  `anchor_previous_archived=<path>`, serta menulis baris `advance-receipts.jsonl`.
+- **Bila rilis berjalan masih scrub v1 (Tahap 1 belum terpasang):** (2) tetap menerima ledger
+  lebih pendek secara diam-diam. Jangan jalankan (2) pada kondisi itu; selesaikan deploy scrub
+  Tahap 1 lebih dulu atau hentikan di §2a.
 
 ## 9. Nyalakan writer dan observasi `[TIDAK-DIUJI — butuh jendela operator]`
 
@@ -352,7 +394,8 @@ Jumlah record pada salinan adalah isi saat diambil; ledger live terus bertambah.
 | Tukar data | `mv` seluruh direktori | rename **per berkas native**; direktori/ACL/state non-native tetap |
 | Quiesce | hanya service writer | semua timer pemicu + service + timer scrub; catat is-enabled/is-active; cek flock `.stage_provenance.lock` |
 | Scrub | path HEAD repo | **salinan rilis berjalan** (`$REL/app/scripts/ops/...`) |
-| Backup < anchor | tidak dibahas | **wajib berhenti** + pengakuan operator + arsip anchor |
+| Backup < anchor | tidak dibahas | **wajib berhenti** + sha256 §2b + `--acknowledge-loss --loss-reason` + arsip anchor |
+| Advance lebih pendek | diterima diam-diam | guard Tahap 1 menolak `ADVANCE_REFUSED_LEDGER_SHORTER` sampai diakui |
 | Verifikasi backup | sha256 vs manifest backup | juga vs manifest/anchor produksi terakhir; batas anchor v1 dinyatakan |
 | Label uji | tidak ada | `[SANDBOX-TESTED]` / `[BELUM-DIUJI-PRODUKSI]` / `[TIDAK-DIUJI]` per bagian |
 | Prasyarat | disk ×2 | disk ≥3×, staging same-fs, estimasi durasi + proyeksi 512 |

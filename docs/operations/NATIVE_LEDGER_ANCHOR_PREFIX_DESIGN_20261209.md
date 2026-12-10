@@ -104,7 +104,9 @@ bukan hanya `sha256`. Ini tidak mengubah jadwal harian Tahap 1.
 |---|---|---|
 | `PASS` (v1), `problems=[]` | `OK` | tidak berubah |
 | `PASS` + `ANCHOR_MISMATCH` (v1) | `WARN` `ANCHOR_STALE` | ambang lama `gap>=6` **tetap** untuk keluaran v1 |
-| `PASS_GROWTH` | `WARN` (INFO) | prefix terverifikasi + tail valid + `N>k`; alasan `PASS_GROWTH` + `ANCHOR_STALE:<gap>seg` |
+| `PASS_GROWTH`, gap **< 30** | `OK` (INFO) | prefix terverifikasi + tail valid + `N>k`; `PASS_GROWTH` + `ANCHOR_STALE:<gap>seg` hanya di field `info` status.json, **tanpa notifikasi** |
+| `PASS_GROWTH`, gap **>= 30** | `WARN` | `ANCHOR_STALE_DEEP:<gap>seg`; saran advance manual; `PASS_GROWTH` tetap di `info` |
+| `PASS_GROWTH`, gap tidak terbaca | `WARN` | tidak bisa membuktikan `<30`; alasan `PASS_GROWTH` (fail closed) |
 | `ANCHOR_STALE_DEEP` | `WARN` | **hanya bila prefix terbukti**; ambang **30 segmen** |
 | `ALERT_PREFIX_TAMPERED` | `ALERT` | jangan advance |
 | `ALERT_PREFIX_MISSING_OR_GAP` | `ALERT` | gagal tertutup |
@@ -122,7 +124,9 @@ bukan hanya `sha256`. Ini tidak mengubah jadwal harian Tahap 1.
 scrub Tahap 1 yang menyatakan `PREFIX_VERIFIED`. Scrub v1 lama **tidak** membuktikan prefix;
 untuk keluarannya wrapper wajib tetap memakai ambang lama **`gap >= 6`**. Wrapper v2 harus
 membedakan keduanya dari `status`/kosakata, bukan dari angka gap saja. Jika ragu, perlakukan
-sebagai v1 (fail closed ke ambang 6).
+sebagai v1 (fail closed ke ambang 6). `PASS_GROWTH` dengan gap < 30 adalah rotasi biasa:
+wrapper mencatatnya di `info` (bukan `reasons`) dan **tidak** mengirim notifikasi; transisi
+shallow WARN→OK juga tidak mengirim RECOVERY.
 
 ### B3. GUARD ADVANCE (wajib di Tahap 1)
 
@@ -233,8 +237,8 @@ Alur:
 | Kondisi | Level | Alasan |
 |---|---|---|
 | prefix cocok, tail valid, manifest konsisten, `segment_count == anchor.segment_count` | `OK` | — |
-| prefix cocok, tail valid, `segment_count > anchor.segment_count` | `WARN` (INFO) | `PASS_GROWTH` + `ANCHOR_STALE:<gap>seg` |
-| prefix cocok, tail valid, gap ≥ ambang (usulan **30 segmen**) | `WARN` | `ANCHOR_STALE_DEEP:<gap>seg` → saran advance manual |
+| prefix cocok, tail valid, `0 < gap < 30` | `OK` (INFO) | `PASS_GROWTH` + `ANCHOR_STALE:<gap>seg` hanya di `info` |
+| prefix cocok, tail valid, gap ≥ **30 segmen** | `WARN` | `ANCHOR_STALE_DEEP:<gap>seg` → saran advance manual |
 | prefix **tidak** cocok (sha/`segment_id`/gap) | `ALERT` | `PREFIX_TAMPERED` / `PREFIX_MISSING_OR_GAP` |
 | anchor tak terbaca/korup | `ALERT` | `ANCHOR_UNREADABLE` (fail closed) |
 | problem data lain | `ALERT` | alasan yang ada sekarang |
@@ -322,8 +326,7 @@ jalur scrub.
 
 | Level | Alasan | Tindakan |
 |---|---|---|
-| `OK` | — | tidak ada |
-| `WARN` | `PASS_GROWTH`, `ANCHOR_STALE:<gap>` | INFO; advance manual bila gap besar |
+| `OK` | — (INFO `PASS_GROWTH`, `ANCHOR_STALE:<gap>`) | tidak ada notifikasi; advance manual bila gap mendekati 30 |
 | `WARN` | `ANCHOR_STALE_DEEP:<gap>` | sarankan advance manual (≥30) |
 | `ALERT` | `PREFIX_TAMPERED` | jangan advance; eskalasi |
 | `ALERT` | `PREFIX_MISSING_OR_GAP` | fail closed; eskalasi |
@@ -331,8 +334,10 @@ jalur scrub.
 | `ALERT` | problem data lama (`SHA256_MISMATCH`, `RECEIPT_INVALID`, …) | seperti sekarang |
 | `ALERT` | `CAPACITY_ALARM`, `SCRUB_*` | seperti sekarang |
 
-Catatan: `PASS_GROWTH` sengaja **WARN/INFO**, bukan `OK`, sampai TAHAP 2 ada — supaya operator
-melihat bahwa anchor belum di-advance.
+Catatan: `PASS_GROWTH` gap < 30 kini **OK/INFO**, bukan WARN — prefix dan tail sudah
+terverifikasi, jadi rotasi harian tidak perlu notifikasi. Gap ≥ 30 tetap WARN agar operator
+melihat bahwa anchor perlu di-advance. `info` hanya ditulis ke status.json dan tidak pernah
+masuk signature notifikasi.
 
 ### 6.2 Modul yang berubah dan sesi
 
