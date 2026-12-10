@@ -1,6 +1,6 @@
 # Draf Receipt Kelas D — Deploy Wrapper Scrub v2 (belum dipasang)
 
-**Tanggal:** 2026-12-09
+**Tanggal:** 2026-12-10 (revisi pemetaan PASS_GROWTH)
 **Status:** `DRAFT / NOT DEPLOYED / NO RUNTIME CHANGE`
 **Kelas perubahan:** C (perilaku berubah di dalam kontrak wrapper existing) + pemetaan kosakata baru
 **Modul:** `scripts/ops/spot_v4_native_ledger_scrub_scheduled_v1.py`
@@ -12,12 +12,12 @@
 
 | Objek | SHA-256 |
 |---|---|
-| Berkas repo yang diuji (HEAD `8678587`) | `9f0304df7fb5d1e0be6ab118780b08805950f33e0366e4a20be6f7c02ea40682` |
+| Berkas repo yang diuji (HEAD `2545e2f`) | `986a098509dabb07c96b9d1d62884bab1bdacf92341315d2871d1313310a5b72` |
 | Salinan terpasang SEBELUM deploy (`/usr/local/libexec/...`) | `61f377c62b64f0f420a4d7ccbefbdce49e84ce6f3d3021af25f5d2a047bc9216` |
 | Berkas repo lama (= terpasang, C1) | `61f377c62b64f0f420a4d7ccbefbdce49e84ce6f3d3021af25f5d2a047bc9216` |
 
-Commit: `86785873314a97fd2bef207d5c11f7320850dc9e`
-Test: `pytest -v tests/ops/test_spot_v4_native_ledger_scrub_scheduled_v1.py` → **25 passed**.
+Commit: `2545e2fd` (di atas `8678587`)
+Test: `pytest -q tests/ops/test_spot_v4_native_ledger_scrub_scheduled_v1.py` → **30 passed**.
 
 ## 2. Perubahan perilaku (ringkas)
 
@@ -26,11 +26,17 @@ Test: `pytest -v tests/ops/test_spot_v4_native_ledger_scrub_scheduled_v1.py` →
 2. `subprocess.TimeoutExpired` ditangkap → `ALERT` `SCRUB_TIMEOUT`; child dibunuh & di-reap
    oleh `subprocess.run(timeout=...)`; timeout dapat dikonfigurasi (`--timeout-seconds`,
    default **600**).
-3. Kosakata B2 dipetakan: `PASS_GROWTH`/`ANCHOR_STALE_DEEP` → WARN; `ALERT_PREFIX_*`,
-   `ALERT_LEDGER_SHORTER_THAN_ANCHOR`, `ADVANCE_REFUSED_*` → ALERT.
+3. Kosakata B2 dipetakan: `PASS_GROWTH` dengan **gap < 30 → OK** dan bukti
+   `PASS_GROWTH`/`ANCHOR_STALE:<gap>seg` hanya di field `info` status.json (tanpa notifikasi);
+   `PASS_GROWTH` gap >= 30 → WARN `ANCHOR_STALE_DEEP:<gap>seg`; status `ANCHOR_STALE_DEEP`
+   → WARN; `ALERT_PREFIX_*`, `ALERT_LEDGER_SHORTER_THAN_ANCHOR`, `ADVANCE_REFUSED_*` → ALERT.
 4. Kompatibilitas v1: `INVALID`/`UNAVAILABLE` dengan reason exception bebas tidak berubah;
    ambang `ANCHOR_STALE_DEEP` lama **gap >= 6** tetap untuk keluaran v1; ambang 30 hanya
-   untuk status `ANCHOR_STALE_DEEP` dari scrub Tahap 1.
+   untuk status `PASS_GROWTH` dari scrub Tahap 1.
+5. Dedup notifikasi: WARN `PASS_GROWTH`/`ANCHOR_STALE` (shallow) tidak pernah menjadi
+   REMINDER; transisi shallow WARN→OK **tidak** mengirim RECOVERY. RECOVERY tetap dikirim
+   setelah ALERT atau WARN deep (gap >= 30). State notifikasi tetap memakai signature
+   level+reasons, jadi field `info` tidak pernah memicu pengiriman.
 
 ## 3. Perintah instal (TEKS SAJA — jangan jalankan dari sesi agen)
 
@@ -40,7 +46,7 @@ DST=/usr/local/libexec/spot-v4-native-ledger-scrub-scheduled-v1.py
 BAK=/usr/local/libexec/spot-v4-native-ledger-scrub-scheduled-v1.py.pre-v2-<ts>
 
 # 1) prasyarat: SHA berkas baru harus sama dengan yang diuji
-sha256sum "$NEW"    # harus 9f0304df7fb5d1e0be6ab118780b08805950f33e0366e4a20be6f7c02ea40682
+sha256sum "$NEW"    # harus 986a098509dabb07c96b9d1d62884bab1bdacf92341315d2871d1313310a5b72
 
 # 2) backup berverifikasi byte-for-byte
 cp -a "$DST" "$BAK"
@@ -49,7 +55,7 @@ sha256sum "$DST" "$BAK"   # keduanya harus 61f377c62b64f0f420a4d7ccbefbdce49e84c
 # 3) pasang atomik, pertahankan mode executable
 install -m 0755 "$NEW" "$DST.new"
 mv "$DST.new" "$DST"
-sha256sum "$DST"    # harus 9f0304df7fb5d1e0be6ab118780b08805950f33e0366e4a20be6f7c02ea40682
+sha256sum "$DST"    # harus 986a098509dabb07c96b9d1d62884bab1bdacf92341315d2871d1313310a5b72
 
 # 4) TIDAK ada perubahan unit/timer; jangan restart/enable apa pun.
 ```
@@ -72,8 +78,9 @@ Harness yang dipakai sesi ini: `/var/tmp/ledger_next2_<ts>/c4_canary.py` (dihapu
 bukti dicatat). Hasil persis:
 
 ```
-{"case": "clean_pass",    "exit": 0, "level": "OK",    "reasons": [], "notification_sent": false}
-{"case": "pass_growth",   "exit": 0, "level": "WARN",  "reasons": ["PASS_GROWTH", "ANCHOR_STALE:3seg"], "notification_sent": false}
+{"case": "clean_pass",    "exit": 0, "level": "OK",    "reasons": [], "info": [], "notification_sent": false}
+{"case": "growth_gap3",   "exit": 0, "level": "OK",    "reasons": [], "info": ["PASS_GROWTH", "ANCHOR_STALE:3seg"], "notification_sent": false}
+{"case": "growth_gap30",  "exit": 0, "level": "WARN",  "reasons": ["ANCHOR_STALE_DEEP:30seg"], "info": ["PASS_GROWTH", "ANCHOR_STALE:30seg"], "notification_sent": false}
 {"case": "unknown_status","exit": 3, "level": "ALERT", "reasons": ["SCRUB_UNKNOWN_STATUS:BRAND_NEW_STATUS"], "notification_sent": false}
 {"case": "timeout",       "exit": 3, "level": "ALERT", "reasons": ["SCRUB_TIMEOUT"], "notification_sent": false}
 child_leftover= none
@@ -82,8 +89,9 @@ child_leftover= none
 ## 5. Kriteria sukses / gagal
 
 **Sukses:**
-- SHA terpasang = `9f0304df…`; backup = `61f377c…`.
-- Canary `clean_pass` = OK, `pass_growth` = WARN, status tak dikenal = ALERT,
+- SHA terpasang = `986a098…`; backup = `61f377c…`.
+- Canary `clean_pass` = OK tanpa info, `growth_gap3` = OK dengan info (tanpa notifikasi),
+  `growth_gap30` = WARN `ANCHOR_STALE_DEEP:30seg`, status tak dikenal = ALERT,
   timeout = ALERT `SCRUB_TIMEOUT`, tidak ada child tertinggal.
 - `notification_sent=false` pada semua canary.
 - Satu run terjadwal berikutnya (`03:17 ± 10 menit`) menghasilkan status yang sama seperti
