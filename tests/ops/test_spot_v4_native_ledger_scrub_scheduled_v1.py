@@ -124,6 +124,24 @@ def test_recovery_notifies_exactly_once():
     assert not MODULE.should_notify(ok, recovered, now=NOW, args=_args())["notify"]
 
 
+def test_shallow_rotation_to_ok_sends_no_recovery_message():
+    # v2 previously notified PASS_GROWTH as WARN. Falling back to OK because the
+    # gap is below 30 must not produce a RECOVERY notification either.
+    ok = _result("OK", [])
+    state = {"last_level": "WARN", "last_notified_at": NOW.isoformat(),
+             "last_notified_reasons": ["PASS_GROWTH", "ANCHOR_STALE:3seg"],
+             "last_notified_signature": "WARN|ANCHOR_STALE:3seg,PASS_GROWTH"}
+    assert not MODULE.should_notify(ok, state, now=NOW, args=_args())["notify"]
+
+
+def test_deep_gap_to_ok_still_sends_recovery_message():
+    ok = _result("OK", [])
+    state = {"last_level": "WARN", "last_notified_at": NOW.isoformat(),
+             "last_notified_reasons": ["ANCHOR_STALE_DEEP:31seg"],
+             "last_notified_signature": "WARN|ANCHOR_STALE_DEEP:31seg"}
+    assert MODULE.should_notify(ok, state, now=NOW, args=_args())["kind"] == "RECOVERY"
+
+
 def test_message_is_html_escaped_and_bounded():
     result = _result("ALERT", ["CHAIN_BROKEN:000003"])
     message = MODULE.format_message(result, {"kind": "NEW_ALERT"})
@@ -214,11 +232,32 @@ def test_new_alert_vocabulary_maps_to_alert():
         assert status in result["reasons"], status
 
 
-def test_pass_growth_is_warn_with_gap():
+def test_pass_growth_below_deep_threshold_is_ok_with_info_only():
     result = _classify("PASS_GROWTH", problems=[], rc=0, seg=71, anchor=68)
+    assert result["level"] == "OK"
+    assert result["reasons"] == []
+    assert "PASS_GROWTH" in result["info"]
+    assert "ANCHOR_STALE:3seg" in result["info"]
+
+
+def test_pass_growth_at_deep_threshold_is_warn():
+    result = _classify("PASS_GROWTH", problems=[], rc=0, seg=101, anchor=71)
     assert result["level"] == "WARN"
-    assert "PASS_GROWTH" in result["reasons"]
-    assert "ANCHOR_STALE:3seg" in result["reasons"]
+    assert result["reasons"] == ["ANCHOR_STALE_DEEP:30seg"]
+    assert "PASS_GROWTH" in result["info"]
+
+
+def test_pass_growth_at_29_is_still_ok():
+    result = _classify("PASS_GROWTH", problems=[], rc=0, seg=100, anchor=71)
+    assert result["level"] == "OK"
+    assert result["reasons"] == []
+    assert "ANCHOR_STALE:29seg" in result["info"]
+
+
+def test_pass_growth_without_anchor_gap_stays_conservative_warn():
+    result = _classify("PASS_GROWTH", problems=[], rc=0, seg=71, anchor=None)
+    assert result["level"] == "WARN"
+    assert result["reasons"] == ["PASS_GROWTH"]
 
 
 def test_new_deep_status_uses_prefix_proven_threshold_not_legacy_six():

@@ -97,16 +97,25 @@ def _atomic_json(path: Path, payload: dict, mode: int = 0o600) -> None:
 
 def classify(report: dict | None, returncode: int, *, segment_cap: int,
              alarm_fraction: float, anchor_segment_count: int | None,
-             stale_segments: int, timed_out: bool = False) -> dict:
-    """Pure decision function: scrub output -> (level, reasons, facts)."""
+             stale_segments: int, deep_segments: int = 30,
+             timed_out: bool = False) -> dict:
+    """Pure decision function: scrub output -> (level, reasons, info, facts).
+
+    `reasons` drives alerting; `info` is recorded only in status.json. A
+    prefix-verified growth gap below the 30-segment deep threshold is an
+    everyday rotation, not a warning, so it stays OK and keeps its evidence in
+    `info` (no notification). At or above the threshold it is WARN so the
+    operator advances the anchor.
+    """
     reasons: list[str] = []
+    info: list[str] = []
     facts: dict = {"scrub_returncode": returncode}
     if timed_out:
         facts["scrub_timeout"] = True
-        return {"level": "ALERT", "reasons": ["SCRUB_TIMEOUT"],
+        return {"level": "ALERT", "reasons": ["SCRUB_TIMEOUT"], "info": [],
                 "facts": facts, "segment_count": None}
     if not report:
-        return {"level": "ALERT", "reasons": ["SCRUB_TOOL_FAILED"],
+        return {"level": "ALERT", "reasons": ["SCRUB_TOOL_FAILED"], "info": [],
                 "facts": facts, "segment_count": None}
 
     problems = list(report.get("problems") or [])
@@ -163,10 +172,18 @@ def classify(report: dict | None, returncode: int, *, segment_cap: int,
             level = "WARN"
             reasons.append(f"ANCHOR_STALE_DEEP:{gap}seg")
     elif level == "OK" and status == "PASS_GROWTH":
-        level = "WARN"
-        reasons.append("PASS_GROWTH")
+        info.append("PASS_GROWTH")
         if gap is not None and gap > 0:
-            reasons.append(f"ANCHOR_STALE:{gap}seg")
+            info.append(f"ANCHOR_STALE:{gap}seg")
+        # Prefix verified + tail valid. A shallow gap is normal rotation: OK
+        # with INFO only. Without a readable gap we cannot prove < threshold,
+        # so keep the conservative WARN.
+        if gap is None:
+            level = "WARN"
+            reasons.append("PASS_GROWTH")
+        elif gap >= deep_segments:
+            level = "WARN"
+            reasons.append(f"ANCHOR_STALE_DEEP:{gap}seg")
     elif level == "OK" and status == "ANCHOR_STALE_DEEP":
         level = "WARN"
         reasons.append("ANCHOR_STALE_DEEP" if gap is None
@@ -174,7 +191,7 @@ def classify(report: dict | None, returncode: int, *, segment_cap: int,
     elif level == "OK" and status in ALERT_STATUSES:
         level = "ALERT"
         reasons.append(status)
-    return {"level": level, "reasons": reasons, "facts": facts,
+    return {"level": level, "reasons": reasons, "info": info, "facts": facts,
             "segment_count": segment_count}
 
 
@@ -262,6 +279,21 @@ def _cooldown_hours(level: str, args) -> float:
     return args.warn_cooldown_hours if level == "WARN" else args.alert_cooldown_hours
 
 
+def _benign_warn(reasons) -> bool:
+    """True when a WARN carried no actionable condition (rotation INFO).
+
+    v2 briefly mapped PASS_GROWTH to WARN. Those notifications, and the shallow
+    legacy ANCHOR_STALE one, are not worth a RECOVERY message when the state
+    falls back to OK; an ALERT or a deep gap is.
+    """
+    if not reasons:
+        return False
+    if any(str(r).startswith("ANCHOR_STALE_DEEP") for r in reasons):
+        return False
+    return all(str(r) in ("PASS_GROWTH", "ANCHOR_STALE")
+               or str(r).startswith("ANCHOR_STALE:") for r in reasons)
+
+
 def should_notify(result: dict, state: dict, *, now: datetime, args) -> dict:
     """Decide whether to send, keeping notifications change-driven (no spam)."""
     level = result["level"]
@@ -271,7 +303,10 @@ def should_notify(result: dict, state: dict, *, now: datetime, args) -> dict:
     decision = {"notify": False, "kind": None, "signature": signature}
 
     if level == "OK":
-        if last_level in ("ALERT", "WARN") and state.get("last_notified_reasons"):
+        if not state.get("last_notified_reasons"):
+            return decision
+        if last_level == "ALERT" or (last_level == "WARN"
+                                      and not _benign_warn(state["last_notified_reasons"])):
             decision.update(notify=True, kind="RECOVERY")
         return decision
 
@@ -413,6 +448,7 @@ def main(argv: list[str] | None = None) -> int:
     status = {
         "model": MODEL, "evaluated_at": now.isoformat(),
         "level": result["level"], "reasons": result["reasons"],
+        "info": result.get("info", []),
         "signature": decision["signature"], **result["facts"],
         "notification": delivery,
         "ledger_root": str(args.root), "anchor_dir": str(args.anchor_dir),
