@@ -25,11 +25,12 @@ def _load(name: str, relative: str):
 
 
 class CapacityLimits(unittest.TestCase):
-    def test_values_are_the_approved_a4c_values(self):
-        self.assertEqual(limits.MAX_SEGMENTS, 512)
+    def test_values_are_the_approved_2048_values(self):
+        self.assertEqual(limits.MAX_SEGMENTS, 2048)
         self.assertEqual(limits.MAX_BYTES, 8_000_000)
-        self.assertEqual(limits.MAX_TOTAL_BYTES, 4_500_000_000)
-        self.assertEqual(limits.CAPACITY_ALARM_SEGMENTS, 410)
+        self.assertEqual(limits.MAX_TOTAL_BYTES, 18_500_000_000)
+        self.assertEqual(limits.MAX_MANIFEST_BYTES, 4_000_000)
+        self.assertEqual(limits.CAPACITY_ALARM_SEGMENTS, 1638)
 
     def test_total_cap_admits_a_completely_full_archive(self):
         self.assertGreater(limits.MAX_TOTAL_BYTES,
@@ -38,6 +39,7 @@ class CapacityLimits(unittest.TestCase):
     def test_rotation_imports_the_same_objects(self):
         self.assertIs(rotation.MAX_SEGMENTS, limits.MAX_SEGMENTS)
         self.assertIs(rotation.MAX_BYTES, limits.MAX_BYTES)
+        self.assertIs(rotation.MAX_MANIFEST_BYTES, limits.MAX_MANIFEST_BYTES)
 
     def test_preflight_imports_the_same_object(self):
         preflight = _load(
@@ -61,13 +63,13 @@ class CapacityLimits(unittest.TestCase):
         self.assertEqual(l0.MAX_TOTAL_BYTES, limits.MAX_TOTAL_BYTES)
 
     def test_alarm_fires_at_eighty_percent_only(self):
-        self.assertFalse(limits.capacity_alarm(409)["alarm"])
-        self.assertTrue(limits.capacity_alarm(410)["alarm"])
-        self.assertEqual(limits.capacity_alarm(64)["remaining_segments"], 448)
-        self.assertEqual(limits.capacity_alarm(64)["used_fraction"], 0.125)
-        self.assertTrue(limits.capacity_alarm(512)["alarm"])
-        self.assertEqual(limits.capacity_alarm(512)["remaining_segments"], 0)
-        self.assertEqual(limits.capacity_alarm(999)["remaining_segments"], 0)
+        self.assertFalse(limits.capacity_alarm(1637)["alarm"])
+        self.assertTrue(limits.capacity_alarm(1638)["alarm"])
+        self.assertEqual(limits.capacity_alarm(64)["remaining_segments"], 1984)
+        self.assertEqual(limits.capacity_alarm(64)["used_fraction"], 0.0312)
+        self.assertTrue(limits.capacity_alarm(2048)["alarm"])
+        self.assertEqual(limits.capacity_alarm(2048)["remaining_segments"], 0)
+        self.assertEqual(limits.capacity_alarm(4096)["remaining_segments"], 0)
 
     def test_alarm_rejects_invalid_counts(self):
         for bad in (-1, 1.0, "64", True, None):

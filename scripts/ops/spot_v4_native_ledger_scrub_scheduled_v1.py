@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import html
 import json
-import math
 import os
 import subprocess
 import sys
@@ -154,7 +153,9 @@ def classify(report: dict | None, returncode: int, *, segment_cap: int,
         if _base(token) in ALERT_REASON_BASES and token not in reasons:
             reasons.append(token)
 
-    alarm_at = math.ceil(segment_cap * alarm_fraction)
+    # Match the shared limits constant: round(2048 * 0.8) = 1638. ceil()
+    # would give 1639 because 2048 * 0.8 is 1638.4000000000001 in binary.
+    alarm_at = round(segment_cap * alarm_fraction)
     facts["capacity_alarm_segments"] = alarm_at
     if isinstance(segment_count, int) and segment_count >= alarm_at:
         reasons.append(f"CAPACITY_ALARM:{segment_count}/{segment_cap}")

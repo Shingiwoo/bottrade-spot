@@ -30,7 +30,10 @@ import statistics
 import sys
 
 from screener_v33.spot_v4 import native_watch_ledger_rotation_v1 as ledger
-from screener_v33.spot_v4.native_watch_ledger_limits_v1 import MAX_SEGMENTS
+from screener_v33.spot_v4.native_watch_ledger_limits_v1 import (
+    CAPACITY_ALARM_SEGMENTS,
+    MAX_SEGMENTS,
+)
 
 MODEL = "SPOT_V4_NATIVE_LEDGER_STATUS_V1"
 ANCHOR = "native-ledger-manifest-anchor.json"
@@ -230,7 +233,7 @@ def _projection(current: int, target: int, per_day, now: datetime.datetime):
 def _projections(current: int, rate: dict, now: datetime.datetime) -> dict:
     """Per target: headline (earliest) date, both windows, and the basis."""
     projections = {}
-    for target in (410, 512):
+    for target in (CAPACITY_ALARM_SEGMENTS, MAX_SEGMENTS):
         by_window = {}
         for name, window in rate["windows"].items():
             if window["status"] != "ok":
@@ -273,7 +276,7 @@ def collect(root: Path, anchor_dir: Path | None = None,
         "writes": False,
         "state_write": False,
         "anchor_write": False,
-        "capacity_alarm_segments": 410,
+        "capacity_alarm_segments": CAPACITY_ALARM_SEGMENTS,
         "max_segments": MAX_SEGMENTS,
         "problems": [],
     }
