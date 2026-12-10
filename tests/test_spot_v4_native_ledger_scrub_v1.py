@@ -137,14 +137,38 @@ class LedgerScrub(unittest.TestCase):
                     return before
         self.fail("expected a rotation")
 
-    def test_stale_anchor_fails_closed_without_advance(self):
+    def test_stale_anchor_growth_is_pass_growth_without_writing(self):
+        # Tahap 1: a verified prefix plus new sealed segments is legitimate
+        # growth, not tampering, and compare-only still writes nothing.
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        frozen = (self.anchor / scrub.ANCHOR).read_bytes()
+        self._rotate()
+        report = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(report["status"], "PASS_GROWTH")
+        self.assertEqual(report["reason"], "PASS_GROWTH")
+        self.assertEqual(report["problems"], [])
+        self.assertFalse(report["state_write"])
+        self.assertEqual((self.anchor / scrub.ANCHOR).read_bytes(), frozen)
+
+    def test_deep_growth_is_reported_as_anchor_stale_deep(self):
         self.assertEqual(
             scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
         self._rotate()
-        report = scrub.scrub(self.root, anchor_dir=self.anchor)
-        self.assertEqual(report["status"], "INVALID")
-        self.assertEqual(report["reason"], "MANIFEST_ANCHOR_MISMATCH")
+        report = scrub.scrub(self.root, anchor_dir=self.anchor,
+                             deep_gap_segments=1)
+        self.assertEqual(report["status"], "ANCHOR_STALE_DEEP")
+        self.assertIn("ANCHOR_STALE_DEEP:", report["reason"])
         self.assertFalse(report["state_write"])
+
+    def test_growth_advance_is_allowed_without_acknowledgement(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        self._rotate()
+        report = scrub.scrub(self.root, anchor_dir=self.anchor, advance_anchor=True)
+        self.assertEqual(report["status"], "PASS")
+        self.assertTrue(report["anchor_advanced"])
+        self.assertFalse((self.anchor / scrub.ADVANCE_RECEIPTS).exists())
 
     def test_advance_anchor_archives_previous_and_writes_current(self):
         self.assertEqual(
@@ -207,9 +231,131 @@ class LedgerScrub(unittest.TestCase):
             scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
         (self.anchor / scrub.ANCHOR).write_text("not-json", encoding="utf-8")
         report = scrub.scrub(self.root, anchor_dir=self.anchor, advance_anchor=True)
-        self.assertEqual(report["status"], "INVALID")
+        self.assertEqual(report["status"], "ADVANCE_REFUSED_ANCHOR_UNREADABLE")
         self.assertIn("ANCHOR_UNREADABLE", report["problems"])
         self.assertEqual((self.anchor / scrub.ANCHOR).read_text(), "not-json")
+
+    def test_acknowledgement_cannot_override_a_corrupt_anchor(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        (self.anchor / scrub.ANCHOR).write_text("not-json", encoding="utf-8")
+        report = scrub.scrub(self.root, anchor_dir=self.anchor,
+                             advance_anchor=True, acknowledge_loss=True,
+                             loss_reason="operator restore")
+        self.assertEqual(report["status"], "ADVANCE_REFUSED_ANCHOR_UNREADABLE")
+        self.assertEqual((self.anchor / scrub.ANCHOR).read_text(), "not-json")
+
+    def _rewrite_first_segment(self):
+        """Coherent rewrite of an anchored segment plus a rebuilt manifest."""
+        path = self.archive(1)
+        row = json.loads(path.read_bytes().splitlines()[0])
+        row["symbol"] = "EVILUSDT"  # same length, still a valid receipt hash
+        row.pop("receipt_id")
+        row["receipt_id"] = rotation._digest(row)
+        path.write_bytes(
+            json.dumps(row, sort_keys=True, separators=(",", ":")).encode() + b"\n")
+        rotation._manifest_path(self.root).unlink()
+        rotation.load_segment_manifest(self.root)
+
+    def test_anchor_bound_to_another_root_is_prefix_tampered(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        anchor_file = self.anchor / scrub.ANCHOR
+        anchor = json.loads(anchor_file.read_text())
+        anchor["ledger_root"] = "/somewhere/else"
+        anchor_file.write_text(json.dumps(anchor), encoding="utf-8")
+        report = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(report["status"], "ALERT_PREFIX_TAMPERED")
+
+    def test_coherent_rewrite_of_anchored_segment_is_prefix_tampered(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        self._rewrite_first_segment()
+        report = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(report["status"], "ALERT_PREFIX_TAMPERED")
+        self.assertEqual(report["reason"], "PREFIX_TAMPERED")
+        self.assertFalse(report["state_write"])
+
+    def test_byte_flip_with_restored_mtime_is_prefix_tampered(self):
+        # T3b: size and mtime are restored, so only the sealed hash and the
+        # prefix commitment can see the change.
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        path = self.archive(1)
+        meta = path.stat()
+        path.write_bytes(path.read_bytes().replace(b"TESTUSDT", b"FAKEUSDT"))
+        os.utime(path, ns=(meta.st_atime_ns, meta.st_mtime_ns))
+        report = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(report["status"], "ALERT_PREFIX_TAMPERED")
+        self.assertIn("SHA256_MISMATCH:000001", report["problems"])
+        self.assertFalse(report["state_write"])
+
+    def test_prefix_change_advance_is_refused_without_acknowledgement(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        anchor_file = self.anchor / scrub.ANCHOR
+        frozen = anchor_file.read_bytes()
+        self._rewrite_first_segment()
+        report = scrub.scrub(self.root, anchor_dir=self.anchor, advance_anchor=True)
+        self.assertEqual(report["status"], "ADVANCE_REFUSED_PREFIX_CHANGED")
+        self.assertFalse(report.get("anchor_advanced"))
+        self.assertFalse(report["state_write"])
+        self.assertEqual(anchor_file.read_bytes(), frozen)
+
+    def _anchor_then_drop_last_segment(self):
+        self._rotate()  # guarantee at least two sealed segments
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        anchored = len(rotation._segments(self.root))
+        path = rotation._segments(self.root)[-1]
+        path.unlink()
+        rotation._manifest_path(self.root).unlink()
+        rotation.load_segment_manifest(self.root)
+        return anchored
+
+    def test_ledger_shorter_than_anchor_is_alert_on_compare(self):
+        anchored = self._anchor_then_drop_last_segment()
+        anchor_file = self.anchor / scrub.ANCHOR
+        frozen = anchor_file.read_bytes()
+        report = scrub.scrub(self.root, anchor_dir=self.anchor)
+        self.assertEqual(report["status"], "ALERT_LEDGER_SHORTER_THAN_ANCHOR")
+        self.assertIn(f"/{anchored}", report["reason"])
+        self.assertFalse(report["state_write"])
+        self.assertEqual(anchor_file.read_bytes(), frozen)
+
+    def test_shorter_ledger_advance_is_refused_without_acknowledgement(self):
+        self._anchor_then_drop_last_segment()
+        anchor_file = self.anchor / scrub.ANCHOR
+        frozen = anchor_file.read_bytes()
+        report = scrub.scrub(self.root, anchor_dir=self.anchor, advance_anchor=True)
+        self.assertEqual(report["status"], "ADVANCE_REFUSED_LEDGER_SHORTER")
+        self.assertFalse(report.get("anchor_advanced"))
+        self.assertEqual(anchor_file.read_bytes(), frozen)
+        self.assertFalse((self.anchor / "anchors").exists())
+
+    def test_acknowledged_loss_archives_and_writes_receipt(self):
+        anchored = self._anchor_then_drop_last_segment()
+        old_anchor = json.loads((self.anchor / scrub.ANCHOR).read_text())
+        report = scrub.scrub(self.root, anchor_dir=self.anchor,
+                             advance_anchor=True, acknowledge_loss=True,
+                             loss_reason="operator-approved test restore",
+                             operator="tester")
+        self.assertEqual(report["status"], "PASS")
+        self.assertTrue(report["anchor_advanced"])
+        archived = Path(report["anchor_previous_archived"])
+        self.assertEqual(json.loads(archived.read_text()), old_anchor)
+        current = json.loads((self.anchor / scrub.ANCHOR).read_text())
+        self.assertEqual(current["segment_count"], anchored - 1)
+        lines = (self.anchor / scrub.ADVANCE_RECEIPTS).read_text().splitlines()
+        self.assertEqual(len(lines), 1)
+        receipt = json.loads(lines[0])
+        self.assertEqual(receipt["old_segment_count"], anchored)
+        self.assertEqual(receipt["new_segment_count"], anchored - 1)
+        self.assertEqual(receipt["reason"], "operator-approved test restore")
+        self.assertEqual(receipt["operator"], "tester")
+        self.assertTrue(receipt["acknowledge_loss"])
+        self.assertIn("old_anchor_sha256", receipt)
+        self.assertIn("new_anchor_sha256", receipt)
 
     def test_advance_anchor_requires_anchor_dir(self):
         with self.assertRaises(SystemExit):
@@ -221,6 +367,20 @@ class LedgerScrub(unittest.TestCase):
         self.archive().write_bytes(self.archive().read_bytes().replace(b"TESTUSDT", b"FAKEUSDT"))
         with patch("builtins.print"):
             self.assertEqual(scrub.main(["--root", str(self.root)]), 2)
+
+    def test_growth_cli_exits_zero_so_the_wrapper_does_not_alert(self):
+        self.assertEqual(
+            scrub.scrub(self.root, anchor_dir=self.anchor)["status"], "PASS")
+        self._rotate()
+        with patch("builtins.print"):
+            self.assertEqual(scrub.main([
+                "--root", str(self.root), "--anchor-dir", str(self.anchor)]), 0)
+
+    def test_acknowledge_loss_requires_a_reason_on_the_cli(self):
+        with self.assertRaises(SystemExit):
+            scrub.main(["--root", str(self.root), "--anchor-dir",
+                        str(self.anchor), "--advance-anchor",
+                        "--acknowledge-loss"])
 
 
 if __name__ == "__main__":
