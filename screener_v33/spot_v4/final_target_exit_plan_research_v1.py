@@ -317,6 +317,133 @@ def _select_economic_structural_target_ladder(
     return selected, skipped
 
 
+
+# Hybrid Fib is research evidence, not a replacement for M20 structural authority.
+FIB_HYBRID_SHADOW_LEVELS = (.382, .5, .618, .786, .85, 1., 1.272, 1.414, 1.618, 2., 2.272, 2.618)
+
+
+def _hybrid_target_preview(*, entry: float, invalid: float, tick_size: float,
+                           evaluated_at: datetime, structural_lines: list[dict[str, Any]],
+                           packet: Mapping[str, Any]) -> dict[str, Any]:
+    """Causal, exact-generation preview; does not alter a canonical target."""
+    out: dict[str, Any] = {
+        "status": "UNAVAILABLE", "decision_authority": "NONE",
+        "execution_effect": "NONE", "production_target_mutation": False,
+        "execution_recheck_required": True, "targets": [],
+    }
+    swing = packet.get("swing")
+    if not isinstance(swing, Mapping):
+        return {**out, "reason": "M10_CAUSAL_SWING_MISSING"}
+    count = _float(swing.get("closed_15m_candle_count"))
+    if not (swing.get("source_model") == "M10_CONFIRMED_SMC_SWING"
+            and swing.get("timeframe") == "15m"
+            and swing.get("bos_confirmed") is True
+            and swing.get("causal_boundary_verified") is True
+            and count is not None and count >= 300):
+        return {**out, "reason": "M10_SWING_UNVERIFIED"}
+    low, high = _float(swing.get("low")), _float(swing.get("high"))
+    low_at, high_at = _parse_dt(swing.get("low_at")), _parse_dt(swing.get("high_at"))
+    bos_at, known_at = _parse_dt(swing.get("bos_at")), _parse_dt(swing.get("market_data_as_of"))
+    if not (low is not None and high is not None and 0 < low < high
+            and low_at is not None and high_at is not None and bos_at is not None
+            and known_at is not None and low_at < high_at <= bos_at <= known_at <= evaluated_at
+            and 0 < invalid < entry and tick_size > 0):
+        return {**out, "reason": "FIB_ANCHOR_CHRONOLOGY_INVALID"}
+
+    zones: list[dict[str, Any]] = []
+    for z in packet.get("resistance_zones") or []:
+        if not isinstance(z, Mapping):
+            continue
+        t = _parse_dt(z.get("available_at"))
+        bottom, base = _float(z.get("bottom")), _float(z.get("base_price"))
+        # The research evidence envelope may omit "top" for a compact zone.
+        # Fall back to base, but never silently discard a mature supply level.
+        top = _float(z.get("top"))
+        if top is None:
+            top = base
+        if not (z.get("direction") == "RESISTANCE" and z.get("state") == "ACTIVE"
+                and z.get("maturity_pass") is True and str(z.get("zone_id") or "")
+                and t is not None and t <= evaluated_at
+                and bottom is not None and base is not None and top is not None
+                and bottom <= base <= top and top > entry):
+            continue
+        if bottom <= entry <= top:
+            return {**out, "reason": "ENTRY_INSIDE_MATURE_HTF_RESISTANCE",
+                    "blocking_zone_id": str(z["zone_id"])}
+        for value in (bottom, base):
+            p = _tick_normalize(value, tick_size, mode="floor")
+            if p is not None and p > entry:
+                zones.append({"price": p, "kind": "STRUCTURAL", "zone_id": str(z["zone_id"]),
+                              "source": "MATURE_CAUSAL_RESISTANCE", "timeframe": z.get("timeframe"),
+                              "known_at": _iso(t)})
+    barriers = sorted({z["price"] for z in zones})
+    candidates = list(structural_lines) + zones
+    for ratio in FIB_HYBRID_SHADOW_LEVELS:
+        p = _tick_normalize(low + ratio * (high - low), tick_size, mode="floor")
+        if p is None or p <= entry:
+            continue
+        if any(entry < b < p - tick_size / 2 for b in barriers):
+            continue  # Never jump across mature S/R without proof of breakout.
+        candidates.append({"price": p, "kind": "FIB_PROJECTION", "zone_id": None,
+                           "source": "FIB_15M_SHADOW", "fib_ratio": ratio,
+                           "known_at": _iso(known_at)})
+    candidates.sort(key=lambda x: (
+        float(_float(x.get("price")) or 0), x.get("kind") != "STRUCTURAL",
+    ))
+    valid: list[dict[str, Any]] = []
+    seen: set[float] = set()
+    for c in candidates:
+        p, ts = _float(c.get("price")), _parse_dt(c.get("known_at"))
+        # 5m causal S/R can arrive after the latest closed 15m swing
+        # but still before the exact M20 plan evaluation.
+        if p is None or p <= entry or ts is None or ts > evaluated_at:
+            continue
+        price = _tick_normalize(p, tick_size, mode="floor")
+        if price is None or price <= entry or price in seen:
+            continue
+        net = ((price / entry) * (1 - MARKET_SELL_TAKER_FEE_RATE)
+               - 1 - MARKET_BUY_TAKER_FEE_RATE) * 100
+        if net < MIN_NET_TP1_RETURN_PCT - 1e-9:
+            continue
+        seen.add(price)
+        valid.append({**c, "price": price, "net_at_entry_pct": round(net, 6)})
+    if not valid:
+        return {**out, "reason": "NO_CAUSAL_ECONOMIC_TARGET"}
+    first = valid[0]
+    # A second edge of the same resistance zone is not an independent TP2.
+    gap = max(MIN_LATER_TARGET_SPACING_PCT / 100, 3 * tick_size / first["price"])
+    second = next((c for c in valid[1:]
+                   if c["price"] >= first["price"] * (1 + gap) - 1e-12
+                   and not (first.get("zone_id") and c.get("zone_id")
+                            and first["zone_id"] == c["zone_id"])), None)
+    if second is None:
+        return {**out, "reason": "NO_INDEPENDENT_TP2", "tp1_preview": first,
+                "fib_position_ratio": round((entry - low) / (high - low), 6)}
+    max_fill = first["price"] * (1 - MARKET_SELL_TAKER_FEE_RATE) / (
+        1 + MARKET_BUY_TAKER_FEE_RATE + MIN_NET_TP1_RETURN_PCT / 100
+    )
+    # Existing structural paths remain the primary research baseline.
+    # A structural/structural re-ranking is NOT a Fibonacci enhancement and
+    # can cut off strong winners by activating Runner after an early TP2.
+    # This is a non-authoritative research discriminator, never an LL veto.
+    fib_additive = (
+        first.get("kind") == "FIB_PROJECTION"
+        or second.get("kind") == "FIB_PROJECTION"
+    )
+    return {**out, "status": "SHADOW_CANDIDATE",
+            "reason": "NATIVE_BOS_AND_M22_EXECUTION_REPLAY_PENDING",
+            "targets": [{**first, "level": 1}, {**second, "level": 2}],
+            "research_comparison_policy": (
+                "COMPARE_FIB_ADDITIVE_WITH_STRUCTURAL_BASELINE"
+                if fib_additive else "PRESERVE_CANONICAL_STRUCTURAL_PATH"
+            ),
+            "shadow_switch_research_candidate": fib_additive,
+            "fib_position_ratio": round((entry - low) / (high - low), 6),
+            "max_tp1_economic_fill_price": round(max_fill, 12),
+            "tp1_fill_headroom_pct": round((max_fill / entry - 1) * 100, 6)}
+
+
+
 def _exit_policy(
     evidence: Mapping[str, Any] | None,
     *,
@@ -517,6 +644,29 @@ def _classify(
         structural_lines,
         entry=entry,
     )
+
+    # Optional SHADOW-only preview.  M20 and M21 retain P5-A structural
+    # target authority regardless of whether this research packet exists.
+    shadow = (causal_evidence.get("fib15m_shadow")
+              if isinstance(causal_evidence, Mapping) else None)
+    evidence_at = _parse_dt(causal_evidence.get("evidence_as_of")) if isinstance(causal_evidence, Mapping) else None
+    shadow_at = _parse_dt(shadow.get("market_data_as_of")) if isinstance(shadow, Mapping) else None
+    if (
+        isinstance(shadow, Mapping)
+        and shadow.get("model") == "SPOT_V4_M10_FIB15M_SHADOW_EVIDENCE_V1"
+        and shadow.get("status") == "AVAILABLE"
+        and shadow.get("opportunity_id") == oid
+        and shadow.get("generation_id") == gid
+        and shadow.get("symbol") == row.get("symbol")
+        and shadow.get("market_context_id") == row.get("market_context_id")
+        and causal_evidence.get("causal_identity_verified") is True
+        and shadow_at is not None and evidence_at is not None
+        and shadow_at <= evidence_at <= now and shadow_at <= evaluated
+    ):
+        base["research_annotations"]["hybrid_target_preview"] = _hybrid_target_preview(
+            entry=entry, invalid=invalid, tick_size=tick_size,
+            evaluated_at=evaluated, structural_lines=structural_lines, packet=shadow,
+        )
     base["target_economics"] = {
         "policy_id": "FIRST_CAUSAL_STRUCTURAL_LINE_NET_1PCT_AFTER_TWO_MARKET_FEES_V1",
         "minimum_net_tp1_return_pct": MIN_NET_TP1_RETURN_PCT,

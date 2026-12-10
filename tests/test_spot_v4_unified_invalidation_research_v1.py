@@ -417,3 +417,48 @@ def test_phase3_runner_serializes_state_writers(tmp_path):
         with lock_path.open("a+", encoding="utf-8") as second:
             with pytest.raises(BlockingIOError):
                 fcntl.flock(second.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _fib_test_300():
+    import numpy as np
+    i=np.arange(300)
+    vals=np.where(i<155,120-.08*i,120-.08*155+.14*(i-155))
+    vals=vals+1.2*np.sin(i*np.pi/6)
+    ts=pd.date_range("2026-10-28T00:00:00Z",periods=300,freq="15min")
+    return pd.DataFrame({"open_time":ts-pd.Timedelta(minutes=15),
+        "close_time":ts,"open":vals-.1,"high":vals+.35,"low":vals-.35,
+        "close":vals})
+
+
+def test_fib_m10_native_300_bos_and_confirmed_swings():
+    from screener_v33.spot_v4.unified_invalidation_research_v1 import build_m10_fib15m_shadow_evidence as build
+    p=build(frame15=_fib_test_300(),as_of="2026-10-31T03:00:00Z",
+        opportunity_id="UO-1",generation_id="UG-1",symbol="TESTUSDT")
+    assert p["status"]=="AVAILABLE",p
+    s=p["swing"]
+    assert pd.Timestamp(s["low_at"]) < pd.Timestamp(s["high_at"])
+    assert pd.Timestamp(s["high_confirmed_at"]) < pd.Timestamp(s["bos_at"])
+    assert pd.Timestamp(s["bos_at"]) <= pd.Timestamp(s["market_data_as_of"])
+    assert p["ready_mutation"] is False
+
+
+def test_fib_m10_300_closed_bars_future_gap_short_history_rejected():
+    from screener_v33.spot_v4.unified_invalidation_research_v1 import build_m10_fib15m_shadow_evidence as build
+    f=_fib_test_300()
+    kw={"opportunity_id":"UO-1","generation_id":"UG-1","symbol":"TESTUSDT"}
+    assert build(frame15=f,as_of="2026-10-31T01:00:00Z",**kw)["reason"]=="FUTURE_OR_INVALID_15M_BAR"
+    assert build(frame15=f.head(299),as_of="2026-10-31T03:00:00Z",**kw)["reason"]=="INSUFFICIENT_300_CLOSED_15M"
+    g=f.copy();g.loc[200:,"close_time"]+=pd.Timedelta(minutes=15)
+    assert build(frame15=g,as_of="2026-10-31T03:30:00Z",**kw)["reason"]=="NONCONTIGUOUS_15M_BARS"
+
+
+def test_fib_m10_bearish_break_retires_bullish_bos():
+    from screener_v33.spot_v4.unified_invalidation_research_v1 import build_m10_fib15m_shadow_evidence as build
+    f=_fib_test_300()
+    f.loc[297:,["open","high","low","close"]]=[
+        [100.,101.,99.,100.],[98.,99.,97.,98.],[96.,97.,95.,96.]]
+    p=build(frame15=f,as_of="2026-10-31T03:00:00Z",
+        opportunity_id="UO-1",generation_id="UG-1",symbol="TESTUSDT")
+    assert p["status"]=="UNAVAILABLE"
+    assert p["reason"]=="NO_ACTIVE_BULLISH_CHOCH_BOS"
+
