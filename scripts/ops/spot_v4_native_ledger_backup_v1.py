@@ -7,10 +7,12 @@ segment (an Option C consistent prefix), the manifest and the anchor.
 
 Size budget (mandatory, Kelas D safety rules)
 ---------------------------------------------
-1. ``BACKUP_MAX_TOTAL_BYTES`` (default 30 GiB) is the ceiling for the whole
-   destination tree. Before a run the free space at the destination must be at
-   least ``ledger_bytes * 1.20``; otherwise the run fails hard (exit 10) and
-   writes ``status.json``.
+1. ``BACKUP_MAX_TOTAL_BYTES`` is the ceiling for the whole destination tree.
+   Remote mode keeps the historical 30 GiB default. Explicit local mode
+   (``--local-only``) defaults the ceiling to ``ledger_bytes * 1.20`` instead
+   of a fixed 30 GiB, and the destination must additionally keep 20% of its
+   filesystem free: available >= budget + 0.20 * filesystem total. Otherwise
+   the run fails hard (exit 10) and writes ``status.json``.
 2. After a run the real disk usage (hardlinks counted once) is measured. If it
    exceeds the budget the run fails hard (exit 11) and **nothing is deleted**.
 3. Retention removes only whole snapshot directories beyond 7 daily + 4
@@ -26,13 +28,18 @@ Size budget (mandatory, Kelas D safety rules)
 6. ``status.json`` records bytes used, budget, percent, and projected dates
    for reaching 80% and 100% from the measured ledger growth rate.
 
-Off-host requirement (--remote)
+Modes (--local-only / --remote)
 -------------------------------
-Off-host is mandatory for real protection: the ledger lives on one device.
-The destination host MUST provide >= 30 GiB of dedicated space (a dedicated
-volume or a quota) in addition to the free-space headroom above. Supply
-``--remote-target USER@HOST:/PATH``; the tool refuses to silently fall back to
-a local-only copy.
+``--local-only`` is explicit and makes no network calls; it does not require an
+off-host target. A local copy on the same device as the ledger is NOT
+protection against disk failure, and the status receipt says so.
+
+``--remote`` is the off-host mode: the ledger lives on one device, so off-host
+is required for real protection. The destination host MUST provide >= 30 GiB
+of dedicated space (a dedicated volume or a quota) in addition to the
+free-space headroom above. Supply ``--remote-target USER@HOST:/PATH``; the tool
+refuses to silently fall back to a local-only copy. The two modes are mutually
+exclusive.
 
 Exit codes
 ----------
@@ -67,6 +74,8 @@ MODEL = "SPOT_V4_NATIVE_LEDGER_BACKUP_V1"
 DEFAULT_MAX_TOTAL_BYTES = 30 * 1024 ** 3
 REMOTE_MIN_BYTES = 30 * 1024 ** 3
 FREE_SPACE_HEADROOM = 1.20
+LOCAL_BUDGET_HEADROOM = 1.20
+LOCAL_FREE_RESERVE_FRACTION = 0.20
 HARDLINK_RATIO_LIMIT = 1.5
 ALARM_FRACTION = 0.80
 DEFAULT_RETAIN_DAILY = 7
@@ -225,6 +234,14 @@ def free_bytes(path: Path) -> int:
         probe = probe.parent
     stat = os.statvfs(probe)
     return stat.f_bavail * stat.f_frsize
+
+
+def filesystem_total_bytes(path: Path) -> int:
+    probe = path
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    stat = os.statvfs(probe)
+    return stat.f_blocks * stat.f_frsize
 
 
 # --------------------------------------------------------------------------
@@ -611,8 +628,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--retain-weekly", type=int,
                         default=DEFAULT_RETAIN_WEEKLY)
     parser.add_argument("--run-id", default=None)
-    parser.add_argument("--remote", action="store_true",
-                        help="also copy off-host (requires --remote-target)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--local-only", action="store_true",
+                      help="explicit local mode: no network, no off-host target")
+    mode.add_argument("--remote", action="store_true",
+                      help="also copy off-host (requires --remote-target)")
     parser.add_argument("--remote-target", default=None,
                         help="USER@HOST:/PATH with >= 30 GiB dedicated space")
     parser.add_argument("--notify", action="store_true",
@@ -620,7 +640,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _budget(args) -> int:
+def _budget(args, inventory: dict | None = None) -> int:
     if args.max_total_bytes is not None:
         return args.max_total_bytes
     raw = os.environ.get("BACKUP_MAX_TOTAL_BYTES")
@@ -629,6 +649,10 @@ def _budget(args) -> int:
             return int(raw)
         except ValueError:
             pass
+    if getattr(args, "local_only", False):
+        if inventory is None:
+            return 0
+        return int(inventory["ledger_bytes"] * LOCAL_BUDGET_HEADROOM)
     return DEFAULT_MAX_TOTAL_BYTES
 
 
@@ -643,6 +667,8 @@ def _status_document(args, run_id: str, budget: int, inventory: dict) -> dict:
         "sealed_segments": inventory["sealed_count"],
         "sealed_bytes": inventory["sealed_bytes"],
         "active_bytes": inventory["active_bytes"],
+        "mode": "local_only" if getattr(args, "local_only", False) else (
+            "remote" if getattr(args, "remote", False) else "default"),
         "budget_bytes": budget,
         "used_bytes": 0,
         "used_percent": 0.0,
@@ -714,6 +740,9 @@ def run(argv: list[str] | None = None) -> int:
             raise
 
         inventory = ledger_inventory(args.root)
+        if args.local_only:
+            budget = _budget(args, inventory)
+            status["budget_bytes"] = budget
         status.update({
             "ledger_bytes": inventory["ledger_bytes"],
             "sealed_segments": inventory["sealed_count"],
@@ -723,8 +752,13 @@ def run(argv: list[str] | None = None) -> int:
         if inventory["sealed_count"] == 0:
             raise BackupError(EXIT_VERIFY, "LEDGER_HAS_NO_SEALED_SEGMENTS")
 
-        # 1) preflight free space (ledger + 20%).
-        required = int(inventory["ledger_bytes"] * FREE_SPACE_HEADROOM)
+        # 1) preflight free space. Local mode requires the ledger-sized budget
+        #    plus a 20%-of-disk reserve; remote mode keeps ledger + 20%.
+        if args.local_only:
+            required = budget + int(filesystem_total_bytes(args.dest)
+                                    * LOCAL_FREE_RESERVE_FRACTION)
+        else:
+            required = int(inventory["ledger_bytes"] * FREE_SPACE_HEADROOM)
         available = free_bytes(args.dest)
         status["preflight_free_bytes"] = available
         status["required_free_bytes"] = required

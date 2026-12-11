@@ -264,3 +264,35 @@ def test_budget_env_var_is_used(tmp_path, monkeypatch):
     args = MODULE.parse_args(["--root", str(tmp_path), "--anchor-dir",
                               str(tmp_path), "--dest", str(tmp_path)])
     assert MODULE._budget(args) == 123456789
+
+
+def test_local_only_needs_no_remote_target(tmp_path):
+    code, status, _ledger, _dest = run_backup(
+        tmp_path, run_id="20261211T060000Z", extra=["--local-only"])
+    assert code == MODULE.EXIT_OK
+    assert status["mode"] == "local_only"
+    assert status["remote"] is None
+
+
+def test_local_only_budget_is_ledger_times_1_2(tmp_path):
+    code, status, _ledger, _dest = run_backup(
+        tmp_path, run_id="20261211T061000Z", extra=["--local-only"])
+    assert code == MODULE.EXIT_OK
+    assert status["budget_bytes"] == int(status["ledger_bytes"] * 1.20)
+
+
+def test_local_only_and_remote_are_mutually_exclusive(tmp_path):
+    import pytest
+    with pytest.raises(SystemExit):
+        MODULE.parse_args(["--root", str(tmp_path), "--anchor-dir", str(tmp_path),
+                           "--dest", str(tmp_path), "--local-only", "--remote"])
+
+
+def test_local_only_reserves_twenty_percent_of_disk(tmp_path, monkeypatch):
+    # available == budget + reserve - 1 => insufficient.
+    monkeypatch.setattr(MODULE, "free_bytes", lambda path: 1)
+    monkeypatch.setattr(MODULE, "filesystem_total_bytes", lambda path: 1000)
+    code, status, _ledger, _dest = run_backup(
+        tmp_path, run_id="20261211T062000Z", extra=["--local-only"])
+    assert code == MODULE.EXIT_SPACE
+    assert "DEST_FREE_SPACE_INSUFFICIENT" in status["problems"]
