@@ -26,11 +26,51 @@ from pathlib import Path
 
 MODEL = "SPOT_V4_NATIVE_LEDGER_SCRUB_SCHEDULED_V1"
 DEFAULT_RELEASE_ROOT = Path("/opt/bottrade-spot/releases/eb93c4885e8cd2b136fc2916d23448a85446ea60")
-DEFAULT_STATE_DIR = Path("/var/lib/bottrade-spot-ledger-scrub")
 DEFAULT_ENV_FILE = Path("/home/coin_screener_v4_0_0_rc1_1/.env")
 DEFAULT_LEDGER = Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1")
 DEFAULT_ANCHOR_DIR = Path("/mnt/spot/research/ops_audit_receipts")
 ANCHOR_NAME = "native-ledger-manifest-anchor.json"
+
+# Write/notify guard (2026-12-12): a sandbox run without --state-dir once
+# overwrote the production scrub status and sent a Telegram alert. The wrapper
+# now never writes production state or notifies unless --root is the production
+# ledger; --state-dir is explicit or auto-created under /tmp, and notification
+# is opt-in (--notify).
+PRODUCTION_LEDGER_ROOT = Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1")
+PRODUCTION_STATE_PREFIXES = (
+    Path("/var/lib/bottrade-spot-ledger-scrub"),
+    Path("/var/lib/bottrade-spot-ledger-health"),
+    Path("/var/lib/bottrade-spot-ledger-backup"),
+    Path("/var/lib/bottrade-spot-ledger-backup-remote"),
+    Path("/mnt/spot"),
+    Path("/var/lib/bottrade-spot-s8"),
+)
+
+
+def is_production_root(root: Path) -> bool:
+    try:
+        return Path(root).resolve() == PRODUCTION_LEDGER_ROOT.resolve()
+    except OSError:
+        return False
+
+
+def _inside_production_state(path: Path) -> bool:
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return False
+    return any(resolved == prefix or prefix in resolved.parents
+               for prefix in PRODUCTION_STATE_PREFIXES)
+
+
+def resolve_state_dir(root: Path, requested: Path | None) -> tuple[Path, str]:
+    """Return (state_dir, guard). Explicit dirs stay; production is protected."""
+    if requested is None:
+        return Path(tempfile.mkdtemp(prefix="spot-ledger-scrub-state-")), "AUTO_TMP"
+    if not is_production_root(root) and _inside_production_state(requested):
+        return (Path(tempfile.mkdtemp(prefix="spot-ledger-scrub-state-")),
+                "REDIRECTED_NON_PRODUCTION")
+    return Path(requested), "EXPLICIT"
 LEVELS = ("OK", "WARN", "ALERT")
 
 # Scrub vocabulary this wrapper understands. Anything else is fail-closed:
@@ -407,7 +447,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_LEDGER)
     parser.add_argument("--anchor-dir", type=Path, default=DEFAULT_ANCHOR_DIR)
-    parser.add_argument("--state-dir", type=Path, default=DEFAULT_STATE_DIR)
+    parser.add_argument("--state-dir", type=Path, default=None,
+                        help="explicit state dir; omit to auto-create under /tmp")
     parser.add_argument("--release-root", type=Path, default=DEFAULT_RELEASE_ROOT)
     parser.add_argument("--segment-cap", type=int, default=512)
     parser.add_argument("--alarm-fraction", type=float, default=0.8)
@@ -416,8 +457,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--warn-cooldown-hours", type=float, default=24.0)
     parser.add_argument("--timeout-seconds", type=int, default=600)
     parser.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
-    parser.add_argument("--no-notify", action="store_true")
+    parser.add_argument("--notify", action="store_true",
+                        help="opt in to SYSTEM alerts (production root only)")
+    parser.add_argument("--no-notify", action="store_true",
+                        help="kept for compatibility; notifications are off by default")
     args = parser.parse_args(argv)
+    args.state_dir, state_guard = resolve_state_dir(args.root, args.state_dir)
 
     report, returncode, timed_out = run_scrub(args)
     result = classify(report, returncode, segment_cap=args.segment_cap,
@@ -433,9 +478,14 @@ def main(argv: list[str] | None = None) -> int:
         state = {}
 
     decision = should_notify(result, state, now=now, args=args)
+    notify_allowed = (args.notify and not args.no_notify
+                      and is_production_root(args.root))
     delivery = {"notify": decision["notify"], "kind": decision["kind"],
                 "sent": False, "reason": "NOT_ATTEMPTED"}
-    if decision["notify"] and not args.no_notify:
+    if decision["notify"] and not notify_allowed:
+        delivery["reason"] = ("NOTIFY_DISABLED_DEFAULT" if not args.notify
+                              else "NON_PRODUCTION_NOTIFY_SUPPRESSED")
+    elif decision["notify"]:
         delivery = send_system_message(format_message(result, decision),
                                        env_file=args.env_file)
         delivery["kind"] = decision["kind"]
@@ -452,6 +502,7 @@ def main(argv: list[str] | None = None) -> int:
         "info": result.get("info", []),
         "signature": decision["signature"], **result["facts"],
         "notification": delivery,
+        "state_dir_guard": state_guard,
         "ledger_root": str(args.root), "anchor_dir": str(args.anchor_dir),
         "authority": "OPERATIONS_READ_ONLY", "ledger_write": False,
         "anchor_write": False, "strategy_mutation": False,

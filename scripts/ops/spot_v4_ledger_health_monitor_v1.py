@@ -14,11 +14,48 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 MODEL = "SPOT_V4_LEDGER_HEALTH_MONITOR_V1"
+
+# Sandbox runs must never write production state or alert the production chat.
+PRODUCTION_LEDGER_ROOT = Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1")
+PRODUCTION_STATE_PREFIXES = (
+    Path("/var/lib/bottrade-spot-ledger-scrub"),
+    Path("/var/lib/bottrade-spot-ledger-health"),
+    Path("/var/lib/bottrade-spot-ledger-backup"),
+    Path("/var/lib/bottrade-spot-ledger-backup-remote"),
+    Path("/mnt/spot"),
+    Path("/var/lib/bottrade-spot-s8"),
+)
+
+
+def is_production_root(root: Path) -> bool:
+    try:
+        return Path(root).resolve() == PRODUCTION_LEDGER_ROOT.resolve()
+    except OSError:
+        return False
+
+
+def _inside_production_state(path: Path) -> bool:
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return False
+    return any(resolved == prefix or prefix in resolved.parents
+               for prefix in PRODUCTION_STATE_PREFIXES)
+
+
+def resolve_state_dir(root: Path, requested: Path | None) -> tuple[Path, str]:
+    if requested is None:
+        return Path(tempfile.mkdtemp(prefix="spot-ledger-health-state-")), "AUTO_TMP"
+    if not is_production_root(root) and _inside_production_state(requested):
+        return (Path(tempfile.mkdtemp(prefix="spot-ledger-health-state-")),
+                "REDIRECTED_NON_PRODUCTION")
+    return Path(requested), "EXPLICIT"
 MAX_STATUS_AGE_HOURS = 30
 MAX_WRITER_AGE_MINUTES = 20
 MAX_VERDICT_AGE_MINUTES = 30
@@ -247,8 +284,8 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1"))
     parser.add_argument("--anchor-dir", type=Path,
                         default=Path("/mnt/spot/research/ops_audit_receipts"))
-    parser.add_argument("--state-dir", type=Path,
-                        default=Path("/var/lib/bottrade-spot-ledger-health"))
+    parser.add_argument("--state-dir", type=Path, default=None,
+                        help="explicit state dir; omit to auto-create under /tmp")
     parser.add_argument("--backup-status-dir", type=Path,
                         default=Path("/var/lib/bottrade-spot-ledger-backup"))
     parser.add_argument("--scrub-status-dir", type=Path,
@@ -256,7 +293,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--remote-configured", action="store_true")
     parser.add_argument("--remote-status-file", type=Path,
                         default=Path("/var/lib/bottrade-spot-ledger-backup-remote/status.json"))
-    parser.add_argument("--no-notify", action="store_true")
+    parser.add_argument("--notify", action="store_true",
+                        help="opt in to SYSTEM alerts (production root only)")
+    parser.add_argument("--no-notify", action="store_true",
+                        help="kept for compatibility; notifications are off by default")
+    parser.add_argument("--test", action="store_true",
+                        help="with --notify-alert: prefix the message with '"
+                             "TEST – abaikan'")
     parser.add_argument("--max-verdict-age-minutes", type=int,
                         default=MAX_VERDICT_AGE_MINUTES,
                         help="a previous verdict older than this is an ALERT "
@@ -266,12 +309,16 @@ def main(argv: list[str] | None = None) -> int:
                              "existing SYSTEM route and exit; reads no ledger")
     args = parser.parse_args(argv)
     if args.notify_alert:
-        outcome = notify("<b>ledger ops unit failed</b>\n"
-                         f"<code>{args.notify_alert}</code>")
+        head = ("<b>TEST – abaikan</b>\n"
+                if args.test else "<b>ledger ops unit failed</b>\n")
+        outcome = notify(head + f"<code>{args.notify_alert}</code>")
         print(json.dumps({"model": MODEL, "mode": "notify_alert",
+                          "test": bool(args.test),
                           "unit": args.notify_alert,
                           "notification": outcome}, sort_keys=True))
         return 0
+    args.state_dir, state_guard = resolve_state_dir(args.ledger_root,
+                                                    args.state_dir)
     result = collect(
         ledger_root=args.ledger_root, anchor_dir=args.anchor_dir,
         state_dir=args.state_dir,
@@ -299,9 +346,18 @@ def main(argv: list[str] | None = None) -> int:
     temporary.write_text(json.dumps(result, sort_keys=True, indent=2))
     temporary.chmod(0o600)
     temporary.replace(verdict_path)
-    if not args.no_notify and result["status"] == "FAIL":
-        result["notification"] = notify(
-            "<b>ledger health FAIL</b>\n" + ", ".join(result["problems"]))
+    notify_allowed = (args.notify and not args.no_notify
+                      and is_production_root(args.ledger_root))
+    if result["status"] == "FAIL":
+        if notify_allowed:
+            result["notification"] = notify(
+                "<b>ledger health FAIL</b>\n" + ", ".join(result["problems"]))
+        else:
+            result["notification"] = {
+                "sent": False,
+                "reason": ("NOTIFY_DISABLED_DEFAULT" if not args.notify
+                           else "NON_PRODUCTION_NOTIFY_SUPPRESSED")}
+    result["state_dir_guard"] = state_guard
     print(json.dumps(result, sort_keys=True))
     return 0 if result["status"] == "PASS" else 1
 
