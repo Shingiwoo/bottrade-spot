@@ -113,6 +113,32 @@ semua artefak. Salin ke `test-runs/` sebelum workspace dihapus.
 
 - Prosedur ini **sudah diuji** untuk varian salinan lokal + salinan anchor
   (A3, `test-runs/a3-anchor-drill-20261211/`).
-- Opsi `--restore-from-remote` pada skrip drill belum masuk repo; PR menyusul
-  bersama unit/timer. Sampai itu, jalankan langkah di atas secara manual dan
-  jangan melonggarkan guard skrip.
+
+### 9.1 Opsi resmi skrip drill
+
+Skrip drill versi repo sekarang menerima `--from-remote`:
+
+```bash
+scripts/ops/native_ledger_restore_drill_v3.sh \
+  --source /var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1 \
+  --release /opt/bottrade-spot/releases/<release> \
+  --from-remote --work /var/tmp/ledger_drill_remote_<ts>
+```
+
+Alurnya: `spot_v4_restore_from_remote_v1.py` menarik `meta/` + `sealed/`
+dengan **kunci baca**, memverifikasi setiap `.sha256`, mendekompresi ke
+staging, menghapus manifest/index salinan, `--init-manifest`, lalu scrub
+compare. Drill berhenti dengan exit 3 bila fetch/verify/scrub gagal, dan baru
+melanjutkan ke tahap restore setelah staging `READY_FOR_OPERATOR_SWAP`.
+Tidak ada `--delete`, tidak ada tulisan remote, tidak ada akses tulis ke
+produksi. Tanpa `--from-remote`, drill tetap memakai snapshot lokal seperti v2.
+
+Jika rilis belum memuat `spot_v4_restore_from_remote_v1.py`, drill menolak
+dengan exit 64 alih-alih melonggarkan guard.
+
+**Sudah diuji live (2026-12-11):** `178` berkas ditarik dengan kunci baca,
+`88/88` `.sha256` cocok, staging di-re-seal, scrub `PASS` (88 segmen,
+22.963 record), status `READY_FOR_OPERATOR_SWAP`, rc 0. Bukti:
+`test-runs/n3-remote-restore-20261211/remote-restore-result.json`
+sha256 `a7899df0…e8a6a`. Tukar berkas native dan advance tetap hanya lewat
+persetujuan operator.
