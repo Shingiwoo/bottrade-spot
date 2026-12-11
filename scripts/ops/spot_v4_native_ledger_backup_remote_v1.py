@@ -25,6 +25,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -305,10 +306,41 @@ def push(config: dict, root: Path, anchor_dir: Path, *, dry_run: bool = False) -
             relative = path.relative_to(staging).as_posix()
             upload(config, path, relative, key=config["write_key"],
                    ignore_existing=relative.startswith("sealed/"))
+        check = _restore_check(config, root)
+        report["restore_check"] = check
+        if not check["ok"]:
+            report["problems"].append(
+                f"REMOTE_RESTORE_FAILED:{check['segment']}")
+            report["status"] = "FAIL"
+            return report
         report["status"] = "OK"
         return report
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+
+
+def _restore_check(config: dict, root: Path) -> dict:
+    """Pull one random sealed segment back and compare its restored bytes."""
+    sealed = _sealed(root)
+    if not sealed:
+        return {"segment": None, "ok": False, "reason": "NO_SEALED_SEGMENT"}
+    source = random.choice(sealed)
+    with tempfile.TemporaryDirectory(prefix="ledger-restore-") as directory:
+        archive = Path(directory) / f"{source.name}.zst"
+        restored = Path(directory) / source.name
+        try:
+            download(config, f"sealed/{source.name}.zst", archive)
+            completed = subprocess.run(
+                ["zstd", "-d", "-q", "-f", str(archive), "-o", str(restored)],
+                capture_output=True, text=True, timeout=120)
+            if completed.returncode != 0:
+                return {"segment": source.name, "ok": False,
+                        "reason": "ZSTD_FAILED"}
+            ok = sha256_file(restored) == sha256_file(source)
+            return {"segment": source.name, "ok": ok}
+        except (OSError, subprocess.SubprocessError, RemoteError):
+            return {"segment": source.name, "ok": False,
+                    "reason": "RESTORE_ERROR"}
 
 
 def healthcheck(config: dict) -> dict:
@@ -364,6 +396,8 @@ def main(argv: list[str] | None = None) -> int:
                         default=Path("/mnt/spot/research/ops_audit_receipts"))
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--sample", type=int, default=1)
+    parser.add_argument("--status-file", type=Path,
+                        default=Path("/var/lib/bottrade-spot-ledger-backup-remote/status.json"))
     args = parser.parse_args(argv)
     try:
         config = config_from_env()
@@ -374,11 +408,17 @@ def main(argv: list[str] | None = None) -> int:
         elif args.action == "healthcheck":
             report = healthcheck(config)
         else:
-            report = {"model": MODEL, "action": "status",
+            report = {"model": MODEL, "action": "status", "at": _iso(_now()),
                       "quota_bytes": config["quota_bytes"],
                       "budget_bytes": config["budget_bytes"],
                       "write_key_configured": bool(config["write_key"]),
                       "read_key_configured": bool(config["read_key"])}
+        if args.status_file:
+            args.status_file.parent.mkdir(parents=True, exist_ok=True)
+            temporary = args.status_file.with_suffix(".tmp")
+            temporary.write_text(json.dumps(report, sort_keys=True))
+            temporary.chmod(0o600)
+            temporary.replace(args.status_file)
         print(json.dumps(report, sort_keys=True))
         return 0 if report.get("status") in ("OK", "PASS", "DRY_RUN", None) else 1
     except RemoteError as exc:

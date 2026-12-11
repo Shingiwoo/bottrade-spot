@@ -13,7 +13,9 @@ ExecStart=/usr/bin/python3 /usr/local/libexec/spot_v4_ledger_health_monitor_v1.p
   --anchor-dir /mnt/spot/research/ops_audit_receipts \
   --state-dir /var/lib/bottrade-spot-ledger-health \
   --backup-status-dir /var/lib/bottrade-spot-ledger-backup \
-  --scrub-status-dir /var/lib/bottrade-spot-ledger-scrub
+  --scrub-status-dir /var/lib/bottrade-spot-ledger-scrub \
+  --remote-configured \
+  --remote-status-file /var/lib/bottrade-spot-ledger-backup-remote/status.json
 NoNewPrivileges=yes
 PrivateTmp=yes
 PrivateDevices=yes
@@ -22,7 +24,8 @@ ProtectHome=read-only
 ReadOnlyPaths=/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1 \
   /mnt/spot/research/ops_audit_receipts \
   /var/lib/bottrade-spot-ledger-scrub \
-  /var/lib/bottrade-spot-ledger-backup
+  /var/lib/bottrade-spot-ledger-backup \
+  /var/lib/bottrade-spot-ledger-backup-remote
 ReadWritePaths=/var/lib/bottrade-spot-ledger-health
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
