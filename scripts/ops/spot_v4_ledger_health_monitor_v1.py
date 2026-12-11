@@ -93,6 +93,7 @@ def collect(*, ledger_root: Path, anchor_dir: Path, state_dir: Path,
             backup_status: Path, scrub_status: Path,
             writer_diag: Path, remote_configured: bool) -> dict:
     problems: list[str] = []
+    warnings: list[str] = []
     info: dict = {}
     scrub = _read_json(scrub_status)
     if scrub is None:
@@ -153,7 +154,8 @@ def collect(*, ledger_root: Path, anchor_dir: Path, state_dir: Path,
         if backup.get("level") == "FAIL":
             problems.append("BACKUP_FAILED")
         if backup.get("alarm_80"):
-            problems.append("BACKUP_ALARM_80")
+            # The budget alarm is not a failure (the backup exit code is 0).
+            warnings.append("BACKUP_ALARM_80")
         age = info["backup"]["age_hours"]
         if age is not None and age > MAX_STATUS_AGE_HOURS:
             problems.append(f"BACKUP_STATUS_STALE:{age}h")
@@ -181,6 +183,7 @@ def collect(*, ledger_root: Path, anchor_dir: Path, state_dir: Path,
         "evaluated_at": _now().isoformat().replace("+00:00", "Z"),
         "status": "FAIL" if problems else "PASS",
         "problems": problems,
+        "warnings": warnings,
         "info": info,
         "authority": "OPERATIONS_READ_ONLY",
         "ledger_write": False,
