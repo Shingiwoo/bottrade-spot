@@ -102,3 +102,89 @@ def test_dry_run_does_not_execute(tmp_path):
     assert code == MODULE.EXIT_OK
     assert not (tmp_path / "applied").exists()
     assert not (tmp_path / "receipts").exists()
+
+
+def test_first_run_failure_rolls_back(tmp_path):
+    path, plan_doc = _plan(tmp_path)
+    plan_doc["first_run"] = [_step(7)]
+    path.write_text(json.dumps(plan_doc))
+    code, record = _run(tmp_path, path)
+    assert code == MODULE.EXIT_FIRSTRUN
+    assert record["outcome"] == "FIRST_RUN_FAILED_ROLLED_BACK"
+    assert (tmp_path / "rolled_back").exists()
+
+
+def test_second_concurrent_gate_is_refused(tmp_path):
+    import fcntl
+
+    path, _plan_doc = _plan(tmp_path)
+    receipts = tmp_path / "receipts"
+    receipts.mkdir()
+    holder = (receipts / ".gate.lock").open("a+")
+    fcntl.flock(holder.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        code = MODULE.main(["--plan", str(path), "--receipt-dir", str(receipts)])
+    finally:
+        fcntl.flock(holder.fileno(), fcntl.LOCK_UN)
+        holder.close()
+    assert code == MODULE.EXIT_LOCKED
+    assert not (tmp_path / "applied").exists()
+    receipts_written = sorted(receipts.glob("*-unit-test.json"))
+    assert receipts_written
+    assert json.loads(receipts_written[-1].read_text())["outcome"] == "ABORTED_LOCK_HELD"
+
+
+def test_stale_state_without_invariants_is_refused(tmp_path):
+    import os
+    import time
+
+    path, _plan_doc = _plan(tmp_path)
+    state = tmp_path / "state.json"
+    state.write_text("{}")
+    old = time.time() - 3 * 3600
+    os.utime(state, (old, old))
+    receipts = tmp_path / "receipts"
+    code = MODULE.main(["--plan", str(path), "--receipt-dir", str(receipts),
+                        "--state-file", str(state)])
+    assert code == MODULE.EXIT_STALE_STATE
+    assert not (tmp_path / "applied").exists()
+
+
+def test_stale_state_with_passing_invariants_proceeds(tmp_path):
+    import os
+    import time
+
+    path, plan_doc = _plan(tmp_path)
+    plan_doc["invariants"] = [_step(0)]
+    path.write_text(json.dumps(plan_doc))
+    state = tmp_path / "state.json"
+    state.write_text("{}")
+    old = time.time() - 3 * 3600
+    os.utime(state, (old, old))
+    code, _record = _run_with_state(tmp_path, path, state)
+    assert code == MODULE.EXIT_OK
+    assert (tmp_path / "applied").exists()
+
+
+def test_stale_state_with_failing_invariants_is_refused(tmp_path):
+    import os
+    import time
+
+    path, plan_doc = _plan(tmp_path)
+    plan_doc["invariants"] = [_step(5)]
+    path.write_text(json.dumps(plan_doc))
+    state = tmp_path / "state.json"
+    state.write_text("{}")
+    old = time.time() - 3 * 3600
+    os.utime(state, (old, old))
+    code, _record = _run_with_state(tmp_path, path, state)
+    assert code == MODULE.EXIT_STALE_STATE
+    assert not (tmp_path / "applied").exists()
+
+
+def _run_with_state(tmp_path: Path, path: Path, state: Path) -> tuple[int, dict]:
+    records = tmp_path / "receipts-state"
+    code = MODULE.main(["--plan", str(path), "--receipt-dir", str(records),
+                        "--state-file", str(state)])
+    receipts = sorted(records.glob("*-unit-test.json"))
+    return code, json.loads(receipts[-1].read_text())

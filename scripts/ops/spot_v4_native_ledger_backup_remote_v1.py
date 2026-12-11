@@ -33,6 +33,35 @@ import tempfile
 from pathlib import Path
 
 MODEL = "SPOT_V4_NATIVE_LEDGER_BACKUP_REMOTE_V1"
+
+# A sandbox --root must never push to the production off-host copy or write the
+# production status file.
+PRODUCTION_LEDGER_ROOT = Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1")
+PRODUCTION_STATUS_FILE = Path("/var/lib/bottrade-spot-ledger-backup-remote/status.json")
+PRODUCTION_STATE_PREFIXES = (
+    Path("/var/lib/bottrade-spot-ledger-scrub"),
+    Path("/var/lib/bottrade-spot-ledger-health"),
+    Path("/var/lib/bottrade-spot-ledger-backup"),
+    Path("/var/lib/bottrade-spot-ledger-backup-remote"),
+    Path("/mnt/spot"),
+    Path("/var/lib/bottrade-spot-s8"),
+)
+
+
+def is_production_root(root: Path) -> bool:
+    try:
+        return Path(root).resolve() == PRODUCTION_LEDGER_ROOT.resolve()
+    except OSError:
+        return False
+
+
+def _inside_production_state(path: Path) -> bool:
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return False
+    return any(resolved == prefix or prefix in resolved.parents
+               for prefix in PRODUCTION_STATE_PREFIXES)
 SEALED_GLOB = "native_pattern_lane_watch_receipts.part-*.jsonl"
 ACTIVE_NAME = "native_pattern_lane_watch_receipts.jsonl"
 MANIFEST_REL = "native_ledger_meta/segment_manifest.json"
@@ -396,9 +425,25 @@ def main(argv: list[str] | None = None) -> int:
                         default=Path("/mnt/spot/research/ops_audit_receipts"))
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--sample", type=int, default=1)
-    parser.add_argument("--status-file", type=Path,
-                        default=Path("/var/lib/bottrade-spot-ledger-backup-remote/status.json"))
+    parser.add_argument("--status-file", type=Path, default=None,
+                        help="explicit status file; non-production roots default to /tmp")
+    parser.add_argument("--allow-non-production", action="store_true",
+                        help="permit push from a non-production --root (sandbox only)")
     args = parser.parse_args(argv)
+    production = is_production_root(args.root)
+    if args.action == "push" and not production and not args.allow_non_production:
+        print(json.dumps({"model": MODEL, "action": "push",
+                          "status": "FAIL", "at": _iso(_now()),
+                          "problems": ["REFUSED_NON_PRODUCTION_PUSH"]},
+                         sort_keys=True))
+        return 64
+    if args.status_file is None:
+        args.status_file = (PRODUCTION_STATUS_FILE if production
+                            else Path(tempfile.mkdtemp(prefix="spot-ledger-remote-state-"))
+                            / "status.json")
+    elif not production and _inside_production_state(args.status_file):
+        args.status_file = (Path(tempfile.mkdtemp(prefix="spot-ledger-remote-state-"))
+                            / "status.json")
     try:
         config = config_from_env()
         if args.action == "push":
@@ -414,6 +459,22 @@ def main(argv: list[str] | None = None) -> int:
                       "write_key_configured": bool(config["write_key"]),
                       "read_key_configured": bool(config["read_key"])}
         if args.status_file:
+            # Keep the age of the last *successful* push across failing runs:
+            # a transient network error must not hide how long the off-host
+            # copy has actually been stale.
+            prior = None
+            try:
+                prior = json.loads(args.status_file.read_text())
+            except (OSError, ValueError):
+                prior = None
+            if report.get("status") in ("OK", "PASS", "DRY_RUN"):
+                report["last_success_at"] = report.get("at")
+            elif isinstance(prior, dict):
+                report["last_success_at"] = (prior.get("last_success_at")
+                                             or (prior.get("at")
+                                                 if prior.get("status") in
+                                                 ("OK", "PASS", "DRY_RUN")
+                                                 else None))
             args.status_file.parent.mkdir(parents=True, exist_ok=True)
             temporary = args.status_file.with_suffix(".tmp")
             temporary.write_text(json.dumps(report, sort_keys=True))

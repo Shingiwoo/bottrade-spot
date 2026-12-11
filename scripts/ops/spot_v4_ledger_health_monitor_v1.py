@@ -14,13 +14,53 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 MODEL = "SPOT_V4_LEDGER_HEALTH_MONITOR_V1"
+
+# Sandbox runs must never write production state or alert the production chat.
+PRODUCTION_LEDGER_ROOT = Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1")
+PRODUCTION_STATE_PREFIXES = (
+    Path("/var/lib/bottrade-spot-ledger-scrub"),
+    Path("/var/lib/bottrade-spot-ledger-health"),
+    Path("/var/lib/bottrade-spot-ledger-backup"),
+    Path("/var/lib/bottrade-spot-ledger-backup-remote"),
+    Path("/mnt/spot"),
+    Path("/var/lib/bottrade-spot-s8"),
+)
+
+
+def is_production_root(root: Path) -> bool:
+    try:
+        return Path(root).resolve() == PRODUCTION_LEDGER_ROOT.resolve()
+    except OSError:
+        return False
+
+
+def _inside_production_state(path: Path) -> bool:
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return False
+    return any(resolved == prefix or prefix in resolved.parents
+               for prefix in PRODUCTION_STATE_PREFIXES)
+
+
+def resolve_state_dir(root: Path, requested: Path | None) -> tuple[Path, str]:
+    if requested is None:
+        return Path(tempfile.mkdtemp(prefix="spot-ledger-health-state-")), "AUTO_TMP"
+    if not is_production_root(root) and _inside_production_state(requested):
+        return (Path(tempfile.mkdtemp(prefix="spot-ledger-health-state-")),
+                "REDIRECTED_NON_PRODUCTION")
+    return Path(requested), "EXPLICIT"
 MAX_STATUS_AGE_HOURS = 30
 MAX_WRITER_AGE_MINUTES = 20
+MAX_VERDICT_AGE_MINUTES = 30
+REMOTE_MAX_SUCCESS_AGE_HOURS = 48
+HEARTBEAT_INTERVAL_DAYS = 7
 CAPACITY_ALARM_SEGMENTS = 1638
 MAX_SEGMENTS = 2048
 
@@ -163,18 +203,26 @@ def collect(*, ledger_root: Path, anchor_dir: Path, state_dir: Path,
             problems.append(f"BACKUP_STATUS_STALE:{age}h")
     info["backup_remote"] = "configured" if remote_configured else "not_configured"
     if remote_configured:
-        # Remote problems are warnings only: a network or off-host failure must
-        # never turn a healthy writer/scrub into a ledger failure.
+        # The off-host copy is the only protection against a single-disk
+        # failure, so its absence is an ALERT, not a warning. A transient
+        # network failure at the last attempt stays a WARN: it must never turn
+        # a healthy writer/scrub into a ledger failure.
         remote = _read_json(remote_status) if remote_status else None
         if remote is None:
             info["remote"] = {"status": "MISSING"}
-            warnings.append("REMOTE_STATUS_MISSING")
+            problems.append("REMOTE_STATUS_MISSING")
         else:
             check = remote.get("restore_check") or {}
             used = remote.get("used_percent")
+            last_success = (remote.get("last_success_at")
+                            or (remote.get("at")
+                                if remote.get("status") in ("OK", "DRY_RUN") else None))
+            success_age = _age_hours({"at": last_success}) if last_success else None
             info["remote"] = {
                 "status": remote.get("status"),
                 "age_hours": _age_hours(remote),
+                "last_success_at": last_success,
+                "last_success_age_hours": success_age,
                 "used_percent": used,
                 "restore_segment": check.get("segment"),
                 "restore_ok": check.get("ok"),
@@ -188,10 +236,15 @@ def collect(*, ledger_root: Path, anchor_dir: Path, state_dir: Path,
                 elif used >= 80:
                     warnings.append(f"REMOTE_BUDGET_ALARM_80:{used}%")
             if "restore_check" in remote and check.get("ok") is False:
-                warnings.append("REMOTE_RESTORE_FAILED")
+                problems.append("REMOTE_RESTORE_FAILED")
+            if success_age is None:
+                problems.append("REMOTE_LAST_SUCCESS_UNKNOWN")
+            elif success_age > REMOTE_MAX_SUCCESS_AGE_HOURS:
+                problems.append(
+                    f"REMOTE_LAST_SUCCESS_STALE:{success_age}h")
             age = info["remote"]["age_hours"]
             if age is not None and age > MAX_STATUS_AGE_HOURS:
-                warnings.append(f"REMOTE_STATUS_STALE:{age}h")
+                problems.append(f"REMOTE_STATUS_STALE:{age}h")
 
     writer = _read_json(writer_diag)
     if writer is None:
@@ -227,9 +280,13 @@ def collect(*, ledger_root: Path, anchor_dir: Path, state_dir: Path,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--ledger-root", required=True, type=Path)
-    parser.add_argument("--anchor-dir", required=True, type=Path)
-    parser.add_argument("--state-dir", required=True, type=Path)
+    parser.add_argument(
+        "--ledger-root", type=Path,
+        default=Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1"))
+    parser.add_argument("--anchor-dir", type=Path,
+                        default=Path("/mnt/spot/research/ops_audit_receipts"))
+    parser.add_argument("--state-dir", type=Path, default=None,
+                        help="explicit state dir; omit to auto-create under /tmp")
     parser.add_argument("--backup-status-dir", type=Path,
                         default=Path("/var/lib/bottrade-spot-ledger-backup"))
     parser.add_argument("--scrub-status-dir", type=Path,
@@ -237,8 +294,35 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--remote-configured", action="store_true")
     parser.add_argument("--remote-status-file", type=Path,
                         default=Path("/var/lib/bottrade-spot-ledger-backup-remote/status.json"))
-    parser.add_argument("--no-notify", action="store_true")
+    parser.add_argument("--notify", action="store_true",
+                        help="opt in to SYSTEM alerts (production root only)")
+    parser.add_argument("--no-notify", action="store_true",
+                        help="kept for compatibility; notifications are off by default")
+    parser.add_argument("--test", action="store_true",
+                        help="with --notify-alert: prefix the message with '"
+                             "TEST – abaikan'")
+    parser.add_argument("--heartbeat", action="store_true",
+                        help="send a weekly 'ledger/backup OK' heartbeat while "
+                             "PASS (production root only)")
+    parser.add_argument("--max-verdict-age-minutes", type=int,
+                        default=MAX_VERDICT_AGE_MINUTES,
+                        help="a previous verdict older than this is an ALERT "
+                             "(detects a stopped timer)")
+    parser.add_argument("--notify-alert", metavar="UNIT",
+                        help="send an ALERT for a failed unit through the "
+                             "existing SYSTEM route and exit; reads no ledger")
     args = parser.parse_args(argv)
+    if args.notify_alert:
+        head = ("<b>TEST – abaikan</b>\n"
+                if args.test else "<b>ledger ops unit failed</b>\n")
+        outcome = notify(head + f"<code>{args.notify_alert}</code>")
+        print(json.dumps({"model": MODEL, "mode": "notify_alert",
+                          "test": bool(args.test),
+                          "unit": args.notify_alert,
+                          "notification": outcome}, sort_keys=True))
+        return 0
+    args.state_dir, state_guard = resolve_state_dir(args.ledger_root,
+                                                    args.state_dir)
     result = collect(
         ledger_root=args.ledger_root, anchor_dir=args.anchor_dir,
         state_dir=args.state_dir,
@@ -249,13 +333,54 @@ def main(argv: list[str] | None = None) -> int:
         remote_status=args.remote_status_file)
     args.state_dir.mkdir(parents=True, exist_ok=True)
     verdict_path = args.state_dir / "health_verdict.json"
+    previous_age = None
+    try:
+        previous_age = round(
+            (_now().timestamp() - verdict_path.stat().st_mtime) / 60.0, 1)
+    except OSError:
+        previous_age = None
+    result["previous_verdict_age_minutes"] = previous_age
+    if previous_age is not None and previous_age > args.max_verdict_age_minutes:
+        # The timer itself may have stopped; a stale verdict means nobody has
+        # checked the ledger, which is exactly the failure this monitor exists
+        # to surface.
+        result["problems"].append(f"VERDICT_STALE:{previous_age}min")
+        result["status"] = "FAIL"
     temporary = verdict_path.with_suffix(".tmp")
     temporary.write_text(json.dumps(result, sort_keys=True, indent=2))
     temporary.chmod(0o600)
     temporary.replace(verdict_path)
-    if not args.no_notify and result["status"] == "FAIL":
-        result["notification"] = notify(
-            "<b>ledger health FAIL</b>\n" + ", ".join(result["problems"]))
+    notify_allowed = (args.notify and not args.no_notify
+                      and is_production_root(args.ledger_root))
+    if result["status"] == "FAIL":
+        if notify_allowed:
+            result["notification"] = notify(
+                "<b>ledger health FAIL</b>\n" + ", ".join(result["problems"]))
+        else:
+            result["notification"] = {
+                "sent": False,
+                "reason": ("NOTIFY_DISABLED_DEFAULT" if not args.notify
+                           else "NON_PRODUCTION_NOTIFY_SUPPRESSED")}
+    result["state_dir_guard"] = state_guard
+    if args.heartbeat and result["status"] == "PASS" and notify_allowed:
+        heartbeat_path = Path(args.state_dir) / "heartbeat.json"
+        previous = _read_json(heartbeat_path)
+        interval = HEARTBEAT_INTERVAL_DAYS * 24.0
+        age = _age_hours(previous)
+        if age is None or age >= interval:
+            info = result.get("info", {})
+            delivery = notify(
+                "<b>ledger/backup OK</b>\n"
+                f"segments {info.get('segment_count')} · "
+                f"anchor {info.get('anchor_segment_count')} · "
+                f"backup {info.get('backup', {}).get('level')} \n"
+                f"remote {info.get('remote', {}).get('status', 'n/a')}")
+            result["heartbeat"] = delivery
+            if delivery.get("sent"):
+                heartbeat_path.write_text(json.dumps(
+                    {"at": result["evaluated_at"],
+                     "message_id": delivery.get("message_id")}, sort_keys=True))
+                heartbeat_path.chmod(0o600)
     print(json.dumps(result, sort_keys=True))
     return 0 if result["status"] == "PASS" else 1
 

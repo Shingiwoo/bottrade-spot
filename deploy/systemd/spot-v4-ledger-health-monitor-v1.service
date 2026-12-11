@@ -2,6 +2,7 @@
 Description=Spot V4 native ledger health monitor (READ-ONLY)
 Documentation=file:/root/.gh-bottrade-spot/docs/operations/NATIVE_LEDGER_OPS_PLAYBOOK_20261211.md
 After=spot-v4-native-ledger-scrub-v1.service
+OnFailure=spot-v4-ledger-alert-v1@%n.service
 
 [Service]
 Type=oneshot

@@ -75,6 +75,8 @@ DEFAULT_MAX_TOTAL_BYTES = 30 * 1024 ** 3
 REMOTE_MIN_BYTES = 30 * 1024 ** 3
 FREE_SPACE_HEADROOM = 1.20
 LOCAL_BUDGET_HEADROOM = 1.20
+# Local backup cap as a share of the destination filesystem (see _budget).
+DISK_BUDGET_FRACTION = 0.25
 LOCAL_FREE_RESERVE_FRACTION = 0.20
 HARDLINK_RATIO_LIMIT = 1.5
 ALARM_FRACTION = 0.80
@@ -98,6 +100,41 @@ EXIT_VERIFY = 14
 EXIT_REMOTE = 15
 EXIT_LOCKED = 16
 EXIT_INTERNAL = 20
+
+# Sandbox guard: a non-production --root must not write production status or
+# notify the production SYSTEM chat.
+PRODUCTION_LEDGER_ROOT = Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1")
+PRODUCTION_STATE_PREFIXES = (
+    Path("/var/lib/bottrade-spot-ledger-scrub"),
+    Path("/var/lib/bottrade-spot-ledger-health"),
+    Path("/var/lib/bottrade-spot-ledger-backup"),
+    Path("/var/lib/bottrade-spot-ledger-backup-remote"),
+    Path("/mnt/spot"),
+    Path("/var/lib/bottrade-spot-s8"),
+)
+
+
+def is_production_root(root: Path) -> bool:
+    try:
+        return Path(root).resolve() == PRODUCTION_LEDGER_ROOT.resolve()
+    except OSError:
+        return False
+
+
+def _inside_production_state(path: Path) -> bool:
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return False
+    return any(resolved == prefix or prefix in resolved.parents
+               for prefix in PRODUCTION_STATE_PREFIXES)
+
+
+def resolve_status_dir(root: Path, requested: Path) -> tuple[Path, str]:
+    if not is_production_root(root) and _inside_production_state(requested):
+        return (Path(tempfile.mkdtemp(prefix="spot-ledger-backup-state-")),
+                "REDIRECTED_NON_PRODUCTION")
+    return Path(requested), "EXPLICIT"
 
 
 class BackupError(RuntimeError):
@@ -652,7 +689,12 @@ def _budget(args, inventory: dict | None = None) -> int:
     if getattr(args, "local_only", False):
         if inventory is None:
             return 0
-        return int(inventory["ledger_bytes"] * LOCAL_BUDGET_HEADROOM)
+        # Budget basis is a share of the destination filesystem, not a
+        # multiple of the current ledger size. A 1.2x-ledger budget made a
+        # healthy 710 MB backup sit at 83.7% and fire the 80% alarm as soon
+        # as the ledger grew a little. 25% of the volume keeps the hard cap
+        # meaningful while the growth projection still reports the trend.
+        return int(filesystem_total_bytes(args.dest) * DISK_BUDGET_FRACTION)
     return DEFAULT_MAX_TOTAL_BYTES
 
 
@@ -670,6 +712,10 @@ def _status_document(args, run_id: str, budget: int, inventory: dict) -> dict:
         "mode": "local_only" if getattr(args, "local_only", False) else (
             "remote" if getattr(args, "remote", False) else "default"),
         "budget_bytes": budget,
+        "budget_basis": ("25pct_filesystem_total"
+                         if getattr(args, "local_only", False) else "fixed"),
+        "filesystem_total_bytes": (filesystem_total_bytes(args.dest)
+                                   if getattr(args, "local_only", False) else None),
         "used_bytes": 0,
         "used_percent": 0.0,
         "alarm_80": False,
@@ -719,7 +765,8 @@ def run(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     budget = _budget(args)
     run_id = args.run_id or _utcnow().strftime("%Y%m%dT%H%M%SZ")
-    status_dir = args.status_dir or args.dest
+    status_dir, state_guard = resolve_status_dir(args.root,
+                                                 args.status_dir or args.dest)
     status_path = status_dir / "status.json"
     inventory = {"ledger_bytes": 0, "sealed_count": 0, "sealed_bytes": 0,
                  "active_bytes": 0, "sealed": [], "active": None,
@@ -874,13 +921,17 @@ def run(argv: list[str] | None = None) -> int:
             except OSError:
                 pass
 
-    if args.notify and (status["level"] == "FAIL"
-                        or status["alarm_80"]):
+    wants_notify = (status["level"] == "FAIL" or status["alarm_80"])
+    if wants_notify and args.notify and is_production_root(args.root):
         text = (f"<b>native ledger backup {status['level']}</b>\n"
                 f"used {status['used_bytes']} / {status['budget_bytes']} B "
                 f"({status['used_percent']:.2f}%)\n"
                 f"reasons: {', '.join(status['reasons']) or '-'}")
         status["notification"] = notify(text)
+    elif wants_notify and args.notify:
+        status["notification"] = {"sent": False,
+                                  "reason": "NON_PRODUCTION_NOTIFY_SUPPRESSED"}
+    status["state_dir_guard"] = state_guard
 
     try:
         _write_json_atomic(status_path, status)

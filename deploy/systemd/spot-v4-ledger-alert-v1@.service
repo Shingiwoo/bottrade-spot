@@ -1,0 +1,30 @@
+[Unit]
+Description=Spot V4 ledger ops failure alert for %i
+Documentation=file:/root/.gh-bottrade-spot/docs/operations/NATIVE_LEDGER_OPS_PLAYBOOK_20261211.md
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+# Same notification path as the monitor: the SYSTEM route comes from the
+# operator-provided env file; the script never reads token files itself.
+EnvironmentFile=-/etc/bottrade-spot/ledger-health-monitor.env
+ExecStart=/usr/bin/python3 /usr/local/libexec/spot_v4_ledger_health_monitor_v1.py --notify-alert %i
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+MemoryMax=64M
+CPUQuota=25%
+TasksMax=8
+UMask=0077
+TimeoutStartSec=30

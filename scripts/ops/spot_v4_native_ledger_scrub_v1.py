@@ -43,6 +43,35 @@ import sys
 from screener_v33.spot_v4 import native_watch_ledger_rotation_v1 as ledger
 
 MODEL = "SPOT_V4_NATIVE_LEDGER_SCRUB_V1"
+
+# Write guard: --init-manifest / --advance-anchor must not write production
+# state when --root is a sandbox copy. Read-only scrubs are always allowed.
+PRODUCTION_LEDGER_ROOT = Path("/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1")
+PRODUCTION_ANCHOR_DIR = Path("/mnt/spot/research/ops_audit_receipts")
+PRODUCTION_STATE_PREFIXES = (
+    Path("/var/lib/bottrade-spot-ledger-scrub"),
+    Path("/var/lib/bottrade-spot-ledger-health"),
+    Path("/var/lib/bottrade-spot-ledger-backup"),
+    Path("/var/lib/bottrade-spot-ledger-backup-remote"),
+    Path("/mnt/spot"),
+    Path("/var/lib/bottrade-spot-s8"),
+)
+
+
+def is_production_root(root: Path) -> bool:
+    try:
+        return Path(root).resolve() == PRODUCTION_LEDGER_ROOT.resolve()
+    except OSError:
+        return False
+
+
+def _inside_production_state(path: Path) -> bool:
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return False
+    return any(resolved == prefix or prefix in resolved.parents
+               for prefix in PRODUCTION_STATE_PREFIXES)
 ANCHOR = "native-ledger-manifest-anchor.json"
 ADVANCE_RECEIPTS = "advance-receipts.jsonl"
 DEEP_ANCHOR_GAP = 30
@@ -387,11 +416,25 @@ def main(argv=None) -> int:
                         help="operator reason stored in advance-receipts.jsonl")
     parser.add_argument("--operator", default=None,
                         help="operator name stored in the advance receipt")
+    parser.add_argument("--allow-non-production-writes", action="store_true",
+                        help="permit a write from a sandbox --root (tests/drills)")
     args = parser.parse_args(argv)
     if args.advance_anchor and args.anchor_dir is None:
         parser.error("--advance-anchor requires --anchor-dir")
     if args.acknowledge_loss and not args.loss_reason:
         parser.error("--acknowledge-loss requires --loss-reason")
+    writes = args.init_manifest or args.advance_anchor
+    if writes and not args.allow_non_production_writes:
+        sandbox_root = (not is_production_root(args.root)
+                        and _inside_production_state(args.root))
+        sandbox_anchor = (args.advance_anchor and args.anchor_dir is not None
+                          and Path(args.anchor_dir).resolve()
+                          == PRODUCTION_ANCHOR_DIR.resolve()
+                          and not is_production_root(args.root))
+        if sandbox_root or sandbox_anchor:
+            parser.error("refusing to write production state from a sandbox "
+                         "--root; pass --allow-non-production-writes for a "
+                         "drill")
     report = scrub(args.root, args.init_manifest, args.anchor_dir,
                    args.advance_anchor, args.acknowledge_loss,
                    args.loss_reason, args.operator)
