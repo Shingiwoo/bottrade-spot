@@ -115,7 +115,10 @@ def _rsync_common(config: dict, key: str) -> list[str]:
 def _target(config: dict, relative: str) -> str:
     if config["sandbox_root"]:
         return str(Path(config["sandbox_root"]) / relative)
-    return f"{config['host']}:{config['path']}/{relative}"
+    # The account is restricted to `rrsync <root>`, which anchors every path at
+    # that root and rejects absolute paths, so the client always sends paths
+    # relative to REMOTE_PATH.
+    return f"{config['host']}:{relative}"
 
 
 def remote_list(config: dict, relative: str, *, read_key: bool = True) -> dict[str, int]:
@@ -127,17 +130,21 @@ def remote_list(config: dict, relative: str, *, read_key: bool = True) -> dict[s
             return {}
         return {path.name: path.stat().st_size
                 for path in directory.iterdir() if path.is_file()}
+    # rrsync forbids out-of-band commands, so list through rsync itself. Paths
+    # are relative to the restricted root (see _target).
     completed = subprocess.run(
-        _ssh(config, key) + ["ls", "-la", f"{config['path']}/{relative}"],
+        ["rsync", "--list-only", "--no-human-readable",
+         "-e", " ".join(_rsync_shell(config, key)),
+         f"{config['host']}:{relative.rstrip('/')}/"],
         capture_output=True, text=True, timeout=120)
     if completed.returncode != 0:
         raise RemoteError(EXIT_REMOTE, "REMOTE_LIST_FAILED",
                           (completed.stderr or "").strip()[:200])
     sizes: dict[str, int] = {}
     for line in completed.stdout.splitlines():
-        parts = line.split()
-        if len(parts) >= 9 and parts[8] not in (".", ".."):
-            sizes[parts[8]] = int(parts[4])
+        parts = line.split(None, 4)
+        if len(parts) == 5 and parts[0][0] in "-d" and parts[4] not in (".", ".."):
+            sizes[parts[4]] = int(parts[1])
     return sizes
 
 
@@ -159,10 +166,9 @@ def upload(config: dict, source: Path, relative: str, *, key: str,
     # (sealed/, active/, meta/, .healthcheck/) is provisioned when the account
     # is set up, so a rejected mkdir is expected. If a directory is genuinely
     # missing, the rsync below fails with a precise change_dir error.
-    subprocess.run(_ssh(config, key) + ["mkdir", "-p",
-                                        f"{config['path']}/{directory}"],
+    subprocess.run(_ssh(config, key) + ["mkdir", "-p", directory],
                    capture_output=True, text=True, timeout=60)
-    argv += [str(source), f"{config['host']}:{config['path']}/{relative}"]
+    argv += [str(source), _target(config, relative)]
     completed = subprocess.run(argv, capture_output=True, text=True, timeout=3600)
     if completed.returncode != 0:
         raise RemoteError(EXIT_REMOTE, "REMOTE_RSYNC_FAILED",
@@ -175,7 +181,7 @@ def download(config: dict, relative: str, destination: Path) -> None:
         return
     completed = subprocess.run(
         _rsync_common(config, config["read_key"]) + [
-            f"{config['host']}:{config['path']}/{relative}", str(destination)],
+            _target(config, relative), str(destination)],
         capture_output=True, text=True, timeout=600)
     if completed.returncode != 0:
         raise RemoteError(EXIT_REMOTE, "REMOTE_DOWNLOAD_FAILED",
