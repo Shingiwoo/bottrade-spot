@@ -414,6 +414,22 @@ def main(argv: list[str] | None = None) -> int:
                       "write_key_configured": bool(config["write_key"]),
                       "read_key_configured": bool(config["read_key"])}
         if args.status_file:
+            # Keep the age of the last *successful* push across failing runs:
+            # a transient network error must not hide how long the off-host
+            # copy has actually been stale.
+            prior = None
+            try:
+                prior = json.loads(args.status_file.read_text())
+            except (OSError, ValueError):
+                prior = None
+            if report.get("status") in ("OK", "PASS", "DRY_RUN"):
+                report["last_success_at"] = report.get("at")
+            elif isinstance(prior, dict):
+                report["last_success_at"] = (prior.get("last_success_at")
+                                             or (prior.get("at")
+                                                 if prior.get("status") in
+                                                 ("OK", "PASS", "DRY_RUN")
+                                                 else None))
             args.status_file.parent.mkdir(parents=True, exist_ok=True)
             temporary = args.status_file.with_suffix(".tmp")
             temporary.write_text(json.dumps(report, sort_keys=True))

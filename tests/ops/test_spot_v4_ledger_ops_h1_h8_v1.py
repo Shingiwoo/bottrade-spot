@@ -148,30 +148,97 @@ def test_monitor_pass_then_fail(tmp_path):
     assert "SCRUB_ALERT" in result["problems"]
 
 
-def test_monitor_remote_failure_is_only_a_warning(tmp_path):
+def test_monitor_remote_transient_network_failure_is_only_a_warning(tmp_path):
     import datetime as dt
 
     fixture = _monitor_fixture(tmp_path)
     now = dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
     remote = tmp_path / "remote-status.json"
     remote.write_text(json.dumps({
-        "status": "FAIL", "at": now, "used_percent": 90.0,
-        "restore_check": {"segment": "part-000001", "ok": False},
+        "status": "FAIL", "at": now, "last_success_at": now,
+        "used_percent": 90.0,
+        "restore_check": {"segment": "part-000001", "ok": True},
         "problems": ["REMOTE_RSYNC_FAILED"]}))
     fixture["remote_configured"] = True
     fixture["remote_status"] = remote
     result = MONITOR.collect(**fixture)
+    # A single failed attempt with a fresh successful run behind it is a
+    # transient network WARN; the writer/scrub verdict stays PASS.
     assert result["status"] == "PASS"
     assert result["problems"] == []
     assert "REMOTE_BACKUP_FAILED" in result["warnings"]
-    assert "REMOTE_RESTORE_FAILED" in result["warnings"]
     assert any(item.startswith("REMOTE_BUDGET_ALARM_80") for item in result["warnings"])
 
 
-def test_monitor_missing_remote_status_is_a_warning(tmp_path):
+def test_monitor_remote_failed_restore_is_an_alert(tmp_path):
+    import datetime as dt
+
+    fixture = _monitor_fixture(tmp_path)
+    now = dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+    remote = tmp_path / "remote-status.json"
+    remote.write_text(json.dumps({
+        "status": "FAIL", "at": now, "last_success_at": now,
+        "restore_check": {"segment": "part-000001", "ok": False},
+        "problems": ["REMOTE_RESTORE_FAILED"]}))
+    fixture["remote_configured"] = True
+    fixture["remote_status"] = remote
+    result = MONITOR.collect(**fixture)
+    assert result["status"] == "FAIL"
+    assert "REMOTE_RESTORE_FAILED" in result["problems"]
+
+
+def test_monitor_remote_last_success_older_than_48h_is_an_alert(tmp_path):
+    import datetime as dt
+
+    fixture = _monitor_fixture(tmp_path)
+    stale = (dt.datetime.now(dt.timezone.utc)
+             - dt.timedelta(hours=49)).isoformat().replace("+00:00", "Z")
+    remote = tmp_path / "remote-status.json"
+    remote.write_text(json.dumps({
+        "status": "FAIL", "at": stale, "last_success_at": stale,
+        "restore_check": {"segment": "part-000001", "ok": True},
+        "problems": ["REMOTE_RSYNC_FAILED"]}))
+    fixture["remote_configured"] = True
+    fixture["remote_status"] = remote
+    result = MONITOR.collect(**fixture)
+    assert result["status"] == "FAIL"
+    assert any(item.startswith("REMOTE_LAST_SUCCESS_STALE")
+               for item in result["problems"])
+
+
+def test_monitor_missing_remote_status_is_an_alert(tmp_path):
     fixture = _monitor_fixture(tmp_path)
     fixture["remote_configured"] = True
     fixture["remote_status"] = tmp_path / "absent.json"
     result = MONITOR.collect(**fixture)
-    assert result["status"] == "PASS"
-    assert "REMOTE_STATUS_MISSING" in result["warnings"]
+    # The remote copy is the only protection against a single-disk failure.
+    assert result["status"] == "FAIL"
+    assert "REMOTE_STATUS_MISSING" in result["problems"]
+
+
+def test_monitor_stale_previous_verdict_is_an_alert(tmp_path):
+    import os
+    import time
+
+    fixture = _monitor_fixture(tmp_path)
+    verdict = fixture["state_dir"] / "health_verdict.json"
+    verdict.write_text(json.dumps({"status": "PASS"}))
+    old = time.time() - 31 * 60
+    os.utime(verdict, (old, old))
+    code = MONITOR.main([
+        "--ledger-root", str(fixture["ledger_root"]),
+        "--anchor-dir", str(fixture["anchor_dir"]),
+        "--state-dir", str(fixture["state_dir"]),
+        "--backup-status-dir", str(fixture["backup_status"].parent),
+        "--scrub-status-dir", str(fixture["scrub_status"].parent),
+        "--no-notify"])
+    written = json.loads(verdict.read_text())
+    assert code == 1
+    assert written["status"] == "FAIL"
+    assert any(item.startswith("VERDICT_STALE") for item in written["problems"])
+
+
+def test_monitor_notify_alert_mode_needs_no_ledger(tmp_path):
+    code = MONITOR.main(["--notify-alert", "example.service", "--state-dir",
+                         str(tmp_path)])
+    assert code == 0

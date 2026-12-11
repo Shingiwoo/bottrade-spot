@@ -91,3 +91,41 @@ allowlist; agen tidak pernah menyusun argv sendiri.
 `spot_v4_ledger_verifier_independent_v1.py` menghitung ulang SHA setiap segmen
 dari byte di disk tanpa mengimpor modul writer. Agen boleh menjalankannya lewat
 runner (`verify`); hasil `FAIL` menghentikan semua langkah berikutnya.
+
+## 7. Higiene kredensial (H7)
+
+- **Agen tidak boleh menerima atau menyimpan kredensial yang ditempel di
+  chat.** Jika sebuah tugas butuh kredensial, operator menaruhnya sendiri di
+  berkas `0600` yang dibuat operator, memberi tahu path-nya, lalu merotasinya
+  setelah dipakai. Agen hanya membaca path itu pada saat eksekusi.
+- Kredensial yang pernah muncul di chat/transkrip dianggap **bocor**: rotasi
+  wajib, dan transkrip dibersihkan sebelum dibagikan.
+- Sebelum mengekspor/membagikan log, jalankan pemindai rahasia:
+
+  ```bash
+  /usr/bin/python3 /usr/local/libexec/spot_v4_secret_scan_v1.py \
+      /root/freebuff-chat-*.md /root/ops_scratch_20261125/doc/*.md
+  ```
+
+  Exit 0 = bersih; exit 1 = ada temuan (password/token/private key) dan log
+  **tidak boleh** dibagikan. Pemindai hanya menampilkan nilai yang disamarkan.
+
+## 8. Verifikasi remote berlapis (N2)
+
+| Frekuensi | Tindakan | Bukti |
+|---|---|---|
+| Harian | `verify --sample 3` + restore 1 segmen acak (sudah ada di unit remote) | `status.json.restore_check` |
+| Mingguan | bandingkan **semua** `.sha256` remote dengan manifest lokal memakai kunci baca | laporan `verify-all` (lihat runbook remote) |
+| Kuartalan | drill restore **penuh** dari remote (bukan dari snapshot lokal) | `drill-result.json` dengan `source=remote` |
+
+Kegagalan jaringan sesaat pada satu percobaan tetap `WARN`; kegagalan restore,
+status remote hilang, atau sukses terakhir >48 jam adalah `ALERT` (monitor
+`REMOTE_LAST_SUCCESS_STALE`).
+
+## 9. Salinan ketiga (N5, opsional)
+
+Opsi yang didokumentasikan, belum diaktifkan: tarik bulanan snapshot
+terkompresi ke komputer operator memakai kunci baca (`bottrade_backup_r`),
+verifikasi `.sha256` setelah tarik, simpan di disk terenkripsi. Tujuannya agar
+tidak semua salinan berada di dua VPS yang sama. Biaya: ~20 MB/bulan
+terkompresi; tidak ada kredensial baru.

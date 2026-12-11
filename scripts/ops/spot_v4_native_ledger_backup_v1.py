@@ -75,6 +75,8 @@ DEFAULT_MAX_TOTAL_BYTES = 30 * 1024 ** 3
 REMOTE_MIN_BYTES = 30 * 1024 ** 3
 FREE_SPACE_HEADROOM = 1.20
 LOCAL_BUDGET_HEADROOM = 1.20
+# Local backup cap as a share of the destination filesystem (see _budget).
+DISK_BUDGET_FRACTION = 0.25
 LOCAL_FREE_RESERVE_FRACTION = 0.20
 HARDLINK_RATIO_LIMIT = 1.5
 ALARM_FRACTION = 0.80
@@ -652,7 +654,12 @@ def _budget(args, inventory: dict | None = None) -> int:
     if getattr(args, "local_only", False):
         if inventory is None:
             return 0
-        return int(inventory["ledger_bytes"] * LOCAL_BUDGET_HEADROOM)
+        # Budget basis is a share of the destination filesystem, not a
+        # multiple of the current ledger size. A 1.2x-ledger budget made a
+        # healthy 710 MB backup sit at 83.7% and fire the 80% alarm as soon
+        # as the ledger grew a little. 25% of the volume keeps the hard cap
+        # meaningful while the growth projection still reports the trend.
+        return int(filesystem_total_bytes(args.dest) * DISK_BUDGET_FRACTION)
     return DEFAULT_MAX_TOTAL_BYTES
 
 
@@ -670,6 +677,10 @@ def _status_document(args, run_id: str, budget: int, inventory: dict) -> dict:
         "mode": "local_only" if getattr(args, "local_only", False) else (
             "remote" if getattr(args, "remote", False) else "default"),
         "budget_bytes": budget,
+        "budget_basis": ("25pct_filesystem_total"
+                         if getattr(args, "local_only", False) else "fixed"),
+        "filesystem_total_bytes": (filesystem_total_bytes(args.dest)
+                                   if getattr(args, "local_only", False) else None),
         "used_bytes": 0,
         "used_percent": 0.0,
         "alarm_80": False,

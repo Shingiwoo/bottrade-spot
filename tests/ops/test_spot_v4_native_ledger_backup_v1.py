@@ -274,11 +274,17 @@ def test_local_only_needs_no_remote_target(tmp_path):
     assert status["remote"] is None
 
 
-def test_local_only_budget_is_ledger_times_1_2(tmp_path):
-    code, status, _ledger, _dest = run_backup(
+def test_local_only_budget_is_a_quarter_of_the_filesystem(tmp_path):
+    code, status, _ledger, dest = run_backup(
         tmp_path, run_id="20261211T061000Z", extra=["--local-only"])
     assert code == MODULE.EXIT_OK
-    assert status["budget_bytes"] == int(status["ledger_bytes"] * 1.20)
+    assert status["budget_basis"] == "25pct_filesystem_total"
+    assert status["budget_bytes"] == int(
+        MODULE.filesystem_total_bytes(dest) * MODULE.DISK_BUDGET_FRACTION)
+    # The old 1.2x-ledger rule put a healthy backup at >80%; the new basis
+    # must leave a freshly copied ledger far below the alarm.
+    assert status["used_percent"] < 5.0
+    assert status["alarm_80"] is False
 
 
 def test_local_only_and_remote_are_mutually_exclusive(tmp_path):

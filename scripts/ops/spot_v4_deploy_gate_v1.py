@@ -29,14 +29,19 @@ Exit codes
 5  canary failed; rollback ran
 6  verify failed; rollback ran
 7  rollback failed (manual intervention required)
+8  first run of the new unit failed; rollback ran
+9  another gate instance holds the lock; nothing applied
+10 state file is stale and the plan has no invariants re-check
 20 internal error
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fcntl
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -51,7 +56,11 @@ EXIT_APPLY = 4
 EXIT_CANARY = 5
 EXIT_VERIFY = 6
 EXIT_ROLLBACK = 7
+EXIT_FIRSTRUN = 8
+EXIT_LOCKED = 9
+EXIT_STALE_STATE = 10
 EXIT_INTERNAL = 20
+MAX_STATE_AGE_HOURS = 2.0
 
 
 def utcnow() -> str:
@@ -111,7 +120,9 @@ def _steps(plan: dict, key: str) -> list[dict]:
     return steps
 
 
-def execute(plan: dict, receipt_dir: Path) -> tuple[int, dict]:
+def execute(plan: dict, receipt_dir: Path,
+            state_file: Path | None = None,
+            max_state_age_hours: float = MAX_STATE_AGE_HOURS) -> tuple[int, dict]:
     started = utcnow()
     label = str(plan.get("label") or "deploy")
     record = {
@@ -152,6 +163,35 @@ def execute(plan: dict, receipt_dir: Path) -> tuple[int, dict]:
         record["artifact_sha_ok"] = True
         record["steps"]["artifact"] = {"ok": True, "actual": actual}
 
+        # Refuse a deploy planned against a stale state of the world unless
+        # the plan re-verifies its invariants in this same run.
+        if state_file is not None:
+            try:
+                age_hours = (dt.datetime.now().timestamp()
+                             - state_file.stat().st_mtime) / 3600.0
+            except OSError:
+                age_hours = None
+            record["state_file"] = str(state_file)
+            record["state_age_hours"] = (None if age_hours is None
+                                         else round(age_hours, 3))
+            if age_hours is not None and age_hours > max_state_age_hours:
+                invariants = _steps(plan, "invariants")
+                if not invariants:
+                    record["steps"]["invariants"] = {
+                        "ok": False,
+                        "reason": "STALE_STATE_WITHOUT_INVARIANTS",
+                        "state_age_hours": round(age_hours, 3)}
+                    return finish(EXIT_STALE_STATE, "ABORTED_STALE_STATE")
+                results = []
+                for step in invariants:
+                    result = run_step(step)
+                    results.append(result)
+                    if not result["ok"]:
+                        record["steps"]["invariants"] = results
+                        return finish(EXIT_STALE_STATE,
+                                      "ABORTED_INVARIANTS_FAILED")
+                record["steps"]["invariants"] = results
+
         for key, code, outcome in (
                 ("prerequisites", EXIT_PREREQ, "ABORTED_PREREQ"),
                 ("apply", EXIT_APPLY, "APPLY_FAILED")):
@@ -170,6 +210,23 @@ def execute(plan: dict, receipt_dir: Path) -> tuple[int, dict]:
                                       else code, outcome + "_ROLLED_BACK")
                     return finish(code, outcome)
             record["steps"][key] = results
+
+        # A brand-new unit must complete one successful run before the deploy
+        # is allowed to continue; a unit that starts but immediately fails is
+        # exactly what this catches.
+        first_run = _steps(plan, "first_run")
+        if first_run:
+            results = []
+            for step in first_run:
+                result = run_step(step)
+                results.append(result)
+                if not result["ok"]:
+                    record["steps"]["first_run"] = results
+                    rollback(plan, record, receipt_dir)
+                    return finish(EXIT_ROLLBACK if record["rollback_failed"]
+                                  else EXIT_FIRSTRUN,
+                                  "FIRST_RUN_FAILED_ROLLED_BACK")
+            record["steps"]["first_run"] = results
 
         for key, code, outcome in (
                 ("canary", EXIT_CANARY, "CANARY_FAILED"),
@@ -236,6 +293,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--receipt-dir", required=True, type=Path)
     parser.add_argument("--dry-run", action="store_true",
                         help="validate the plan and SHA, run no step")
+    parser.add_argument("--state-file", type=Path, default=None,
+                        help="canonical state file; older than --max-state-age-hours "
+                             "forces an invariants re-check")
+    parser.add_argument("--max-state-age-hours", type=float,
+                        default=MAX_STATE_AGE_HOURS)
     args = parser.parse_args(argv)
     try:
         plan = json.loads(args.plan.read_text())
@@ -255,7 +317,29 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": True, "label": plan.get("label"),
                           "sha256": actual, "keys": sorted(plan)}))
         return EXIT_OK
-    code, record = execute(plan, args.receipt_dir)
+    args.receipt_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = args.receipt_dir / ".gate.lock"
+    lock_handle = lock_path.open("a+")
+    try:
+        fcntl.flock(lock_handle.fileno(),
+                    fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        record = {
+            "model": MODEL, "label": str(plan.get("label") or "deploy"),
+            "started_at": utcnow(), "finished_at": utcnow(),
+            "outcome": "ABORTED_LOCK_HELD", "exit_code": EXIT_LOCKED,
+            "lock": str(lock_path), "pid": os.getpid(),
+            "steps": {}, "rollback_ran": False, "artifact_sha_ok": False,
+        }
+        write_receipt(args.receipt_dir, record)
+        print(json.dumps(record, sort_keys=True))
+        return EXIT_LOCKED
+    try:
+        code, record = execute(plan, args.receipt_dir,
+                               args.state_file, args.max_state_age_hours)
+    finally:
+        fcntl.flock(lock_handle.fileno(), fcntl.LOCK_UN)
+        lock_handle.close()
     print(json.dumps(record, sort_keys=True))
     return code
 
