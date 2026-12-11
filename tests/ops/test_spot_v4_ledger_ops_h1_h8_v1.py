@@ -146,3 +146,32 @@ def test_monitor_pass_then_fail(tmp_path):
     result = MONITOR.collect(**fixture)
     assert result["status"] == "FAIL"
     assert "SCRUB_ALERT" in result["problems"]
+
+
+def test_monitor_remote_failure_is_only_a_warning(tmp_path):
+    import datetime as dt
+
+    fixture = _monitor_fixture(tmp_path)
+    now = dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+    remote = tmp_path / "remote-status.json"
+    remote.write_text(json.dumps({
+        "status": "FAIL", "at": now, "used_percent": 90.0,
+        "restore_check": {"segment": "part-000001", "ok": False},
+        "problems": ["REMOTE_RSYNC_FAILED"]}))
+    fixture["remote_configured"] = True
+    fixture["remote_status"] = remote
+    result = MONITOR.collect(**fixture)
+    assert result["status"] == "PASS"
+    assert result["problems"] == []
+    assert "REMOTE_BACKUP_FAILED" in result["warnings"]
+    assert "REMOTE_RESTORE_FAILED" in result["warnings"]
+    assert any(item.startswith("REMOTE_BUDGET_ALARM_80") for item in result["warnings"])
+
+
+def test_monitor_missing_remote_status_is_a_warning(tmp_path):
+    fixture = _monitor_fixture(tmp_path)
+    fixture["remote_configured"] = True
+    fixture["remote_status"] = tmp_path / "absent.json"
+    result = MONITOR.collect(**fixture)
+    assert result["status"] == "PASS"
+    assert "REMOTE_STATUS_MISSING" in result["warnings"]

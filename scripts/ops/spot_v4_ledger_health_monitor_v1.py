@@ -40,7 +40,8 @@ def _read_json(path: Path) -> dict | None:
 def _age_hours(document: dict | None) -> float | None:
     if not document:
         return None
-    stamp = document.get("evaluated_at") or document.get("generated_at")
+    stamp = (document.get("evaluated_at") or document.get("generated_at")
+             or document.get("at"))
     if not stamp:
         return None
     try:
@@ -91,7 +92,8 @@ def notify(text: str) -> dict:
 
 def collect(*, ledger_root: Path, anchor_dir: Path, state_dir: Path,
             backup_status: Path, scrub_status: Path,
-            writer_diag: Path, remote_configured: bool) -> dict:
+            writer_diag: Path, remote_configured: bool,
+            remote_status: Path | None = None) -> dict:
     problems: list[str] = []
     warnings: list[str] = []
     info: dict = {}
@@ -160,6 +162,36 @@ def collect(*, ledger_root: Path, anchor_dir: Path, state_dir: Path,
         if age is not None and age > MAX_STATUS_AGE_HOURS:
             problems.append(f"BACKUP_STATUS_STALE:{age}h")
     info["backup_remote"] = "configured" if remote_configured else "not_configured"
+    if remote_configured:
+        # Remote problems are warnings only: a network or off-host failure must
+        # never turn a healthy writer/scrub into a ledger failure.
+        remote = _read_json(remote_status) if remote_status else None
+        if remote is None:
+            info["remote"] = {"status": "MISSING"}
+            warnings.append("REMOTE_STATUS_MISSING")
+        else:
+            check = remote.get("restore_check") or {}
+            used = remote.get("used_percent")
+            info["remote"] = {
+                "status": remote.get("status"),
+                "age_hours": _age_hours(remote),
+                "used_percent": used,
+                "restore_segment": check.get("segment"),
+                "restore_ok": check.get("ok"),
+                "problems": remote.get("problems", []),
+            }
+            if remote.get("status") == "FAIL":
+                warnings.append("REMOTE_BACKUP_FAILED")
+            if isinstance(used, (int, float)):
+                if used > 100:
+                    warnings.append(f"REMOTE_BUDGET_FULL:{used}%")
+                elif used >= 80:
+                    warnings.append(f"REMOTE_BUDGET_ALARM_80:{used}%")
+            if "restore_check" in remote and check.get("ok") is False:
+                warnings.append("REMOTE_RESTORE_FAILED")
+            age = info["remote"]["age_hours"]
+            if age is not None and age > MAX_STATUS_AGE_HOURS:
+                warnings.append(f"REMOTE_STATUS_STALE:{age}h")
 
     writer = _read_json(writer_diag)
     if writer is None:
@@ -203,6 +235,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scrub-status-dir", type=Path,
                         default=Path("/var/lib/bottrade-spot-ledger-scrub"))
     parser.add_argument("--remote-configured", action="store_true")
+    parser.add_argument("--remote-status-file", type=Path,
+                        default=Path("/var/lib/bottrade-spot-ledger-backup-remote/status.json"))
     parser.add_argument("--no-notify", action="store_true")
     args = parser.parse_args(argv)
     result = collect(
@@ -211,7 +245,8 @@ def main(argv: list[str] | None = None) -> int:
         backup_status=args.backup_status_dir / "status.json",
         scrub_status=args.scrub_status_dir / "status.json",
         writer_diag=args.ledger_root / "stage_provenance_cycle_diagnostics.json",
-        remote_configured=args.remote_configured)
+        remote_configured=args.remote_configured,
+        remote_status=args.remote_status_file)
     args.state_dir.mkdir(parents=True, exist_ok=True)
     verdict_path = args.state_dir / "health_verdict.json"
     temporary = verdict_path.with_suffix(".tmp")
