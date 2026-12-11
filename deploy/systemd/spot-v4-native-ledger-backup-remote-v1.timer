@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily Spot v4 native ledger remote backup (04:10, operator-gated)
+
+[Timer]
+# After the 03:45 local backup. Installed but NOT enabled: the operator enables
+# it only after config + 1 KB healthcheck + an explicit readiness statement.
+OnCalendar=*-*-* 04:10:00
+RandomizedDelaySec=300
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
