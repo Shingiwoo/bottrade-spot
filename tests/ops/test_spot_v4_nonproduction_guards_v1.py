@@ -153,6 +153,34 @@ def test_monitor_suppresses_notify_for_sandbox_root(tmp_path, monkeypatch,
     assert result["notification"]["reason"] == "NON_PRODUCTION_NOTIFY_SUPPRESSED"
 
 
+def test_monitor_heartbeat_is_suppressed_for_sandbox_root(tmp_path,
+                                                         monkeypatch):
+    args = _monitor_fixture(tmp_path)
+    sent = []
+    monkeypatch.setattr(MONITOR, "notify",
+                        lambda text: sent.append(text) or {"sent": True})
+    state = tmp_path / "state"
+    code = MONITOR.main(args + ["--state-dir", str(state),
+                                "--notify", "--heartbeat"])
+    assert code == 0
+    assert sent == []
+    assert not (state / "heartbeat.json").exists()
+
+
+def test_monitor_heartbeat_sends_at_most_weekly(tmp_path, monkeypatch):
+    args = _monitor_fixture(tmp_path)
+    sent = []
+    monkeypatch.setattr(MONITOR, "is_production_root", lambda root: True)
+    monkeypatch.setattr(MONITOR, "notify",
+                        lambda text: sent.append(text) or {"sent": True})
+    state = tmp_path / "state"
+    argv = args + ["--state-dir", str(state), "--notify", "--heartbeat"]
+    assert MONITOR.main(argv) == 0
+    assert len(sent) == 1 and "ledger/backup OK" in sent[0]
+    assert MONITOR.main(argv) == 0
+    assert len(sent) == 1
+
+
 def test_backup_status_dir_redirected_for_sandbox_root(tmp_path):
     status_dir, guard = BACKUP.resolve_status_dir(
         tmp_path / "ledger", Path("/var/lib/bottrade-spot-ledger-backup"))

@@ -60,6 +60,7 @@ MAX_STATUS_AGE_HOURS = 30
 MAX_WRITER_AGE_MINUTES = 20
 MAX_VERDICT_AGE_MINUTES = 30
 REMOTE_MAX_SUCCESS_AGE_HOURS = 48
+HEARTBEAT_INTERVAL_DAYS = 7
 CAPACITY_ALARM_SEGMENTS = 1638
 MAX_SEGMENTS = 2048
 
@@ -300,6 +301,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--test", action="store_true",
                         help="with --notify-alert: prefix the message with '"
                              "TEST – abaikan'")
+    parser.add_argument("--heartbeat", action="store_true",
+                        help="send a weekly 'ledger/backup OK' heartbeat while "
+                             "PASS (production root only)")
     parser.add_argument("--max-verdict-age-minutes", type=int,
                         default=MAX_VERDICT_AGE_MINUTES,
                         help="a previous verdict older than this is an ALERT "
@@ -358,6 +362,25 @@ def main(argv: list[str] | None = None) -> int:
                 "reason": ("NOTIFY_DISABLED_DEFAULT" if not args.notify
                            else "NON_PRODUCTION_NOTIFY_SUPPRESSED")}
     result["state_dir_guard"] = state_guard
+    if args.heartbeat and result["status"] == "PASS" and notify_allowed:
+        heartbeat_path = Path(args.state_dir) / "heartbeat.json"
+        previous = _read_json(heartbeat_path)
+        interval = HEARTBEAT_INTERVAL_DAYS * 24.0
+        age = _age_hours(previous)
+        if age is None or age >= interval:
+            info = result.get("info", {})
+            delivery = notify(
+                "<b>ledger/backup OK</b>\n"
+                f"segments {info.get('segment_count')} · "
+                f"anchor {info.get('anchor_segment_count')} · "
+                f"backup {info.get('backup', {}).get('level')} \n"
+                f"remote {info.get('remote', {}).get('status', 'n/a')}")
+            result["heartbeat"] = delivery
+            if delivery.get("sent"):
+                heartbeat_path.write_text(json.dumps(
+                    {"at": result["evaluated_at"],
+                     "message_id": delivery.get("message_id")}, sort_keys=True))
+                heartbeat_path.chmod(0o600)
     print(json.dumps(result, sort_keys=True))
     return 0 if result["status"] == "PASS" else 1
 
