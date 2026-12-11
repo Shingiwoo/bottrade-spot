@@ -154,12 +154,14 @@ def upload(config: dict, source: Path, relative: str, *, key: str,
     if ignore_existing:
         argv.append("--ignore-existing")
     directory = str(Path(relative).parent)
-    mkdir = subprocess.run(_ssh(config, key) + ["mkdir", "-p",
-                                                f"{config['path']}/{directory}"],
-                           capture_output=True, text=True, timeout=60)
-    if mkdir.returncode != 0:
-        raise RemoteError(EXIT_REMOTE, "REMOTE_MKDIR_FAILED",
-                          (mkdir.stderr or "").strip()[:200])
+    # The backup account is locked to rrsync via authorized_keys, which rejects
+    # every out-of-band command, including this mkdir. The remote layout
+    # (sealed/, active/, meta/, .healthcheck/) is provisioned when the account
+    # is set up, so a rejected mkdir is expected. If a directory is genuinely
+    # missing, the rsync below fails with a precise change_dir error.
+    subprocess.run(_ssh(config, key) + ["mkdir", "-p",
+                                        f"{config['path']}/{directory}"],
+                   capture_output=True, text=True, timeout=60)
     argv += [str(source), f"{config['host']}:{config['path']}/{relative}"]
     completed = subprocess.run(argv, capture_output=True, text=True, timeout=3600)
     if completed.returncode != 0:
