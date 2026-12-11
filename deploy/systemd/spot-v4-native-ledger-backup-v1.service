@@ -1,0 +1,44 @@
+[Unit]
+Description=Spot v4 native WATCH ledger backup (local snapshot + off-host)
+Documentation=file:/root/.gh-bottrade-spot/docs/operations/NATIVE_LEDGER_RESTORE_RUNBOOK.md
+After=spot-v4-native-ledger-scrub-v1.service
+# The backup only reads the ledger; the scrub unit is unrelated but ordering
+# after it means the anchor/status are as fresh as possible.
+# Operator: fill /etc/bottrade-spot/ledger-backup.env before enabling.
+ConditionPathExists=/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1/native_ledger_meta/segment_manifest.json
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+# BACKUP_MODE_ARGS selects the mode: --local-only (default below, no network)
+# or --remote --remote-target backup@host:/srv/bottrade-ledger (>=30 GiB).
+# BACKUP_MAX_TOTAL_BYTES overrides the mode default. This operator-owned file
+# may also carry TELEGRAM_* SYSTEM route variables used by --notify.
+Environment=BACKUP_MODE_ARGS=--local-only
+EnvironmentFile=-/etc/bottrade-spot/ledger-backup.env
+ExecStart=/usr/bin/python3 /usr/local/libexec/spot-v4-native-ledger-backup-v1.py \
+  --root /var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1 \
+  --anchor-dir /mnt/spot/research/ops_audit_receipts \
+  --dest /mnt/spot/backup/native-ledger \
+  --status-dir /var/lib/bottrade-spot-ledger-backup \
+  --notify \
+  ${BACKUP_MODE_ARGS}
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+ReadOnlyPaths=/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1 \
+  /mnt/spot/research/ops_audit_receipts
+ReadWritePaths=/mnt/spot/backup /var/lib/bottrade-spot-ledger-backup
+UMask=0077
+TimeoutStartSec=7200
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+[Install]
+WantedBy=multi-user.target
