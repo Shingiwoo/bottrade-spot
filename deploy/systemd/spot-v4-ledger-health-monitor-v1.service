@@ -1,0 +1,38 @@
+[Unit]
+Description=Spot V4 native ledger health monitor (READ-ONLY)
+Documentation=file:/root/.gh-bottrade-spot/docs/operations/NATIVE_LEDGER_OPS_PLAYBOOK_20261211.md
+After=spot-v4-native-ledger-scrub-v1.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+EnvironmentFile=-/etc/bottrade-spot/ledger-health-monitor.env
+ExecStart=/usr/bin/python3 /usr/local/libexec/spot-v4-ledger-health-monitor-v1.py \
+  --ledger-root /var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1 \
+  --anchor-dir /mnt/spot/research/ops_audit_receipts \
+  --state-dir /var/lib/bottrade-spot-ledger-health \
+  --backup-status-dir /var/lib/bottrade-spot-ledger-backup \
+  --scrub-status-dir /var/lib/bottrade-spot-ledger-scrub
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadOnlyPaths=/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1 \
+  /mnt/spot/research/ops_audit_receipts \
+  /var/lib/bottrade-spot-ledger-scrub \
+  /var/lib/bottrade-spot-ledger-backup
+ReadWritePaths=/var/lib/bottrade-spot-ledger-health
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=32
+UMask=0077
+TimeoutStartSec=120

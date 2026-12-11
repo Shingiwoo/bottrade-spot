@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the native ledger health monitor every 15 minutes (READ-ONLY)
+
+[Timer]
+OnCalendar=*-*-* *:00/15:00
+RandomizedDelaySec=60
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
