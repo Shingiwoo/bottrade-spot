@@ -134,7 +134,8 @@ def test_capacity_alarm_on_real_ledger(tmp_path, segment_cap, segments,
         assert wrapper["notification"]["reason"] == "SUPPRESSED_NO_CHANGE_OR_COOLDOWN"
     else:
         assert reason in wrapper["reasons"]
-        # --no-notify: the decision to alert is real, delivery never attempted.
+        # The decision to alert is real, but notifications are opt-in and this
+        # run passes --no-notify, so delivery is never attempted.
         assert wrapper["notification"]["notify"] is True
         assert wrapper["notification"]["sent"] is False
-        assert wrapper["notification"]["reason"] == "NOT_ATTEMPTED"
+        assert wrapper["notification"]["reason"] == "NOTIFY_DISABLED_DEFAULT"
