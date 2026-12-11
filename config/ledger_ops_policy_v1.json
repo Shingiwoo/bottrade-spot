@@ -1,0 +1,57 @@
+{
+  "model": "SPOT_V4_LEDGER_OPS_POLICY_V1",
+  "paper_only": true,
+  "authority": "OPERATIONS_READ_ONLY_UNLESS_EXPLICITLY_LISTED",
+  "ledger_root": "/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1",
+  "anchor_dir": "/mnt/spot/research/ops_audit_receipts",
+  "allowed_roots": [
+    "/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1",
+    "/mnt/spot/research/ops_audit_receipts",
+    "/var/lib/bottrade-spot-ledger-scrub",
+    "/var/lib/bottrade-spot-ledger-backup",
+    "/mnt/spot/backup/native-ledger",
+    "/opt/bottrade-spot/releases"
+  ],
+  "allowed_commands": [
+    "status",
+    "scrub-compare",
+    "backup-local",
+    "verify",
+    "health"
+  ],
+  "writes_allowed": {
+    "status": false,
+    "scrub-compare": "state-dir-only",
+    "backup-local": "destination-only",
+    "verify": false,
+    "health": "state-dir-only"
+  },
+  "forbidden_arg_tokens": [
+    "--acknowledge-loss",
+    "--advance-anchor",
+    "--init-manifest",
+    "--delete",
+    "--remove-source-files",
+    "--remote",
+    "--remote-target",
+    "ssh",
+    "scp",
+    "rsync"
+  ],
+  "forbidden_actions": [
+    "delete or move ledger data",
+    "truncate ledger or manifest",
+    "acknowledge data loss",
+    "init or rebuild the manifest",
+    "read or write credentials, tokens, .env files",
+    "create or read SSH keys or new hosts",
+    "change live trading, allowlist, or this policy",
+    "run a free-form shell"
+  ],
+  "approval_required_outside_allowlist": true,
+  "audit": {
+    "append_only": true,
+    "include_stdout_sha256": true,
+    "max_stdout_chars": 4000
+  }
+}
