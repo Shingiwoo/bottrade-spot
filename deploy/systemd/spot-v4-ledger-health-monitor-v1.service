@@ -8,7 +8,7 @@ Type=oneshot
 User=root
 Group=root
 EnvironmentFile=-/etc/bottrade-spot/ledger-health-monitor.env
-ExecStart=/usr/bin/python3 /usr/local/libexec/spot-v4-ledger-health-monitor-v1.py \
+ExecStart=/usr/bin/python3 /usr/local/libexec/spot_v4_ledger_health_monitor_v1.py \
   --ledger-root /var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1 \
   --anchor-dir /mnt/spot/research/ops_audit_receipts \
   --state-dir /var/lib/bottrade-spot-ledger-health \
