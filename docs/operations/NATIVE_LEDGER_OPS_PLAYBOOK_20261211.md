@@ -110,6 +110,19 @@ runner (`verify`); hasil `FAIL` menghentikan semua langkah berikutnya.
   Exit 0 = bersih; exit 1 = ada temuan (password/token/private key) dan log
   **tidak boleh** dibagikan. Pemindai hanya menampilkan nilai yang disamarkan.
 
+### 7a. Aturan alert/monitor (wajib)
+
+- **Tidak ada klaim "selesai" untuk alert/monitor tanpa uji pengiriman yang
+  terkonfirmasi.** Kirim satu alert uji berlabel `TEST – abaikan` lewat jalur
+  produksi (deploy gate / unit alert), catat `DELIVERED`, dan tunggu operator
+  mengonfirmasi pesan benar-benar diterima. Sebelum konfirmasi itu tercatat,
+  status monitor/alert adalah `PENDING_OPERATOR_CONFIRMATION`, bukan `DONE`.
+- **Sandbox wajib memakai state-dir terpisah.** Setiap run scrub/wrapper/
+  backup/monitor terhadap `--root` non-produksi harus memberi `--state-dir`
+  eksplisit di bawah `/var/tmp` (atau membiarkan alat membuat tmp otomatis),
+  dan tidak boleh mengirim notifikasi produksi. Alat menolak/meredirect state
+  produksi dan menonaktifkan notifikasi bila `--root` bukan root produksi.
+
 ## 8. Verifikasi remote berlapis (N2)
 
 | Frekuensi | Tindakan | Bukti |
