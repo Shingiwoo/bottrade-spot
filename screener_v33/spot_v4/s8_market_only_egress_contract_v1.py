@@ -37,6 +37,39 @@ class MarketOnlyRejected(ValueError):
     """Rejected before any request reaches the transport."""
 
 
+# Binance publishes a few legitimate Spot markets whose ticker is not ASCII
+# (for example 币安人生USDT). GET /api/v3/ticker accepts those tickers as raw
+# UTF-8 and answers HTTP 400 -1100 for RFC 8259 \uXXXX escapes, so this one
+# parameter keeps its canonical raw form. Everything else stays ASCII-only.
+ROLLING_SYMBOLS_PATH = "/api/v3/ticker"
+ROLLING_SYMBOL_MAX_CHARS = 64
+ROLLING_SYMBOLS_MAX_ITEMS = 100
+
+
+def _validate_rolling_symbols(value: Any) -> str:
+    """Lock the rolling symbols parameter to a plain canonical JSON list."""
+    if not isinstance(value, str) or not value or len(value) > 4096:
+        raise MarketOnlyRejected("rolling symbols value invalid")
+    try:
+        parsed = json.loads(value)
+    except (ValueError, TypeError) as exc:
+        raise MarketOnlyRejected("rolling symbols JSON invalid") from exc
+    if (not isinstance(parsed, list)
+            or not 1 <= len(parsed) <= ROLLING_SYMBOLS_MAX_ITEMS
+            or any(not isinstance(item, str) for item in parsed)):
+        raise MarketOnlyRejected("rolling symbols list invalid")
+    for symbol in parsed:
+        if not 1 <= len(symbol) <= ROLLING_SYMBOL_MAX_CHARS:
+            raise MarketOnlyRejected("rolling symbol length invalid")
+        if any(ord(c) < 33 or ord(c) == 127 or c in '"\\'
+               or 0xD800 <= ord(c) <= 0xDFFF for c in symbol):
+            raise MarketOnlyRejected("rolling symbol characters invalid")
+    canonical = json.dumps(parsed, separators=(",", ":"), ensure_ascii=False)
+    if canonical != value:
+        raise MarketOnlyRejected("rolling symbols not canonical")
+    return canonical
+
+
 def _validate_scalar(value: Any) -> str:
     if isinstance(value, bool) or value is None:
         raise MarketOnlyRejected("query value must be scalar")
@@ -74,6 +107,9 @@ def public_request_path(packet: Mapping[str, Any]) -> tuple[str, dict[str, str]]
             raise MarketOnlyRejected("query key invalid")
         if key not in PUBLIC_PATH_PARAMS[path] or any(word in key.lower() for word in SECRET_WORDS):
             raise MarketOnlyRejected("unsupported or auth query key")
+        if key == "symbols" and path == ROLLING_SYMBOLS_PATH:
+            out[key] = _validate_rolling_symbols(value)
+            continue
         out[key] = _validate_scalar(value)
     return path, out
 
