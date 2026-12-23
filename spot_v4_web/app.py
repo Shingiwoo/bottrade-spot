@@ -37,6 +37,7 @@ from .research_adapter import Unavailable as ResearchUnavailable, snapshot as re
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 from .market_stream import MARKET_MOVER_STREAM
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
+from .resistance_break import build_resistance_break, drop_unclosed_candles
 from .quick_radar_v2_shadow import (
     QuickRadarUnavailable,
     build_dual_radar,
@@ -4642,6 +4643,179 @@ def market_movers_live(top_n: int = 20):
         )
 
 
+_MOVER_WINDOWS = ("1h", "4h", "24h")
+_MOVER_CONTEXT_TOP_N = 50
+
+
+def _mover_rank_notes(entry):
+    """Readable rank-change notes for a symbol. Presentation only."""
+    notes = []
+    gainer_in_top = None
+    loser_in_top = None
+    for window in _MOVER_WINDOWS:
+        rank = entry.get(f"gainer_rank_{window}")
+        if isinstance(rank, int):
+            if rank <= 10:
+                notes.append(f"Masuk Top Gainer #{rank} ({window.upper()})")
+            elif rank <= 20:
+                notes.append(f"Top Gainer #{rank} ({window.upper()})")
+            if gainer_in_top is None:
+                gainer_in_top = rank
+        loser_rank = entry.get(f"loser_rank_{window}")
+        if isinstance(loser_rank, int) and loser_rank <= 20:
+            if loser_in_top is None:
+                loser_in_top = loser_rank
+            if rank is None:
+                if loser_rank <= 10:
+                    notes.append(f"Masuk Top Loser #{loser_rank} ({window.upper()})")
+                else:
+                    notes.append(f"Top Loser #{loser_rank} ({window.upper()})")
+    if gainer_in_top is not None and loser_in_top is not None:
+        notes.insert(0, "Pindah dari Top Loser ke Top Gainer")
+    for window in _MOVER_WINDOWS:
+        state = str(entry.get(f"gainer_state_{window}") or "")
+        if state.endswith("ACCELERATING"):
+            notes.append(f"Rank menguat cepat ({window.upper()})")
+            break
+    return notes[:4]
+
+
+def _market_mover_context_index(*, top_n: int = _MOVER_CONTEXT_TOP_N):
+    """Symbol -> mover rank context from the existing singleton stream cache.
+
+    Returns (index, status). Never adds authority: decision_authority=NONE.
+    """
+    try:
+        payload = _snapshot_cached()
+        producer_movers = payload.get("market_movers") or {}
+        if not isinstance(producer_movers, dict):
+            producer_movers = {}
+        MARKET_MOVER_STREAM.ensure_started(producer_movers)
+        movers = MARKET_MOVER_STREAM.snapshot(top_n=top_n)
+    except (Unavailable, OSError, json.JSONDecodeError, ValueError, TypeError):
+        return {}, "UNAVAILABLE"
+    freshness = movers.get("freshness") or {}
+    if not freshness.get("ready"):
+        status = "BOOTSTRAP"
+    elif freshness.get("stale"):
+        status = "STALE"
+    else:
+        status = "FRESH"
+    index = {}
+    for window in _MOVER_WINDOWS:
+        source = (movers.get("windows") or {}).get(window) or {}
+        for side in ("gainers", "losers"):
+            for row in source.get(side) or []:
+                if not isinstance(row, dict):
+                    continue
+                symbol = str(row.get("symbol") or "").upper()
+                if not symbol:
+                    continue
+                entry = index.setdefault(
+                    symbol, {"symbol": symbol, "price": row.get("price")}
+                )
+                for field in (
+                    "gainer_rank", "loser_rank",
+                    "gainer_rank_delta", "loser_rank_delta",
+                    "gainer_state", "loser_state",
+                ):
+                    value = row.get(f"{field}_{window}")
+                    if value is None or value == "WINDOW_UNAVAILABLE":
+                        continue
+                    entry[f"{field}_{window}"] = value
+    for entry in index.values():
+        entry["notes"] = _mover_rank_notes(entry)
+        entry["mover_window_top_n"] = top_n
+        entry["decision_authority"] = "NONE"
+        entry["execution_effect"] = "NONE"
+        entry["presentation_only"] = True
+    return index, status
+
+
+_RESISTANCE_BREAK_LOCK = threading.Lock()
+_RESISTANCE_BREAK_CACHE: dict[str, dict] = {}
+_RESISTANCE_BREAK_CACHE_MAX = 64
+_RESISTANCE_BREAK_TTL_SECONDS = 180.0
+_RESISTANCE_BREAK_SOURCES = (("15m", 240), ("1h", 240), ("4h", 240), ("1d", 120))
+
+
+def _resistance_break_snapshot(symbol: str) -> dict:
+    """Bounded, cached resistance-break projection for one symbol."""
+    now_mono = time.monotonic()
+    with _RESISTANCE_BREAK_LOCK:
+        cached = _RESISTANCE_BREAK_CACHE.get(symbol)
+        if cached and now_mono - cached["cached_mono"] <= _RESISTANCE_BREAK_TTL_SECONDS:
+            value = deepcopy(cached["value"])
+            value["cache"] = {"hit": True, "ttl_seconds": _RESISTANCE_BREAK_TTL_SECONDS}
+            return value
+    candles: dict = {}
+    errors: dict = {}
+    now_ms = int(time.time() * 1000)
+    for interval, limit in _RESISTANCE_BREAK_SOURCES:
+        try:
+            payload = SPOT_KLINE_CACHE.snapshot(symbol, interval=interval, limit=limit)
+            # Binance returns the in-progress candle last; never test a
+            # breakout on a bar that has not closed.
+            candles[interval] = drop_unclosed_candles(
+                list(payload.get("candles") or []), now_ms
+            )
+        except (ChartDataError, OSError, ValueError, TypeError) as exc:
+            errors[interval] = type(exc).__name__
+    result = build_resistance_break(symbol, candles, errors=errors)
+    result["source_model"] = result.pop("model")
+    result["model"] = "SPOT_V4_WEB_RESISTANCE_BREAK_V1"
+    result["sources"] = [name for name, _ in _RESISTANCE_BREAK_SOURCES]
+    result["ui"] = {
+        "status": "FRESH" if not errors else "PARTIAL",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+        "backend_market_fetch": True,
+        "browser_binance_connections": 0,
+    }
+    result["cache"] = {"hit": False, "ttl_seconds": _RESISTANCE_BREAK_TTL_SECONDS}
+    with _RESISTANCE_BREAK_LOCK:
+        if len(_RESISTANCE_BREAK_CACHE) >= _RESISTANCE_BREAK_CACHE_MAX:
+            oldest = min(
+                _RESISTANCE_BREAK_CACHE, key=lambda key: _RESISTANCE_BREAK_CACHE[key]["cached_mono"]
+            )
+            _RESISTANCE_BREAK_CACHE.pop(oldest, None)
+        _RESISTANCE_BREAK_CACHE[symbol] = {
+            "cached_mono": now_mono, "value": deepcopy(result)
+        }
+    return result
+
+
+@app.get("/api/v2/resistance-break/{symbol}")
+def resistance_break(symbol: str):
+    model = "SPOT_V4_WEB_RESISTANCE_BREAK_V1"
+    normalized = str(symbol or "").strip().upper()
+    if not normalized.endswith("USDT"):
+        return JSONResponse(
+            status_code=400,
+            content={"model": model, "detail": "INVALID_SPOT_USDT_SYMBOL", "symbol": normalized},
+        )
+    try:
+        return _resistance_break_snapshot(normalized)
+    except (ChartDataError, OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"RESISTANCE_BREAK_UNAVAILABLE:{type(exc).__name__}",
+                "symbol": normalized,
+                "ui": {
+                    "status": "UNAVAILABLE",
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "backend_market_fetch": True,
+                    "browser_binance_connections": 0,
+                },
+            },
+        )
+
+
 @app.get("/api/v2/external-intel")
 def external_intel():
     model = "SPOT_V4_WEB_EXTERNAL_INTELLIGENCE_V1"
@@ -4657,10 +4831,36 @@ def external_intel():
         age_seconds = None
         if evaluated_at is not None:
             age_seconds = max(0.0, (datetime.now(timezone.utc) - evaluated_at).total_seconds())
+        # Existing Market Movers cache annotates external events with current
+        # Top Gainer / Top Loser rank context. Presentation only, fail-open.
+        mover_index, mover_status = _market_mover_context_index()
+        source = deepcopy(payload)
+        for key in ("events", "symbol_rollup"):
+            projected = []
+            for row in source.get(key) or []:
+                if not isinstance(row, dict):
+                    projected.append(row)
+                    continue
+                row = dict(row)
+                row["market_mover"] = mover_index.get(
+                    str(row.get("symbol") or "").upper()
+                )
+                projected.append(row)
+            source[key] = projected
         return {
             "model": model,
-            "schema_version": "1.1.0",
-            "source": payload,
+            "schema_version": "1.2.0",
+            "source": source,
+            "market_mover_context": {
+                "status": mover_status,
+                "source": "SPOT_V4_WEB_MARKET_MOVER_STREAM_V1",
+                "top_n": _MOVER_CONTEXT_TOP_N,
+                "ranked_symbols": len(mover_index),
+                "rank_delta_semantics": "OLD_RANK_MINUS_NEW_RANK_POSITIVE_STRENGTHENED",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+            },
             "ui": {
                 "status": "FRESH" if age_seconds is not None and age_seconds <= 420 else "STALE",
                 "source_age_seconds": age_seconds,

@@ -93,8 +93,21 @@
     <section class="panel">
       <div class="panel-head">
         <div>
+          <h2>Notifikasi Khusus · Resistance Break</h2>
+          <p class="muted">Coin mover yang punya event SonarV2. TF break diambil dari indikator support/resistance yang sudah dipakai chart kandidat (pivot terkonfirmasi + cluster). Informasi saja, bukan BUY/SHORT.</p>
+        </div>
+        <span id="breakStamp" class="v2-meta">—</span>
+      </div>
+      <div id="breakGrid" class="v2-radar-grid">
+        <div class="v2-empty">Menunggu event SonarV2 pada coin mover…</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
           <h2>Recent External Events</h2>
-          <p class="muted">Event terbaru lintas micro acceleration, whale flow, mover, derivatives, liquidation, dan smart-money.</p>
+          <p class="muted">Event terbaru lintas micro acceleration, whale flow, mover, derivatives, liquidation, dan smart-money. Kolom Mover diambil dari Market Movers (Top Gainer / Top Loser) — informasi saja.</p>
         </div>
         <div class="v2-filter-row">
           <select id="typeFilter" class="v2-select" aria-label="Event type">
@@ -116,10 +129,10 @@
           <thead>
             <tr>
               <th>Time</th><th>Coin</th><th>Event</th><th>Source / Exchange</th>
-              <th>Move</th><th>OI</th><th>Flow / Notional</th><th>Internal</th><th>Lead/Lag</th>
+              <th>Move</th><th>OI</th><th>Flow / Notional</th><th>Internal</th><th>Mover</th><th>Lead/Lag</th>
             </tr>
           </thead>
-          <tbody id="eventRows"><tr><td colspan="9" class="loading">Memuat event…</td></tr></tbody>
+          <tbody id="eventRows"><tr><td colspan="10" class="loading">Memuat event…</td></tr></tbody>
         </table>
       </div>
     </section>

@@ -21,7 +21,7 @@ def test_sonar_v2_routes_are_read_only_and_legacy_alias_remains():
     assert '@app.get("/sonar-v2")' in app
     assert '@app.get("/live-v2")' in app
     assert '@app.get("/api/v2/external-intel")' in app
-    assert '"schema_version": "1.1.0"' in app
+    assert '"schema_version": "1.2.0"' in app
     assert '"presentation_only": True' in app
     assert '"market_fetch": False' in app
 
