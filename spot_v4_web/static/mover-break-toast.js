@@ -76,13 +76,17 @@
       '<span class="mover-break-tag">' + esc(payload.label) + "</span></div>" +
       '<div class="mover-break-mover">' + esc(payload.moverNote) + "</div>" +
       '<div class="mover-break-foot">' + esc(payload.model || MODEL) + " · informasi saja</div>";
-    card.querySelector(".mover-break-close").addEventListener("click", function () {
-      card.remove();
-    });
+    function dismissCard() {
+      if (card.dataset.leaving === "1") return;
+      card.dataset.leaving = "1";
+      card.classList.add("is-leaving");
+      window.setTimeout(function () {
+        card.remove();
+      }, 180);
+    }
+    card.querySelector(".mover-break-close").addEventListener("click", dismissCard);
     root.appendChild(card);
-    window.setTimeout(function () {
-      card.remove();
-    }, HIDE_MS);
+    window.setTimeout(dismissCard, HIDE_MS);
   }
 
   function moverNote(row, windowName) {
