@@ -5042,28 +5042,32 @@ footer {
 }
 
 
-/* V10A23 Notifikasi khusus · toast resistance break (pojok kanan atas) */
+/* V10A24 Notifikasi khusus · toast resistance break (atas tengah) */
 .mover-break-toasts {
   position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 9999;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483000;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 380px;
-  width: min(380px, calc(100vw - 24px));
+  align-items: center;
+  gap: 10px;
+  max-width: 400px;
+  width: min(400px, calc(100vw - 24px));
   pointer-events: none;
   font-family: system-ui, -apple-system, sans-serif;
 }
 .mover-break-toast {
   pointer-events: auto;
   position: relative;
+  width: 100%;
+  box-sizing: border-box;
   background: rgba(30, 41, 59, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-left: 3px solid #3b82f6;
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 14px 40px 14px 16px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(8px);
   color: #f8fafc;
@@ -5076,12 +5080,12 @@ footer {
   animation: mover-break-out 180ms ease-in forwards;
 }
 @keyframes mover-break-in {
-  from { opacity: 0; transform: translateX(24px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes mover-break-out {
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(24px); }
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-10px); }
 }
 .mover-break-close {
   position: absolute;
@@ -5125,7 +5129,6 @@ footer {
 @media (max-width: 640px) {
   .mover-break-toasts {
     top: 12px;
-    right: 12px;
     max-width: calc(100vw - 24px);
   }
 }

@@ -22,6 +22,38 @@
 
   var busy = false;
 
+  /* Styling ditanam di JS supaya toast tetap tampil rapi walau app.css
+   * lama masih tersimpan di cache browser (static di-serve immutable). */
+  var STYLE_ID = "moverBreakToastStyles";
+  var CSS =
+    "#moverBreakToasts{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:2147483000;" +
+    "display:flex;flex-direction:column;align-items:center;gap:10px;width:min(400px,calc(100vw - 24px));" +
+    "max-width:400px;pointer-events:none;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
+    "#moverBreakToasts .mover-break-toast{pointer-events:auto;position:relative;width:100%;box-sizing:border-box;" +
+    "background:#1e293b;border:1px solid rgba(255,255,255,.12);border-left:3px solid #3b82f6;border-radius:12px;" +
+    "padding:14px 40px 14px 16px;box-shadow:0 10px 25px rgba(0,0,0,.45);color:#f8fafc;" +
+    "font-size:13px;line-height:1.45;text-align:left;animation:moverBreakIn 220ms ease-out}" +
+    "#moverBreakToasts .mover-break-toast.is-leaving{animation:moverBreakOut 180ms ease-in forwards}" +
+    "#moverBreakToasts .mover-break-close{position:absolute;top:8px;right:8px;width:24px;height:24px;border:0;" +
+    "border-radius:6px;background:transparent;color:#94a3b8;font-size:16px;line-height:1;cursor:pointer;padding:0}" +
+    "#moverBreakToasts .mover-break-close:hover{background:rgba(255,255,255,.12);color:#fff}" +
+    "#moverBreakToasts .mover-break-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}" +
+    "#moverBreakToasts .mover-break-symbol{font-weight:700;font-size:14px;color:#f8fafc}" +
+    "#moverBreakToasts .mover-break-tag{color:#7ce0cd;font-weight:600;font-size:12px}" +
+    "#moverBreakToasts .mover-break-mover{color:#cbd5e1;font-size:12px;margin-top:3px}" +
+    "#moverBreakToasts .mover-break-foot{color:#94a3b8;font-size:11px;margin-top:8px;padding-top:6px;" +
+    "border-top:1px solid rgba(255,255,255,.08)}" +
+    "@keyframes moverBreakIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}" +
+    "@keyframes moverBreakOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-10px)}}";
+
+  function ensureStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    var style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.appendChild(document.createTextNode(CSS));
+    (document.head || document.documentElement).appendChild(style);
+  }
+
   function esc(value) {
     return String(value === null || value === undefined ? "" : value)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -51,6 +83,7 @@
   }
 
   function container() {
+    ensureStyles();
     var node = document.getElementById("moverBreakToasts");
     if (node) return node;
     node = document.createElement("div");
