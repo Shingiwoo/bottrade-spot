@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "ready_feed": "/var/lib/bottrade-spot-s8/paper/ready_feed.json",
+    "telegram_route": "/var/lib/bottrade-spot-s8/paper/telegram/route.json",
+    "telegram_enabled": true,
+    "candidate_lookback_hours": 24,
+    "execution_tf_seconds": 3600,
+    "entry_delay_seconds": 0,
+    "watch_all_feed_symbols": false,
+    "state_dir": "states",
+    "trades_file": "trades.jsonl",
+    "summary_file": "multi_strategy_summary.json"
+  },
+  "strategies": [
+    {
+      "strategy_id": "MTF_3_TIER_TREND_V2",
+      "timeframe": "30m",
+      "enabled": true,
+      "initial_capital": 1000.0,
+      "alloc_per_trade": 100.0,
+      "max_positions": 10,
+      "fee_pct": 0.0015,
+      "slippage_pct": 0.0005
+    },
+    {
+      "strategy_id": "MTF_3_TIER_CASCADE",
+      "timeframe": "1h",
+      "enabled": true,
+      "initial_capital": 1000.0,
+      "alloc_per_trade": 100.0,
+      "max_positions": 10,
+      "fee_pct": 0.0015,
+      "slippage_pct": 0.0005
+    },
+    {
+      "strategy_id": "CONFLUENCE_SCALPER_1H",
+      "timeframe": "1h",
+      "enabled": true,
+      "initial_capital": 1000.0,
+      "alloc_per_trade": 100.0,
+      "max_positions": 10,
+      "fee_pct": 0.001
+    }
+  ]
+}

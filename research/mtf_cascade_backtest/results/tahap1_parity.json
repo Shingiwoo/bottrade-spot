@@ -1,0 +1,56 @@
+{
+  "window_start_assumed": "2026-06-01T05:00:00Z",
+  "local_data_end": "2026-12-24T16:00:00Z",
+  "tp_trades_total": 58,
+  "tp_trades_in_range": 57,
+  "local_trades": 56,
+  "entry_match": 57,
+  "entry_total_tp": 57,
+  "entry_match_pct": 100.0,
+  "exit_match": 56,
+  "exit_total_tp_in_range": 56,
+  "exit_match_pct": 100.0,
+  "tp_only_entries": [],
+  "local_only_entries": [],
+  "tp_only_exits_in_range": [],
+  "local_only_exits": [],
+  "first_entry_diff": null,
+  "first_exit_diff": null,
+  "bar_values": {
+    "2026-06-11T18:00:00Z": {
+      "close": 0.083,
+      "ema21_15m": 0.080969,
+      "ema50_15m": 0.080574,
+      "bull_1h": 1.0,
+      "s1_15m": 0.08,
+      "atr": 0.00145,
+      "broken_ema50_15m": 0.0
+    },
+    "2026-06-12T06:00:00Z": {
+      "close": 0.082,
+      "ema21_15m": 0.083371,
+      "ema50_15m": 0.083017,
+      "bull_1h": 1.0,
+      "s1_15m": 0.0825,
+      "atr": 0.001156,
+      "broken_ema50_15m": 1.0
+    },
+    "2026-07-03T05:00:00Z": {
+      "close": 0.0781,
+      "ema21_15m": 0.077654,
+      "ema50_15m": 0.077626,
+      "bull_1h": 1.0,
+      "s1_15m": 0.0764,
+      "atr": 0.000885,
+      "broken_ema50_15m": 0.0
+    }
+  },
+  "literal_rule_next_open": {
+    "entry_match": 0,
+    "exit_match": 0,
+    "trades": 56,
+    "note": "contexts T-15m/T-1h, fill open of T+1h"
+  },
+  "local_final_equity": 309.82,
+  "tp_final_capital": 302.7651981668247
+}
