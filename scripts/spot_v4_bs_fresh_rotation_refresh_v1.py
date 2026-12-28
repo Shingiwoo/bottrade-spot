@@ -12,9 +12,9 @@ from typing import Any, Callable
 
 MODEL = "SPOT_V4_BS_FRESH_ROTATION_REFRESH_V2"
 SCHEMA_VERSION = "2.2.0"
-EXPECTED_SCANNER_BLOB = "97a2c25e3127bb5ca6408568ba994b85a6cdf77e"
+EXPECTED_SCANNER_BLOB = "21cf33c36719f1d4d5689f2aa8ea2bd3ff91a101"
 EXPECTED_CLIENT_BLOB = "b854d9364525b095bf88fa4557958aec87af88ed"  # Legacy pin unchanged
-S8_EXPECTED_CLIENT_BLOB = "2df74dc44a212f4da05dcacb6e6af69379ec031f"
+S8_EXPECTED_CLIENT_BLOB = "50183379789cce6194acbe9c222c72e0799de33c"
 DEFAULT_SCANNER = Path(
     "/home/coin_screener_v4_0_0_rc1_1/app/scripts/"
     "spot_v4_bs_fresh_rotation_top10_v1.py"

@@ -1,3 +1,11 @@
+## 28 DEC 2026 — Web: panel multi-strategy dan SnR alerts + toast mover-break
+
+- Tambah halaman read-only `/multi-strategy` dan `/snr-alerts` (panel, summary API, static HTML/CSS/JS). Tabel posisi terbuka menampilkan Entry, Stop Awal, Stop Trail, Highest, dan Risk Awal % agar trailing stop di atas entry tidak membingungkan. Kedua halaman hanya presentasi, tanpa aksi trading.
+- Perbaikan toast mover-break: posisi atas-tengah, gaya inline, dan symbol rolling UTF-8 dikirim mentah agar mover 1h/4h tidak ditolak. Tidak ada perubahan trading logic, READY, PAPER, Telegram, BE, atau LIVE.
+- Uji: `tests/test_spot_v4_live_monitor_mover_break_toast_v1.py`, `tests/test_spot_v4_s8_micro_unicode_uds_param_20261024.py`, `tests/test_spot_v4_s8_rolling_symbols_scope_20261223.py`, `tests/test_spot_v4_sonar_v2_resistance_break_v1.py`.
+
+---
+
 ## 24 NOV 2026 08:30 CET — Checker governance selaras rulebook v1.1 (guardrail, bukan runtime)
 
 - `ops/governance/check_canonical_governance_v1`: `validate_owner_existing_only` (larangan menyeluruh atas berkas baru di luar docs/.github/tests = hard freeze 24 Okt 2026) diganti `validate_capability_freeze`, yang hanya menolak penanda Kelas D: berkas `.service`/`.timer` baru, path `feeder/`/`gateway/`/`pipeline/`, direktori top-level baru di luar himpunan existing, dan URL sumber eksternal baru di `config/`. Output lama `OWNER_20261024_EXISTING_ONLY_ADDED_FILE_CHECK=PASS` menjadi `CAPABILITY_FREEZE_GUARDRAIL_1=PASS` + `CAPABILITY_FREEZE_PERMITTED_DELTA_FILES=<n>`; kegagalan memakai `GOVERNANCE_ERROR=CAPABILITY_FREEZE_KELAS_D_NEW_CAPABILITY:<path>`.

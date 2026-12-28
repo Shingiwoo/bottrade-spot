@@ -627,6 +627,22 @@ MARKET_MOVER_ACCEL_RANK_DELTA = 10
 MARKET_MOVER_WINDOWS = ("1h", "4h", "24h")
 
 
+def unknown_rolling_symbols(
+    symbols: list[str],
+    known_symbols: set[str],
+) -> tuple[list[str], int]:
+    """Keep only symbols that exist in the cached exchangeInfo universe.
+
+    Binance rolling /api/v3/ticker answers HTTP 400 for a whole batch when it
+    contains one unknown symbol, which would drop 1h/4h data for every other
+    symbol. Unknown names are skipped and counted, never fabricated.
+    Non-ASCII tickers are real Spot markets (for example 币安人生USDT) and are
+    kept: the endpoint accepts them as raw UTF-8.
+    """
+    kept = [symbol for symbol in symbols if symbol in known_symbols]
+    return kept, len(symbols) - len(kept)
+
+
 def _prior_mover_index(payload: Any) -> dict[str, dict[str, Any]]:
     if not isinstance(payload, dict):
         return {}
@@ -1592,12 +1608,17 @@ def main() -> int:
     rolling_tickers: dict[str, dict[str, dict[str, Any]]] = {}
     rolling_fetch_errors: dict[str, str] = {}
     mover_symbols = [ticker_symbol(ticker) for ticker in tickers if ticker_symbol(ticker)]
+    known_symbols = set(client.get_spot_exchange_info())
+    rolling_symbols, rolling_unknown_excluded = unknown_rolling_symbols(
+        mover_symbols, known_symbols,
+    )
     for window in ("1h", "4h"):
         try:
             rolling_tickers[window] = client.get_rolling_tickers(
-                mover_symbols,
+                rolling_symbols,
                 window,
                 batch_size=100,
+                known_symbols=known_symbols,
             )
         except Exception as exc:
             rolling_tickers[window] = {}
@@ -1660,6 +1681,7 @@ def main() -> int:
         "market_mover_windows": market_movers["windows_supported"],
         "market_mover_multi_window_complete": market_movers["multi_window_complete"],
         "market_mover_rolling_fetch_errors": market_movers["rolling_fetch_errors"],
+        "market_mover_rolling_unknown_excluded_count": rolling_unknown_excluded,
         "market_mover_changes_admission": False,
         "market_mover_changes_score": False,
         "universe_owner": "BOTTRADE_SPOT_BINANCE_PUBLIC_CLIENT",
