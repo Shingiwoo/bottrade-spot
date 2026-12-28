@@ -1,3 +1,11 @@
+## 28 DEC 2026 — Exit policy opt-in FULL_TP1_V1 per strategy ID (owner-approved Kelas D 25 Dec 2026)
+
+- `config/spot_v4_exit_policy_by_strategy_v1.json` (default list kosong) dan env `SPOT_V4_FULL_TP1_STRATEGY_IDS` memberi opt-in `FULL_TP1_V1` (100% exit di TP1) hanya untuk strategy ID yang terdaftar. Strategy lain dan `strategy_id=null` tetap `STANDARD_60_20_20_REFERENCE_V1`. Config hilang/invalid gagal tertutup ke policy standar.
+- Plan READY/PAPER yang sudah terbit tidak ditulis ulang; strategy yang sedang berjalan tidak berubah. Dokumen kanonis `docs/canonical/sectors/TARGET_EXIT.md` diperbarui.
+- Uji: `tests/test_spot_v4_strategy_full_exit_opt_in_v1.py` + `tests/test_spot_v4_final_target_exit_plan_v1.py` 31 passed. Tidak ada perubahan runtime/deploy.
+
+---
+
 ## 24 NOV 2026 08:30 CET — Checker governance selaras rulebook v1.1 (guardrail, bukan runtime)
 
 - `ops/governance/check_canonical_governance_v1`: `validate_owner_existing_only` (larangan menyeluruh atas berkas baru di luar docs/.github/tests = hard freeze 24 Okt 2026) diganti `validate_capability_freeze`, yang hanya menolak penanda Kelas D: berkas `.service`/`.timer` baru, path `feeder/`/`gateway/`/`pipeline/`, direktori top-level baru di luar himpunan existing, dan URL sumber eksternal baru di `config/`. Output lama `OWNER_20261024_EXISTING_ONLY_ADDED_FILE_CHECK=PASS` menjadi `CAPABILITY_FREEZE_GUARDRAIL_1=PASS` + `CAPABILITY_FREEZE_PERMITTED_DELTA_FILES=<n>`; kegagalan memakai `GOVERNANCE_ERROR=CAPABILITY_FREEZE_KELAS_D_NEW_CAPABILITY:<path>`.
