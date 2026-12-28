@@ -1,6 +1,6 @@
 ## 28 DEC 2026 — Laporan scratch analisis 23 Dec (SnR vs SMC, TownsUSDT)
 
-- Menyimpan 5 berkas laporan dan script analisis read-only 23 Dec 2026 ke `ops_scratch_20261125/` (SnR vs SMC BTCUSDT, break dan contoh notifikasi TownsUSDT). Tidak ada perubahan kode runtime.
+- Menyimpan 5 berkas laporan dan script analisis read-only 23 Dec 2026 ke `research/analysis_20261223/` (SnR vs SMC BTCUSDT, break dan contoh notifikasi TownsUSDT). Tidak ada perubahan kode runtime.
 
 ---
 
