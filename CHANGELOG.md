@@ -1,3 +1,11 @@
+## 28 DEC 2026 — Web: panel multi-strategy dan SnR alerts + toast mover-break
+
+- Tambah halaman read-only `/multi-strategy` dan `/snr-alerts` (panel, summary API, static HTML/CSS/JS). Tabel posisi terbuka menampilkan Entry, Stop Awal, Stop Trail, Highest, dan Risk Awal % agar trailing stop di atas entry tidak membingungkan. Kedua halaman hanya presentasi, tanpa aksi trading.
+- Perbaikan toast mover-break: posisi atas-tengah, gaya inline, dan symbol rolling UTF-8 dikirim mentah agar mover 1h/4h tidak ditolak. Tidak ada perubahan trading logic, READY, PAPER, Telegram, BE, atau LIVE.
+- Uji: `tests/test_spot_v4_live_monitor_mover_break_toast_v1.py`, `tests/test_spot_v4_s8_micro_unicode_uds_param_20261024.py`, `tests/test_spot_v4_s8_rolling_symbols_scope_20261223.py`, `tests/test_spot_v4_sonar_v2_resistance_break_v1.py`.
+
+---
+
 ## 28 DEC 2026 — Laporan scratch analisis 23 Dec (SnR vs SMC, TownsUSDT)
 
 - Menyimpan 5 berkas laporan dan script analisis read-only 23 Dec 2026 ke `research/analysis_20261223/` (SnR vs SMC BTCUSDT, break dan contoh notifikasi TownsUSDT). Tidak ada perubahan kode runtime.

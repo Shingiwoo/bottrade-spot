@@ -44,6 +44,8 @@ PAGES = {
     "/performance": "performance.html",
     "/account": "account.html",
     "/research": "research.html",
+    "/multi-strategy": "multi-strategy.html",
+    "/snr-alerts": "snr-alerts.html",
 }
 PUBLIC_NAV = (
     ("/", "Pantauan Utama"),
@@ -52,6 +54,8 @@ PUBLIC_NAV = (
     ("/sonar", "Sonar"),
     ("/capital-rotation", "Rotasi Modal"),
     ("/macro", "Macro BTC"),
+    ("/multi-strategy", "Multi-Strategy Paper"),
+    ("/snr-alerts", "SnR Alerts"),
 )
 AUTH_FILE_ENV = "BS_WEB_PRIVATE_AUTH_FILE"
 DEFAULT_AUTH_FILE = "/etc/bottrade-spot/web-private-auth.json"

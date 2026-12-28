@@ -5040,3 +5040,95 @@ footer {
   .performance-page .performance-daily-event-current { color: var(--muted); font-size: 12px; margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
   .performance-page .performance-daily-empty { color: var(--muted); font-size: 12px; }
 }
+
+
+/* V10A24 Notifikasi khusus · toast resistance break (atas tengah) */
+.mover-break-toasts {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 400px;
+  width: min(400px, calc(100vw - 24px));
+  pointer-events: none;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.mover-break-toast {
+  pointer-events: auto;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 3px solid #3b82f6;
+  border-radius: 12px;
+  padding: 14px 40px 14px 16px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  animation: mover-break-in 220ms ease-out;
+}
+.mover-break-toast.is-leaving {
+  animation: mover-break-out 180ms ease-in forwards;
+}
+@keyframes mover-break-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mover-break-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+.mover-break-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.mover-break-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.mover-break-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 28px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+.mover-break-symbol { font-weight: 700; font-size: 0.95rem; color: #f8fafc; }
+.mover-break-tag { color: #7ce0cd; font-weight: 600; font-size: 0.85rem; }
+.mover-break-mover { color: #cbd5e1; font-size: 0.85rem; margin-top: 2px; }
+.mover-break-foot {
+  color: #94a3b8;
+  font-size: 0.75rem;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+@media (max-width: 640px) {
+  .mover-break-toasts {
+    top: 12px;
+    max-width: calc(100vw - 24px);
+  }
+}

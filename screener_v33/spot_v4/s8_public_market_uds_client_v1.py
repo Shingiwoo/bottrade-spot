@@ -53,9 +53,10 @@ def get_public_market_json(path: str, params: Mapping[str, Any] | None,
     uid = int(uid_text)
     requested_params = {} if params is None else dict(params)
     # Binance includes symbols with Unicode characters in legitimate USDT
-    # markets. The UDS contract deliberately requires ASCII query scalars:
-    # re-encode ONLY the fixed public rolling-ticker symbols JSON using
-    # RFC 8259 Unicode escapes, without changing its meaning or GET allowlist.
+    # markets. The upstream rolling-ticker endpoint accepts them as raw UTF-8
+    # and rejects \uXXXX escapes with HTTP 400 -1100 (Illegal characters).
+    # Keep the exact canonical JSON form: the contract validates it strictly
+    # and the broker forwards it percent-encoded by the HTTP client.
     if path == "/api/v3/ticker" and "symbols" in requested_params:
         raw_symbols = requested_params["symbols"]
         if not isinstance(raw_symbols, str):
@@ -70,7 +71,7 @@ def get_public_market_json(path: str, params: Mapping[str, Any] | None,
                        for v in parsed_symbols)):
             raise MarketOnlyRejected("rolling symbols list invalid")
         requested_params["symbols"] = json.dumps(
-            parsed_symbols, separators=(",", ":"), ensure_ascii=True,
+            parsed_symbols, separators=(",", ":"), ensure_ascii=False,
         )
     permitted_path, permitted_params = public_request_path({
         "method": "GET", "path": path, "params": requested_params,
@@ -85,7 +86,7 @@ def get_public_market_json(path: str, params: Mapping[str, Any] | None,
     socket_path = trusted_socket_path(env.get(SOCKET_ENV, ""))
     payload = json.dumps(
         {"method": "GET", "path": permitted_path, "params": permitted_params},
-        separators=(",", ":"), ensure_ascii=True,
+        separators=(",", ":"), ensure_ascii=False,
     ).encode("utf-8") + b"\n"
     if len(payload) > MAX_PACKET_BYTES:
         raise MarketOnlyRejected("market request too large")
