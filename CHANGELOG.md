@@ -1,3 +1,11 @@
+## 28 DEC 2026 — Paper engine multi-strategy: fill T+1 dan dua strategi
+
+- Sinkronisasi engine `/mnt/spot/research/multi_strategy_paper` ke `research/multi_strategy_paper/`: `_mtf_common.py` memakai fill T+1 (sinyal close bar i, entry open bar i+1, exit konteks dan stop di bar berikutnya), tambah plugin `ConfluenceTrend4H` sebagai `CONFLUENCE_SCALPER_4H`, hapus `CONFLUENCE_SCALPER_1H` dan `MTF_3_TIER_TREND_V2` dari registry.
+- Registry berisi 2 strategi aktif: `MTF_3_TIER_CASCADE` (1h, fee 0.15%) dan `CONFLUENCE_SCALPER_4H` (4h, fee 0.1%), masing-masing modal $1000, alokasi $100/trade. State dan trade runtime tidak disertakan.
+- Kompilasi `py_compile` OK. Retest T+1 (fee 0.15% + slip 0.05%) tetap negatif: Cascade PF 0.55, Trend V2 PF 0.43; paper tetap dijalankan untuk forward-test, bukan untuk trade asli.
+
+---
+
 ## 24 NOV 2026 08:30 CET — Checker governance selaras rulebook v1.1 (guardrail, bukan runtime)
 
 - `ops/governance/check_canonical_governance_v1`: `validate_owner_existing_only` (larangan menyeluruh atas berkas baru di luar docs/.github/tests = hard freeze 24 Okt 2026) diganti `validate_capability_freeze`, yang hanya menolak penanda Kelas D: berkas `.service`/`.timer` baru, path `feeder/`/`gateway/`/`pipeline/`, direktori top-level baru di luar himpunan existing, dan URL sumber eksternal baru di `config/`. Output lama `OWNER_20261024_EXISTING_ONLY_ADDED_FILE_CHECK=PASS` menjadi `CAPABILITY_FREEZE_GUARDRAIL_1=PASS` + `CAPABILITY_FREEZE_PERMITTED_DELTA_FILES=<n>`; kegagalan memakai `GOVERNANCE_ERROR=CAPABILITY_FREEZE_KELAS_D_NEW_CAPABILITY:<path>`.
