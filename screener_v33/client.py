@@ -211,6 +211,7 @@ class BinancePublicClient:
         window_size: str,
         *,
         batch_size: int = 100,
+        known_symbols: set[str] | None = None,
     ) -> dict[str, dict[str, Any]]:
         """Fetch public rolling-window ticker statistics in bounded symbol batches.
 
@@ -218,12 +219,20 @@ class BinancePublicClient:
         100 symbols per request, and computes the requested rolling window
         on demand. This helper is market-data only and does not alter the
         canonical Spot universe.
+
+        Binance answers HTTP 400 for a whole batch when it holds one unknown
+        symbol, so an optional `known_symbols` set (usually the exchangeInfo
+        keys already cached by get_all_tickers) drops unknown names before the
+        request. Non-ASCII tickers stay: they are real Spot markets and the
+        endpoint accepts them as raw UTF-8.
         """
         normalized = []
         seen: set[str] = set()
         for raw in symbols:
             symbol = str(raw or "").strip().upper()
             if not symbol or symbol in seen:
+                continue
+            if known_symbols is not None and symbol not in known_symbols:
                 continue
             seen.add(symbol)
             normalized.append(symbol)

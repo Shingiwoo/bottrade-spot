@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Multi-Strategy Paper · Bottrade</title>
+  <link rel="stylesheet" href="/static/app.css?v=10a40">
+  <link rel="stylesheet" href="/static/multi-strategy.css?v=2">
+</head>
+<body>
+<div class="shell ms-shell">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">BOTTRADE SPOT · RESEARCH / PAPER ONLY · READ-ONLY</div>
+      <h1>Multi-Strategy Paper</h1>
+      <p id="msStatus" class="muted" role="status">Memuat ringkasan multi-strategy…</p>
+    </div>
+    <div class="action-block">
+      <nav class="page-tabs">
+        <a class="btn secondary" href="/">Live Monitor</a>
+        <a class="btn secondary" href="/sonar">Sonar</a>
+        <a class="btn secondary" href="/sonar-v2">SonarV2</a>
+        <a class="btn secondary" href="/capital-rotation">Capital Rotation</a>
+        <a class="btn secondary" href="/macro">Macro BTC</a>
+        <a class="btn primary" href="/multi-strategy">Multi-Strategy</a>
+      </nav>
+      <div class="actions">
+        <button class="btn secondary" id="msRefresh" type="button">Refresh</button>
+      </div>
+      <div class="refresh-status"><span class="live-dot"></span><span id="msRefreshMode">Auto 60s · paused when hidden</span></div>
+    </div>
+  </header>
+
+  <p class="ms-note">
+    Panel ini hanya membaca hasil paper engine dari <code>/mnt/spot/research/multi_strategy_paper/</code>.
+    Tidak memberi sinyal BUY/SELL/READY dan tidak mengubah canonical BS, PAPER, BE, atau order live.
+  </p>
+
+  <section id="msWarnings" class="ms-warn" role="status" hidden></section>
+
+  <section class="metrics ms-kpis">
+    <article><span>Total Equity</span><strong id="kEquity">—</strong></article>
+    <article><span>Total Net PnL</span><strong id="kNetPnl">—</strong></article>
+    <article><span>Active Positions</span><strong id="kOpenPos">—</strong></article>
+    <article><span>Closed Trades</span><strong id="kClosed">—</strong></article>
+    <article><span>Strategi</span><strong id="kStrategies">—</strong></article>
+    <article><span>Update Sumber</span><strong id="kUpdated">—</strong></article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Ringkasan Komparasi per Strategi</h2>
+        <p class="muted">Equity, Net PnL $ &amp; %, Win Rate, Profit Factor, Max Drawdown, posisi aktif, dan trade tertutup.</p>
+      </div>
+    </div>
+    <div class="ms-table-wrap">
+      <table class="ms-table" id="msCompareTable">
+        <thead>
+          <tr>
+            <th>Strategi</th>
+            <th>TF</th>
+            <th class="num">Equity</th>
+            <th class="num">Net PnL $</th>
+            <th class="num">Net PnL %</th>
+            <th class="num">Win Rate %</th>
+            <th class="num">Profit Factor</th>
+            <th class="num">Max DD %</th>
+            <th class="num">Active Pos</th>
+            <th class="num">Closed Trades</th>
+            <th>Kesehatan</th>
+          </tr>
+        </thead>
+        <tbody id="msCompareBody"><tr><td colspan="11" class="ms-empty">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Grafik Equity Curve per Strategi</h2>
+        <p class="muted">Kurva equity realisasi dari transaksi tertutup (SVG ringan, tanpa library tambahan).</p>
+      </div>
+    </div>
+    <div id="msCurves" class="ms-curves"><div class="ms-empty">Memuat kurva…</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Evaluasi Performa Bulanan (YYYY-MM)</h2>
+        <p class="muted">Dihitung otomatis dari <code>trades.jsonl</code> per bulan dan per strategi, disertai badge status kesehatan.</p>
+      </div>
+    </div>
+    <div class="ms-table-wrap">
+      <table class="ms-table" id="msMonthlyTable">
+        <thead>
+          <tr>
+            <th>Bulan</th>
+            <th>Strategi</th>
+            <th class="num">Net PnL Bulanan</th>
+            <th class="num">Win Rate %</th>
+            <th class="num">Profit Factor</th>
+            <th class="num">Total Trades</th>
+            <th>Status Kesehatan</th>
+          </tr>
+        </thead>
+        <tbody id="msMonthlyBody"><tr><td colspan="7" class="ms-empty">Memuat evaluasi bulanan…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="ms-rule">
+      Aturan badge: <strong>Sehat</strong> = Net PnL &gt; 0; <strong>Waspada</strong> = Net PnL &lt; 0 dengan Profit Factor ≥ 0.6 dan Win Rate cukup;
+      <strong>Kritis</strong> = Net PnL &lt; 0 dengan Profit Factor &lt; 0.6 (min. 3 trade) atau Win Rate &lt; 30% (min. 5 trade); <strong>Netral</strong> = belum ada trade / impas.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Posisi Terbuka Aktif</h2>
+        <p class="muted">Dibaca dari <code>states/*.json</code>. Harga terakhir mengikuti close bar terakhir yang tercatat.</p>
+        <p class="muted"><strong>Stop Awal</strong> = stop saat entry, selalu di bawah Entry untuk posisi long. <strong>Stop Trail</strong> = stop aktif sekarang; stop ini bisa naik ke atas Entry untuk mengunci profit saat harga sudah naik minimal 1.5x risiko awal. <strong>Risk Awal %</strong> = jarak Entry ke Stop Awal.</p>
+      </div>
+    </div>
+    <div class="ms-table-wrap">
+      <table class="ms-table" id="msPositionsTable">
+        <thead>
+          <tr>
+            <th>Strategi</th>
+            <th>Symbol</th>
+            <th class="num">Entry</th>
+            <th class="num">Stop Awal</th>
+            <th class="num">Stop Trail</th>
+            <th class="num">Highest</th>
+            <th class="num">Last</th>
+            <th class="num">Unreal %</th>
+            <th class="num">Risk Awal %</th>
+            <th>Entry Time</th>
+            <th>Alasan</th>
+          </tr>
+        </thead>
+        <tbody id="msPositionsBody"><tr><td colspan="11" class="ms-empty">Memuat posisi terbuka…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>30 Transaksi Tertutup Terbaru</h2>
+        <p class="muted">Diurutkan dari transaksi terbaru pada <code>trades.jsonl</code> (maksimal 30 baris).</p>
+      </div>
+    </div>
+    <div class="ms-table-wrap">
+      <table class="ms-table" id="msTradesTable">
+        <thead>
+          <tr>
+            <th>Exit Time</th>
+            <th>Strategi</th>
+            <th>Symbol</th>
+            <th class="num">Entry</th>
+            <th class="num">Exit</th>
+            <th class="num">Net %</th>
+            <th class="num">PnL $</th>
+            <th>Exit Reason</th>
+          </tr>
+        </thead>
+        <tbody id="msTradesBody"><tr><td colspan="8" class="ms-empty">Memuat transaksi tertutup…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script src="/static/multi-strategy.js?v=2" defer></script>
+</body>
+</html>
