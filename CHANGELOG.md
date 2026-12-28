@@ -14,6 +14,12 @@
 
 ---
 
+## 28 DEC 2026 — Laporan scratch analisis 23 Dec (SnR vs SMC, TownsUSDT)
+
+- Menyimpan 5 berkas laporan dan script analisis read-only 23 Dec 2026 ke `research/analysis_20261223/` (SnR vs SMC BTCUSDT, break dan contoh notifikasi TownsUSDT). Tidak ada perubahan kode runtime.
+
+---
+
 ## 24 NOV 2026 08:30 CET — Checker governance selaras rulebook v1.1 (guardrail, bukan runtime)
 
 - `ops/governance/check_canonical_governance_v1`: `validate_owner_existing_only` (larangan menyeluruh atas berkas baru di luar docs/.github/tests = hard freeze 24 Okt 2026) diganti `validate_capability_freeze`, yang hanya menolak penanda Kelas D: berkas `.service`/`.timer` baru, path `feeder/`/`gateway/`/`pipeline/`, direktori top-level baru di luar himpunan existing, dan URL sumber eksternal baru di `config/`. Output lama `OWNER_20261024_EXISTING_ONLY_ADDED_FILE_CHECK=PASS` menjadi `CAPABILITY_FREEZE_GUARDRAIL_1=PASS` + `CAPABILITY_FREEZE_PERMITTED_DELTA_FILES=<n>`; kegagalan memakai `GOVERNANCE_ERROR=CAPABILITY_FREEZE_KELAS_D_NEW_CAPABILITY:<path>`.
