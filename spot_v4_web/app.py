@@ -34,6 +34,8 @@ from .performance_daily import MODEL as DAILY_PERFORMANCE_MODEL, DailyDateError,
 from .performance_accounting import MODEL as PAPER_ACCOUNTING_MODEL, AccountingQueryError, build_accounting_report
 from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
+from .multi_strategy_panel import MODEL as MULTI_STRATEGY_PANEL_MODEL, build_multi_strategy_panel
+from .snr_alerts_panel import MODEL as SNR_ALERTS_PANEL_MODEL, build_snr_alerts_panel
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 from .market_stream import MARKET_MOVER_STREAM
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
@@ -316,6 +318,58 @@ def capital_rotation():
 @app.get("/sonar-v2")
 def sonar_v2():
     return FileResponse(STATIC / "live-v2.html")
+
+
+@app.get("/multi-strategy")
+def multi_strategy_page():
+    return FileResponse(STATIC / "multi-strategy.html")
+
+
+@app.get("/api/multi-strategy/summary")
+def multi_strategy_summary():
+    """Read-only multi-strategy paper panel feed. No trading side effects."""
+    try:
+        return build_multi_strategy_panel()
+    except Exception as exc:  # fail-safe: the panel must still render
+        return JSONResponse(content={
+            "model": MULTI_STRATEGY_PANEL_MODEL,
+            "status": "ERROR",
+            "read_only": True,
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "warnings": [f"Gagal membaca sumber multi-strategy: {type(exc).__name__}"],
+            "totals": {"initial_capital_usd": 0.0, "equity_usd": 0.0, "net_pnl_usd": 0.0, "net_pnl_pct": 0.0, "active_positions": 0, "closed_trades": 0},
+            "strategies": [], "monthly_evaluation": [], "open_positions": [], "recent_trades": [],
+        })
+
+
+@app.get("/snr-alerts")
+def snr_alerts_page():
+    return FileResponse(STATIC / "snr-alerts.html")
+
+
+@app.get("/api/snr-alerts/summary")
+def snr_alerts_summary():
+    """Read-only Smarter SnR alerts panel feed. No trading side effects."""
+    try:
+        return build_snr_alerts_panel()
+    except Exception as exc:  # fail-safe: the panel must still render
+        return JSONResponse(content={
+            "model": SNR_ALERTS_PANEL_MODEL,
+            "status": "ERROR",
+            "read_only": True,
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "warnings": [f"Gagal membaca sumber SnR alerts: {type(exc).__name__}"],
+            "fixed_symbols": [],
+            "extra_tracking_symbols": [],
+            "symbols": [],
+            "timeframes": ["15m", "1h", "4h", "1d"],
+            "thresholds": {"profit_pct": 3.0, "false_pct": 2.0, "max_bars": 24},
+            "stats": {"overall": {}, "by_direction": {}, "by_timeframe": {}},
+            "alerts": [],
+            "last_cycle": {},
+        })
 
 
 @app.get("/api/v2/quick-radar")

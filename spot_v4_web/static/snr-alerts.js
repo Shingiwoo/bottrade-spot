@@ -1,0 +1,216 @@
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+  const num = (v) => {
+    if (v === null || v === undefined || v === "") return "—";
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "—";
+    return n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+  };
+  const pct = (v, digits) => {
+    if (v === null || v === undefined || v === "") return "—";
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "—";
+    const d = digits === undefined ? 2 : digits;
+    return n.toFixed(d) + "%";
+  };
+  const price = (v) => {
+    if (v === null || v === undefined || v === "") return "—";
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "—";
+    if (n >= 1000) return n.toFixed(2);
+    if (n >= 1) return n.toFixed(4);
+    return n.toPrecision(5);
+  };
+  const fmtTime = (value) => {
+    if (!value) return "—";
+    const text = String(value);
+    const d = new Date(text);
+    if (!Number.isNaN(d.getTime())) {
+      const iso = d.toISOString();
+      return iso.slice(0, 16).replace("T", " ") + " UTC";
+    }
+    return text.replace("T", " ").replace("Z", " UTC");
+  };
+  const statusTone = (s) => {
+    if (s === "PROFIT_VALID") return "green";
+    if (s === "FALSE_SIGNAL") return "red";
+    if (s === "TRACKING") return "blue";
+    if (s === "EXPIRED_FLAT") return "gray";
+    return "gray";
+  };
+
+  let current = null;
+
+  function renderSymbols(data) {
+    const box = $("snrSymbols");
+    const fixed = Array.isArray(data.fixed_symbols) ? data.fixed_symbols : [];
+    const extra = Array.isArray(data.extra_tracking_symbols) ? data.extra_tracking_symbols : [];
+    if (!fixed.length && !extra.length) {
+      box.innerHTML = '<span class="snr-empty">Daftar koin belum tersedia.</span>';
+      return;
+    }
+    box.innerHTML = fixed.map((s) => '<span class="snr-chip fixed">' + esc(s) + "</span>").join("") +
+      extra.map((s) => '<span class="snr-chip extra" title="Simbol tambahan masih TRACKING">' + esc(s) + " +</span>").join("");
+    const extraEl = $("snrExtra");
+    if (extra.length) {
+      extraEl.hidden = false;
+      extraEl.textContent = "Simbol tambahan yang masih dilacak karena ada alert TRACKING: " + extra.join(", ");
+    } else {
+      extraEl.hidden = true;
+      extraEl.textContent = "";
+    }
+  }
+
+  function dirCard(direction, stats) {
+    const s = stats || {};
+    const up = direction === "UP";
+    const arrow = up ? "▲" : "▼";
+    const name = up ? "UP · Breakout" : "DOWN · Breakdown";
+    return '<div class="snr-dir-card ' + (up ? "up" : "down") + '">' +
+      "<h4>" + arrow + " " + name + "</h4>" +
+      '<div class="snr-metrics">' +
+      '<div class="snr-metric"><span>Total Sinyal</span><strong>' + num(s.total_signals) + "</strong></div>" +
+      '<div class="snr-metric"><span>PROFIT_VALID</span><strong class="snr-pos">' + num(s.profit_valid) + " (" + pct(s.profit_valid_pct) + ")</strong></div>" +
+      '<div class="snr-metric"><span>FALSE_SIGNAL</span><strong class="snr-neg">' + num(s.false_signal) + " (" + pct(s.false_signal_pct) + ")</strong></div>" +
+      '<div class="snr-metric"><span>Rata-rata MFE %</span><strong>' + (isNum(Number(s.avg_mfe_pct)) ? Number(s.avg_mfe_pct).toFixed(2) + "%" : "—") + "</strong></div>" +
+      '<div class="snr-metric"><span>Rata-rata MAE %</span><strong>' + (isNum(Number(s.avg_mae_pct)) ? Number(s.avg_mae_pct).toFixed(2) + "%" : "—") + "</strong></div>" +
+      '<div class="snr-metric"><span>Selesai / TRACKING</span><strong>' + num(s.resolved) + " / " + num(s.tracking) + "</strong></div>" +
+      "</div>" +
+      '<div class="snr-dir-foot">EXPIRED_FLAT: ' + num(s.expired_flat) + " · Total grup: " + num(s.total_signals) + "</div>" +
+      "</div>";
+  }
+
+  function renderCards(data) {
+    const box = $("snrCards");
+    const timeframes = Array.isArray(data.timeframes) ? data.timeframes : [];
+    const byTf = (data.stats && data.stats.by_timeframe) || {};
+    if (!timeframes.length) {
+      box.innerHTML = '<div class="snr-empty">Belum ada timeframe untuk ditampilkan.</div>';
+      return;
+    }
+    box.innerHTML = timeframes.map((tf) => {
+      const block = byTf[tf] || {};
+      const all = block.all || {};
+      const up = block.UP || {};
+      const down = block.DOWN || {};
+      return '<div class="snr-tf-block">' +
+        '<div class="snr-tf-head"><h3>' + esc(tf) + "</h3><span>Total " + num(all.total_signals) +
+        " · Profit " + num(all.profit_valid) + " (" + pct(all.profit_valid_pct) + ")" +
+        " · False " + num(all.false_signal) + " (" + pct(all.false_signal_pct) + ")</span></div>" +
+        '<div class="snr-dir-cards">' + dirCard("UP", up) + dirCard("DOWN", down) + "</div>" +
+        "</div>";
+    }).join("");
+  }
+
+  function filteredAlerts() {
+    const rows = (current && Array.isArray(current.alerts)) ? current.alerts : [];
+    const tf = $("fTimeframe").value;
+    const dir = $("fDirection").value;
+    const status = $("fStatus").value;
+    return rows.filter((a) => {
+      if (tf && a.timeframe !== tf) return false;
+      if (dir && a.direction !== dir) return false;
+      if (status && a.status !== status) return false;
+      return true;
+    });
+  }
+
+  function renderTable() {
+    const rows = filteredAlerts();
+    const body = $("snrBody");
+    $("fCount").textContent = rows.length + " dari " + ((current && current.alerts) ? current.alerts.length : 0) + " notifikasi";
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="12" class="snr-empty">Belum ada notifikasi yang cocok dengan filter.</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map((a) => {
+      const up = a.direction === "UP";
+      const dirClass = up ? "snr-dir-up" : "snr-dir-down";
+      const arrow = a.arrow || (up ? "▲" : "▼");
+      const label = a.label || (up ? "BREAKOUT" : "BREAKDOWN");
+      const mfe = Number(a.mfe_pct || 0);
+      const mae = Number(a.mae_pct || 0);
+      const mfeCls = mfe > 0 ? "snr-pos" : (mfe < 0 ? "snr-neg" : "snr-flat");
+      const maeCls = mae < 0 ? "snr-neg" : "snr-flat";
+      const tg = a.telegram_sent
+        ? '<span class="snr-badge green">Terkirim</span>'
+        : '<span class="snr-badge gray">Tidak</span>';
+      return "<tr>" +
+        "<td>" + esc(fmtTime(a.resolved_bar_open_time || a.bar_open_time)) + "</td>" +
+        '<td><span class="snr-symbol">' + esc(a.symbol) + "</span></td>" +
+        "<td>" + esc(a.timeframe) + "</td>" +
+        '<td><span class="' + dirClass + '">' + esc(arrow) + " " + esc(label) + "</span></td>" +
+        '<td class="num">' + esc(price(a.entry_price)) + "</td>" +
+        '<td class="num">' + esc(price(a.cur_upper_tl)) + "</td>" +
+        '<td class="num">' + esc(price(a.cur_lower_tl)) + "</td>" +
+        '<td><span class="snr-badge ' + statusTone(a.status) + '">' + esc(a.status) + "</span></td>" +
+        '<td class="num ' + mfeCls + '">' + mfe.toFixed(2) + "%</td>" +
+        '<td class="num ' + maeCls + '">' + mae.toFixed(2) + "%</td>" +
+        '<td class="num">' + esc(String(a.bars_evaluated == null ? 0 : a.bars_evaluated)) + "/" + esc(String(a.max_bars || 24)) + "</td>" +
+        "<td>" + tg + "</td>" +
+        "</tr>";
+    }).join("");
+  }
+
+  function render(data) {
+    current = data;
+    const overall = (data.stats && data.stats.overall) || {};
+    $("kTotal").textContent = num(overall.total_signals);
+    $("kProfit").textContent = num(overall.profit_valid) + " (" + pct(overall.profit_valid_pct) + ")";
+    $("kFalse").textContent = num(overall.false_signal) + " (" + pct(overall.false_signal_pct) + ")";
+    $("kTracking").textContent = num(overall.tracking);
+    $("kExpired").textContent = num(overall.expired_flat);
+    $("kUpdated").textContent = data.source_generated_at ? fmtTime(data.source_generated_at) : "—";
+    const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+    const warnEl = $("snrWarnings");
+    if (warnings.length) {
+      warnEl.hidden = false;
+      warnEl.textContent = warnings.join(" ");
+    } else {
+      warnEl.hidden = true;
+      warnEl.textContent = "";
+    }
+    const lc = data.last_cycle || {};
+    const cycleInfo = lc.cycle_at ? " · siklus " + fmtTime(lc.cycle_at) : "";
+    $("snrStatus").textContent = "Status: " + (data.status || "—") + cycleInfo +
+      " · " + (data.timeframes || []).length + " timeframe · " + (data.fixed_symbols || []).length + " koin tetap";
+    renderSymbols(data);
+    renderCards(data);
+    renderTable();
+  }
+
+  async function load() {
+    try {
+      const res = await fetch("/api/snr-alerts/summary", { cache: "no-store", credentials: "same-origin" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      render(data);
+    } catch (err) {
+      $("snrStatus").textContent = "Gagal memuat ringkasan SnR: " + (err && err.message ? err.message : "error");
+    }
+  }
+
+  function bind() {
+    $("snrRefresh").addEventListener("click", load);
+    ["fTimeframe", "fDirection", "fStatus"].forEach((id) => $(id).addEventListener("change", renderTable));
+    $("fReset").addEventListener("click", () => {
+      $("fTimeframe").value = "";
+      $("fDirection").value = "";
+      $("fStatus").value = "";
+      renderTable();
+    });
+    setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, 60000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { bind(); load(); });
+  } else {
+    bind();
+    load();
+  }
+})();
