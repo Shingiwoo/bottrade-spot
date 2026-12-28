@@ -6,6 +6,20 @@
 
 ---
 
+## 28 DEC 2026 — Exit policy opt-in FULL_TP1_V1 per strategy ID (owner-approved Kelas D 25 Dec 2026)
+
+- `config/spot_v4_exit_policy_by_strategy_v1.json` (default list kosong) dan env `SPOT_V4_FULL_TP1_STRATEGY_IDS` memberi opt-in `FULL_TP1_V1` (100% exit di TP1) hanya untuk strategy ID yang terdaftar. Strategy lain dan `strategy_id=null` tetap `STANDARD_60_20_20_REFERENCE_V1`. Config hilang/invalid gagal tertutup ke policy standar.
+- Plan READY/PAPER yang sudah terbit tidak ditulis ulang; strategy yang sedang berjalan tidak berubah. Dokumen kanonis `docs/canonical/sectors/TARGET_EXIT.md` diperbarui.
+- Uji: `tests/test_spot_v4_strategy_full_exit_opt_in_v1.py` + `tests/test_spot_v4_final_target_exit_plan_v1.py` 31 passed. Tidak ada perubahan runtime/deploy.
+
+---
+
+## 28 DEC 2026 — Laporan scratch analisis 23 Dec (SnR vs SMC, TownsUSDT)
+
+- Menyimpan 5 berkas laporan dan script analisis read-only 23 Dec 2026 ke `research/analysis_20261223/` (SnR vs SMC BTCUSDT, break dan contoh notifikasi TownsUSDT). Tidak ada perubahan kode runtime.
+
+---
+
 ## 28 DEC 2026 — Paper engine multi-strategy: fill T+1 dan dua strategi
 
 - Sinkronisasi engine `/mnt/spot/research/multi_strategy_paper` ke `research/multi_strategy_paper/`: `_mtf_common.py` memakai fill T+1 (sinyal close bar i, entry open bar i+1, exit konteks dan stop di bar berikutnya), tambah plugin `ConfluenceTrend4H` sebagai `CONFLUENCE_SCALPER_4H`, hapus `CONFLUENCE_SCALPER_1H` dan `MTF_3_TIER_TREND_V2` dari registry.

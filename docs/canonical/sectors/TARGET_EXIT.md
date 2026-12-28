@@ -1,3 +1,15 @@
+# 2026-12-25 FULL EXIT OPT-IN FOR NEW STRATEGIES (STRATEGY ID LIST)
+
+New strategies can opt in to `FULL_TP1_V1` (100% exit at TP1) by strategy ID. The list is `full_tp1_strategy_ids` in `config/spot_v4_exit_policy_by_strategy_v1.json` (app root), or the env var `SPOT_V4_FULL_TP1_STRATEGY_IDS` (comma-separated). The env var `SPOT_V4_EXIT_POLICY_BY_STRATEGY_CONFIG` can point to another config file path. Matching is case-insensitive on `strategy_id`.
+
+- Listed strategy ID: `exit_plan.exit_policy_id = FULL_TP1_V1`, allocation 100% at TP1, `runner_allowed = false`, `runner_fraction = 0.0`, trailing and auto break-even off, stop widening forbidden.
+- Other strategy IDs and `strategy_id = null`: unchanged `STANDARD_60_20_20_REFERENCE_V1`.
+- Config missing or invalid JSON: fail closed to the standard policy.
+- Already-published READY/PAPER plans are immutable and are not rewritten, so the running strategy keeps its current contract.
+- The default config file ships with an empty list, so no strategy changes until an operator adds an ID.
+
+---
+
 # 2026-10-31 P5-B RUNNER V2 CURRENT CORE SUPERSESSION
 
 The existing Target/Exit allocation remains `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60%, TP2 realizes 20%, and the remaining 20% becomes Runner. Runner activates only after TP2; TP3+ remain structural objectives and do not sell Runner.

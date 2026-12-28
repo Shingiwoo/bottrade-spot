@@ -16,8 +16,11 @@ from collections import Counter
 from datetime import UTC, datetime
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR, InvalidOperation
 import hashlib
+import json
 import math
-from typing import Any, Mapping
+import os
+from pathlib import Path
+from typing import Any, Iterable, Mapping
 
 from .canonical_medium_swing_admission_v1 import (
     evaluate_admission,
@@ -81,11 +84,91 @@ ALLOWED_EXIT_POLICIES = {
     "PARTIAL_NO_RUNNER_V1",
     "STANDARD_60_20_20_REFERENCE_V1",
 }
+FULL_TP1_POLICY_ID = "FULL_TP1_V1"
+STANDARD_EXIT_POLICY_ID = "STANDARD_60_20_20_REFERENCE_V1"
+# New strategies opt in to FULL_TP1_V1 (100% exit at TP1) by strategy ID.
+# Strategies not listed keep STANDARD_60_20_20_REFERENCE_V1, and published
+# plans stay immutable, so the running strategy is unchanged.
+EXIT_POLICY_BY_STRATEGY_CONFIG_ENV = "SPOT_V4_EXIT_POLICY_BY_STRATEGY_CONFIG"
+FULL_EXIT_STRATEGY_IDS_ENV = "SPOT_V4_FULL_TP1_STRATEGY_IDS"
+EXIT_POLICY_BY_STRATEGY_CONFIG_REL = Path("config/spot_v4_exit_policy_by_strategy_v1.json")
 FORBIDDEN_ADVANCED_RUNNER_POLICIES = {
     "RUNNER_BIASED",
     "MAJOR_MOVER_1H_STRUCTURAL_RUNNER",
     "NORMAL_CONTINUATION_5M_TRAIL",
 }
+
+
+def _normalize_strategy_id(value: Any) -> str:
+    return str(value or "").strip().upper()
+
+
+def exit_policy_config_path() -> Path:
+    override = str(os.environ.get(EXIT_POLICY_BY_STRATEGY_CONFIG_ENV) or "").strip()
+    if override:
+        return Path(override)
+    return Path(__file__).resolve().parents[2] / EXIT_POLICY_BY_STRATEGY_CONFIG_REL
+
+
+def load_exit_policy_config(path: Path | None = None) -> dict[str, Any]:
+    """Load the per-strategy exit policy config. Fail closed to an empty dict."""
+    target = path if path is not None else exit_policy_config_path()
+    try:
+        raw = json.loads(Path(target).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    return dict(raw) if isinstance(raw, Mapping) else {}
+
+
+def full_exit_strategy_ids(config: Mapping[str, Any] | None = None) -> frozenset[str]:
+    """Return strategy IDs allowed to use FULL_TP1_V1. Unknown input is ignored."""
+    ids: set[str] = set()
+    if isinstance(config, Mapping):
+        raw = config.get("full_tp1_strategy_ids")
+        if isinstance(raw, (list, tuple)):
+            for item in raw:
+                if isinstance(item, str):
+                    normalized = _normalize_strategy_id(item)
+                    if normalized:
+                        ids.add(normalized)
+    env = str(os.environ.get(FULL_EXIT_STRATEGY_IDS_ENV) or "")
+    for item in env.split(","):
+        normalized = _normalize_strategy_id(item)
+        if normalized:
+            ids.add(normalized)
+    return frozenset(ids)
+
+
+def _full_tp1_exit_plan() -> dict[str, Any]:
+    """100% TP1 exit for opted-in new strategies."""
+    return {
+        "exit_policy_id": FULL_TP1_POLICY_ID,
+        "policy_source": "STRATEGY_ID_FULL_TP1_OPT_IN_V1",
+        "policy_complete": True,
+        "policy_incomplete_reason": None,
+        "allocations": [{"target_level": 1, "fraction": 1.0}],
+        "target_allocation_sum": 1.0,
+        "runner_fraction": 0.0,
+        "allocation_sum": 1.0,
+        "runner_allowed": False,
+        "runner_activation_after_target_level": None,
+        "runner_exit_policy_id": None,
+        "runner_target_role": None,
+        "runner_structure_timeframe": None,
+        "runner_higher_timeframe_guard": None,
+        "runner_invalidation_floor_target_level": None,
+        "runner_invalidation_fresh_after_activation": None,
+        "runner_invalidation_ratchet": None,
+        "runner_close_confirmation": None,
+        "runner_max_hold_mode": None,
+        "runner_max_hold_seconds": None,
+        "runner_timezone": None,
+        "trailing_allowed": False,
+        "break_even_auto_move_allowed": False,
+        "advanced_runner_router": None,
+        "stop_management_policy_id": "STRUCTURAL_INVALIDATION_UNCHANGED_UNTIL_EXIT_V1",
+        "forbidden_auto_stop_widening": True,
+    }
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -322,9 +405,20 @@ def _exit_policy(
     *,
     target_count: int,
     lane: str,
+    strategy_id: Any = None,
+    full_exit_strategy_ids: Iterable[str] = (),
 ) -> dict[str, Any]:
-    """Return the promoted 60/20/runner20 exit intent using existing primitives."""
+    """Return the promoted 60/20/runner20 exit intent using existing primitives.
+
+    A strategy ID listed in the opt-in config gets FULL_TP1_V1 (100% exit at
+    TP1). Every other strategy keeps STANDARD_60_20_20_REFERENCE_V1.
+    """
     del evidence  # Exit allocation is canonical owner policy, not outcome-selected evidence.
+
+    opted_in = {_normalize_strategy_id(x) for x in full_exit_strategy_ids if _normalize_strategy_id(x)}
+    normalized_strategy_id = _normalize_strategy_id(strategy_id)
+    if normalized_strategy_id and normalized_strategy_id in opted_in:
+        return _full_tp1_exit_plan()
 
     normalized_lane = str(lane or DEFAULT_LANE).upper()
     runner_rule = RUNNER_LANE_RULES.get(normalized_lane)
@@ -395,6 +489,7 @@ def _classify(
     evidence_max_age_minutes: float,
     pre_activation_qualified_keys: set[str],
     admission_dependencies: Mapping[str, Any],
+    full_exit_strategy_ids: Iterable[str] = (),
 ) -> dict[str, Any]:
     oid = str(row.get("opportunity_id") or "")
     gid = str(row.get("generation_id") or "")
@@ -548,7 +643,13 @@ def _classify(
     max_targets = None
 
     # Evidence can supply observed levels, not silently promote an exit-allocation policy.
-    exit_plan = _exit_policy(None, target_count=len(targets), lane=str(row.get("lane") or DEFAULT_LANE))
+    exit_plan = _exit_policy(
+        None,
+        target_count=len(targets),
+        lane=str(row.get("lane") or DEFAULT_LANE),
+        strategy_id=row.get("strategy_id"),
+        full_exit_strategy_ids=full_exit_strategy_ids,
+    )
     if exit_plan.get("policy_complete") is not True:
         return _wait(
             base,
@@ -607,7 +708,11 @@ def _classify(
             "STRUCTURAL_TARGET_DEPTH_NOT_CAPPED",
             "STRATEGY_PROFILE_NULL_DO_NOT_BLOCK_TARGET_LADDER",
             "DEFAULT_RISK_SPACING_LADDER_FORWARD_ONLY",
-            "EXIT_STANDARD_60_TP1_20_TP2_20_RUNNER_FRESH_STRUCTURE_RATCHET_MAX_HOLD",
+            (
+                "EXIT_FULL_TP1_100_PCT_NEW_STRATEGY_OPT_IN"
+                if exit_plan.get("exit_policy_id") == FULL_TP1_POLICY_ID
+                else "EXIT_STANDARD_60_TP1_20_TP2_20_RUNNER_FRESH_STRUCTURE_RATCHET_MAX_HOLD"
+            ),
             str(admission.get("reason_code") or "FAST_PARENT_TIMING_BYPASS"),
         ],
     })
@@ -627,6 +732,7 @@ def build_target_exit_registry(
     upstream_max_age_minutes: float = 15.0,
     evidence_max_age_minutes: float = 15.0,
     dependency_max_age_minutes: float = 15.0,
+    full_exit_strategy_id_list: Iterable[str] | None = None,
 ) -> dict[str, Any]:
     if str(qualification_state.get("model") or "") != UPSTREAM_MODEL:
         raise ValueError("PHASE7_QUALIFICATION_MODEL_MISMATCH")
@@ -653,6 +759,14 @@ def build_target_exit_registry(
 
     evidence = _evidence_index(target_exit_evidence_state)
     tick_size_by_symbol = tick_size_by_symbol or {}
+    if full_exit_strategy_id_list is None:
+        opt_in_strategy_ids = full_exit_strategy_ids(load_exit_policy_config())
+    else:
+        opt_in_strategy_ids = frozenset(
+            _normalize_strategy_id(x)
+            for x in full_exit_strategy_id_list
+            if _normalize_strategy_id(x)
+        )
 
     upstream_rows = [
         row for row in qualification_state.get("contexts") or []
@@ -690,6 +804,7 @@ def build_target_exit_registry(
             evidence_max_age_minutes=evidence_max_age_minutes,
             pre_activation_qualified_keys=inherited_pre_activation,
             admission_dependencies=admission_dependencies,
+            full_exit_strategy_ids=opt_in_strategy_ids,
         ))
 
     contexts.sort(key=lambda row: (str(row.get("symbol") or ""), str(row.get("opportunity_id") or "")))
