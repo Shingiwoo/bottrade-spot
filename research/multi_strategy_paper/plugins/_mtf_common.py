@@ -1,10 +1,16 @@
-"""Shared Indie-faithful MTF 3-Tier plugin logic.
+"""Shared MTF 3-Tier plugin logic (realistic next-open / T+1 execution).
 
-Ported 1:1 from /root/strategy/MTF-3-Tier-Trend-v2.md and
-/root/strategy/MTF-3-Tier-Cascade.md (the Cascade file contains the
-"Trend-Rider v2 (Wide Trail + Impulse)" code). Context bars are read on the
-CLOSED [1] candle relative to the execution bar decision time (0% repaint).
-Execution indicators use the CLOSED execution bar [0].
+Ported from /root/strategy/MTF-3-Tier-Trend-v2.md and
+/root/strategy/MTF-3-Tier-Cascade.md.
+
+Execution model (T+1, no look-ahead):
+- Signal uses the CLOSED execution bar i and the last closed 15m/1h context bars.
+- Entry fills at the OPEN of bar i+1 (pending entry kept in plugin state).
+- Stop loss and trailing stop are active. Trailing changes made from bar i data
+  apply from bar i+1 onward.
+- Context-break exits (close-based) fill at the OPEN of the next bar.
+- Cooldown counts execution bars after an exit.
+- Entry-bar stop is checked on the bar after entry (bar low vs stop).
 """
 from __future__ import annotations
 
@@ -26,12 +32,7 @@ from indicators import (
 
 EXEC_TIMEFRAME_NEEDED = ("15m", "1h")
 
-# Verified TakeProfit parity execution model (see backtest/reports/parity_robust_mtf_cascade.md):
-# - contexts: 15m bar open T-15m, 1H bar open T-1h (last closed context at bar T open)
-# - fill at open of bar T (same-bar open) for entries and exits
-# - TakeProfit Var state resets each bar -> no stop/trailing/cooldown
-# - exit only on context break
-PARITY_MODE = True
+TF_MS = {"15m": 900_000, "30m": 1_800_000, "45m": 2_700_000, "1h": 3_600_000, "4h": 14_400_000}
 
 
 def _arr(frame, column: str) -> np.ndarray:
@@ -55,12 +56,17 @@ class MTFStrategyBase(BaseStrategy):
         "max_sl_pct": 2.0,
         "min_sl_pct": 0.4,
         "cooldown": 2,
+        # Optional filters (defaults keep the original strategy rules).
+        "exit_ctx": "",        # "" -> mode default (trend_v2: 15m_ema21, cascade: 15m_ema50)
+        "entry_filter": "both",  # both | pullback | impulse
+        "regime_ema": 0,       # >0: require exec close > EMA(N) of exec TF
     }
 
     def __init__(self, strategy_id: str, config: Mapping[str, Any]):
         super().__init__(strategy_id, config)
         self.params = {**self.DEFAULT_PARAMS, **dict(config.get("params") or {})}
         self.timeframe = str(config["timeframe"])
+        self.tf_ms = TF_MS[self.timeframe]
 
     # ------------------------------------------------------------------ data
     def prepare_symbol(
@@ -93,6 +99,8 @@ class MTFStrategyBase(BaseStrategy):
                 "ema9": ema(c, 9),
                 "ema21": ema(c, 21),
                 "ema50": ema(c, 50),
+                "ema_reg": ema(c, int(self.params.get("regime_ema", 0)))
+                if int(self.params.get("regime_ema", 0)) > 0 else np.zeros(len(c)),
                 "rsi": rsi(c, 14),
                 "vol_sma": sma(v, 20),
                 "dc_high20": rolling_max(h, 20),
@@ -135,12 +143,13 @@ class MTFStrategyBase(BaseStrategy):
             "ema21": float(ex["ema21"][i]),
             "ema21_prev": float(ex["ema21"][i - 1]) if i >= 1 else float("nan"),
             "ema50": float(ex["ema50"][i]),
+            "ema_reg": float(ex["ema_reg"][i]),
             "rsi": float(ex["rsi"][i]),
             "vol_sma": float(ex["vol_sma"][i]),
             "dc_high_prev": float(ex["dc_high20"][i - 1]) if i >= 1 else float("nan"),
             "dc_high_prev2": float(ex["dc_high20"][i - 2]) if i >= 2 else float("nan"),
         }
-        # CLOSED [1] context bar relative to the decision boundary.
+        # last CLOSED context bar at the close of execution bar i
         for tf in ("15m", "1h"):
             entry = (bundle.get("ctx") or {}).get(tf)
             if not entry:
@@ -157,15 +166,7 @@ class MTFStrategyBase(BaseStrategy):
                 else:
                     ctx["bull_1h"] = None
                 continue
-            if PARITY_MODE:
-                # Last closed context bar at execution bar open T:
-                # 15m = open T-15m, 1H = open T-1h.
-                ref = int(np.searchsorted(
-                    entry["open_time_ms"], int(ex["open_time_ms"][i]), side="left"
-                )) - 1
-            else:
-                j = int(np.searchsorted(entry["open_time_ms"], decision_ms, side="left")) - 1
-                ref = j - 1
+            ref = int(np.searchsorted(entry["open_time_ms"], decision_ms, side="left")) - 1
             if ref < 0 or ref >= len(entry["close"]):
                 if tf == "15m":
                     ctx.update({
@@ -200,6 +201,9 @@ class MTFStrategyBase(BaseStrategy):
                     ctx["ema21_15"] = e21
                     ctx["ema50_15"] = e50
             else:
+                ctx["close_1h"] = c_ctx
+                ctx["ema21_1h"] = e21
+                ctx["ema50_1h"] = e50
                 if not (math.isfinite(c_ctx) and math.isfinite(e21) and math.isfinite(e50)):
                     ctx["bull_1h"] = None
                 elif c_ctx > e21 and c_ctx > e50:
@@ -209,6 +213,20 @@ class MTFStrategyBase(BaseStrategy):
                 else:
                     ctx["bull_1h"] = 0.0
         return ctx
+
+    # ----------------------------------------------------------------- state
+    def _sym_state(self, state: dict[str, Any], symbol: str) -> dict[str, Any]:
+        sym = state.setdefault(symbol, {})
+        for key, value in (
+            ("cooldown", 0),
+            ("pending_entry", None),
+            ("pending_exit", None),
+            ("entry_bar_open_time", None),
+            ("entry_bar_low", None),
+        ):
+            if key not in sym:
+                sym[key] = value
+        return sym
 
     # ----------------------------------------------------------------- entry
     def evaluate_entry(
@@ -220,14 +238,38 @@ class MTFStrategyBase(BaseStrategy):
         if not bundle:
             return None
         p = self.params
-        sym_state = state.setdefault(symbol, {})
-        if not PARITY_MODE:
-            cool = int(sym_state.get("cooldown") or 0)
-            if cool > 0:
-                sym_state["cooldown"] = cool - 1
-                return None
         ex = bundle["exec"]
-        i = int(bundle["next_bar_index"])
+        ot = ex["open_time_ms"]
+        i = int(bundle.get("next_bar_index", -1))
+        if i < 0:
+            return None
+        sym = self._sym_state(state, symbol)
+
+        # 1. Execute a pending entry (signal from the previous closed bar) at this open.
+        pe = sym.get("pending_entry")
+        if isinstance(pe, Mapping):
+            sym["pending_entry"] = None
+            if int(pe.get("signal_bar_open_time", -1)) == int(ot[i]) - self.tf_ms:
+                entry = float(ex["open"][i])
+                stop = float(pe["stop"])
+                if math.isfinite(entry) and entry > 0.0 and entry > stop:
+                    dist = (entry - stop) / entry * 100.0
+                    if dist >= float(p["min_sl_pct"]):
+                        sym["entry_bar_open_time"] = int(ot[i])
+                        sym["entry_bar_low"] = float(ex["low"][i])
+                        return EntrySignal(
+                            entry_price=entry,
+                            stop_price=stop,
+                            risk_pct=float(dist),
+                            reason=str(pe["reason"]),
+                        )
+            return None
+
+        # 2. Flat bar: cooldown, then look for a new signal on the closed bar.
+        cool = int(sym.get("cooldown") or 0)
+        if cool > 0:
+            sym["cooldown"] = cool - 1
+            return None
         if i < 2:
             return None
         c = self._bar_context(bundle, i)
@@ -271,8 +313,17 @@ class MTFStrategyBase(BaseStrategy):
             and strong_candle
         )
 
+        entry_filter = str(p.get("entry_filter") or "both")
+        if entry_filter == "pullback":
+            impulse_entry = False
+        elif entry_filter == "impulse":
+            pullback_entry = False
         if not (pullback_entry or impulse_entry):
             return None
+        regime_len = int(p.get("regime_ema", 0) or 0)
+        if regime_len > 0:
+            if not (math.isfinite(c["ema_reg"]) and cl > c["ema_reg"]):
+                return None
 
         entry = cl
         atr_stop = entry - float(p["atr_sl_mult"]) * c["atr"]
@@ -289,14 +340,13 @@ class MTFStrategyBase(BaseStrategy):
             reason.append("PULLBACK")
         if impulse_entry:
             reason.append("IMPULSE_BREAKOUT")
-        # Parity fills at the open of bar T (sizing/stop still reference close T).
-        fill = float(c["open"]) if PARITY_MODE else float(entry)
-        return EntrySignal(
-            entry_price=fill,
-            stop_price=float(stop),
-            risk_pct=float(sl_pct),
-            reason="+".join(reason),
-        )
+        # Signal on the closed bar; entry fills at the next bar open.
+        sym["pending_entry"] = {
+            "signal_bar_open_time": int(ot[i]),
+            "stop": float(stop),
+            "reason": "+".join(reason),
+        }
+        return None
 
     @staticmethod
     def _prev_low(ex: Mapping[str, Any], i: int) -> float:
@@ -316,28 +366,47 @@ class MTFStrategyBase(BaseStrategy):
     ) -> ExitSignal | None:
         p = self.params
         ex = bundle["exec"]
-        i = int(bundle["next_bar_index"])
-        c = self._bar_context(bundle, i)
-        if PARITY_MODE:
-            # TakeProfit parity: Var state resets each bar -> stop/trailing/cooldown
-            # inactive. Exit only on context break, filled at open of bar T.
-            reason = None
-            if self.MODE == "trend_v2_file":
-                if c["early_15m"] is not None and c["early_15m"] == 0.0:
-                    reason = "CTX15_EARLY_EMA21_BREAK"
-            else:
-                if c["broken_ema50"] is not None and c["broken_ema50"] == 1.0:
-                    reason = "CTX15_BROKEN_EMA50"
-            if reason is None:
-                return None
-            fill = float(c["open"])
-            if not math.isfinite(fill) or fill <= 0:
-                return None
-            return ExitSignal(exit_price=fill, reason=reason)
+        ot = ex["open_time_ms"]
+        o, h, l, c = ex["open"], ex["high"], ex["low"], ex["close"]
+        i = int(bundle.get("next_bar_index", -1))
+        if i < 0:
+            return None
+        sym = self._sym_state(state, symbol)
+
+        # 1. Execute a pending exit (close-based signal from the previous bar) at this open.
+        px = sym.get("pending_exit")
+        if isinstance(px, Mapping):
+            sym["pending_exit"] = None
+            if int(px.get("signal_bar_open_time", -1)) == int(ot[i]) - self.tf_ms:
+                self._after_exit(sym)
+                return ExitSignal(exit_price=float(o[i]), reason=str(px["reason"]))
+
+        stop = float(position.get("stop_price") or 0.0)
+        if not (math.isfinite(stop) and stop > 0.0):
+            return None
+
+        # 2. Entry-bar stop: the entry bar low was already closed last cycle.
+        entry_bar_t = sym.get("entry_bar_open_time")
+        if entry_bar_t is not None and int(ot[i]) == int(entry_bar_t) + self.tf_ms:
+            low_entry = sym.get("entry_bar_low")
+            sym["entry_bar_open_time"] = None
+            if low_entry is not None and float(low_entry) <= stop:
+                self._after_exit(sym)
+                return ExitSignal(exit_price=stop, reason="STOP_OR_TRAIL")
+
+        # 3. Active stop for this bar: gap at open, or intrabar at stop price.
+        if float(o[i]) <= stop:
+            self._after_exit(sym)
+            return ExitSignal(exit_price=float(o[i]), reason="STOP_OR_TRAIL")
+        if float(l[i]) <= stop:
+            self._after_exit(sym)
+            return ExitSignal(exit_price=stop, reason="STOP_OR_TRAIL")
+
+        # 4. Trail update from this bar for the next bar (never checked on this bar).
+        ctx = self._bar_context(bundle, i)
         entry_px = float(position["entry_price"])
-        stop = float(position["stop_price"])
         r_unit = float(position["init_risk"])
-        highest = max(float(position.get("highest_price") or 0.0), c["high"])
+        highest = max(float(position.get("highest_price") or 0.0), ctx["high"])
         position["highest_price"] = highest
         gain_r = safe_div(highest - entry_px, r_unit, 0.0)
 
@@ -347,42 +416,50 @@ class MTFStrategyBase(BaseStrategy):
                 stop = lock_sl
 
         if self.MODE == "trend_v2_file":
-            if gain_r >= 2.2 and math.isfinite(c["ema21_15"]):
-                trail_sl = c["ema21_15"] - 0.2 * c["atr"]
+            if gain_r >= 2.2 and math.isfinite(ctx["ema21_15"]):
+                trail_sl = ctx["ema21_15"] - 0.2 * ctx["atr"]
                 if trail_sl > stop:
                     stop = trail_sl
         else:
             if gain_r >= 2.5:
-                chandelier = highest - float(p.get("trail_atr_mult", 2.4)) * c["atr"]
+                chandelier = highest - float(p.get("trail_atr_mult", 2.4)) * ctx["atr"]
                 struct_trail = chandelier
-                if math.isfinite(c["ema50_15"]):
-                    struct_trail = min(chandelier, c["ema50_15"])
+                if math.isfinite(ctx["ema50_15"]):
+                    struct_trail = min(chandelier, ctx["ema50_15"])
                 if struct_trail > stop:
                     stop = struct_trail
-            if gain_r >= 4.5 and math.isfinite(c["ema21_15"]):
-                tight = c["ema21_15"] - 0.3 * c["atr"]
+            if gain_r >= 4.5 and math.isfinite(ctx["ema21_15"]):
+                tight = ctx["ema21_15"] - 0.3 * ctx["atr"]
                 if tight > stop:
                     stop = tight
 
         position["stop_price"] = float(stop)
 
+        # 5. Close-based context break -> queued, filled at the next open.
+        exit_ctx = str(p.get("exit_ctx") or ("15m_ema21" if self.MODE == "trend_v2_file" else "15m_ema50"))
         reason = None
-        fill = None
-        if math.isfinite(c["atr"]) and math.isfinite(stop) and c["low"] <= stop:
-            fill = stop if c["open"] >= stop else c["open"]
-            reason = "STOP_OR_TRAIL"
-        elif self.MODE == "trend_v2_file":
-            if c["early_15m"] is not None and c["early_15m"] == 0.0:
-                fill = c["close"]
-                reason = "CTX15_EARLY_EMA21_BREAK"
-        else:
-            if c["broken_ema50"] is not None and c["broken_ema50"] == 1.0:
-                fill = c["close"]
-                reason = "CTX15_BROKEN_EMA50"
+        if exit_ctx == "15m_ema21":
+            if ctx["early_15m"] is not None and ctx["early_15m"] == 0.0:
+                reason = "CTX15_EMA21_BREAK"
+        elif exit_ctx == "15m_ema50":
+            if ctx["broken_ema50"] is not None and ctx["broken_ema50"] == 1.0:
+                reason = "CTX15_EMA50_BREAK"
+        elif exit_ctx == "1h_ema21":
+            if ctx["bull_1h"] is not None and ctx["bull_1h"] == 0.0:
+                reason = "CTX1H_EMA21_BREAK"
+        elif exit_ctx == "1h_ema50":
+            if (ctx["bull_1h"] is not None and math.isfinite(ctx.get("close_1h", float("nan")))
+                    and math.isfinite(ctx.get("ema50_1h", float("nan")))
+                    and ctx["close_1h"] < ctx["ema50_1h"]):
+                reason = "CTX1H_EMA50_BREAK"
+        if reason is not None:
+            sym["pending_exit"] = {
+                "signal_bar_open_time": int(ot[i]),
+                "reason": reason,
+            }
+        return None
 
-        if reason is None:
-            return None
-        if fill is None or not math.isfinite(fill) or fill <= 0:
-            return None
-        state.setdefault(symbol, {})["cooldown"] = int(p.get("cooldown", 2))
-        return ExitSignal(exit_price=float(fill), reason=reason)
+    def _after_exit(self, sym: dict[str, Any]) -> None:
+        sym["cooldown"] = int(self.params.get("cooldown", 2))
+        sym["pending_exit"] = None
+        sym["entry_bar_open_time"] = None

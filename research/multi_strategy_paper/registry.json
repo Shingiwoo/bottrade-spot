@@ -13,16 +13,6 @@
   },
   "strategies": [
     {
-      "strategy_id": "MTF_3_TIER_TREND_V2",
-      "timeframe": "30m",
-      "enabled": true,
-      "initial_capital": 1000.0,
-      "alloc_per_trade": 100.0,
-      "max_positions": 10,
-      "fee_pct": 0.0015,
-      "slippage_pct": 0.0005
-    },
-    {
       "strategy_id": "MTF_3_TIER_CASCADE",
       "timeframe": "1h",
       "enabled": true,
@@ -33,13 +23,14 @@
       "slippage_pct": 0.0005
     },
     {
-      "strategy_id": "CONFLUENCE_SCALPER_1H",
-      "timeframe": "1h",
+      "strategy_id": "CONFLUENCE_SCALPER_4H",
+      "timeframe": "4h",
       "enabled": true,
       "initial_capital": 1000.0,
       "alloc_per_trade": 100.0,
       "max_positions": 10,
-      "fee_pct": 0.001
+      "fee_pct": 0.001,
+      "slippage_pct": 0.0005
     }
   ]
 }
