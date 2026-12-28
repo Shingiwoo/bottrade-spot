@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SnR Alerts · Bottrade</title>
+  <link rel="stylesheet" href="/static/app.css?v=10a40">
+  <link rel="stylesheet" href="/static/snr-alerts.css?v=2">
+</head>
+<body>
+<div class="shell snr-shell">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">BOTTRADE SPOT · RESEARCH / NOTIFIER ONLY · READ-ONLY</div>
+      <h1>Smarter SnR Alerts</h1>
+      <p id="snrStatus" class="muted" role="status">Memuat ringkasan notifier Smarter SnR…</p>
+    </div>
+    <div class="action-block">
+      <nav class="page-tabs">
+        <a class="btn secondary" href="/">Live Monitor</a>
+        <a class="btn secondary" href="/sonar">Sonar</a>
+        <a class="btn secondary" href="/sonar-v2">SonarV2</a>
+        <a class="btn secondary" href="/capital-rotation">Capital Rotation</a>
+        <a class="btn secondary" href="/macro">Macro BTC</a>
+        <a class="btn secondary" href="/multi-strategy">Multi-Strategy</a>
+        <a class="btn primary" href="/snr-alerts">SnR Alerts</a>
+      </nav>
+      <div class="actions">
+        <button class="btn secondary" id="snrRefresh" type="button">Refresh</button>
+      </div>
+      <div class="refresh-status"><span class="live-dot"></span><span id="snrRefreshMode">Auto 60s · paused when hidden</span></div>
+    </div>
+  </header>
+
+  <p class="snr-note">
+    Panel ini hanya membaca <code>summary.json</code> dari <code>/mnt/spot/research/snr_mtf_notifier/</code>.
+    Notifikasi panah Smarter SnR dipantau pada 4 timeframe (15m, 1h, 4h, 1d) dan dievaluasi forward 24 bar.
+    Tidak memberi sinyal BUY/SELL/READY dan tidak mengubah order atau state produksi.
+  </p>
+
+  <section id="snrWarnings" class="snr-warn" role="status" hidden></section>
+
+  <section class="metrics snr-kpis">
+    <article><span>Total Sinyal</span><strong id="kTotal">—</strong></article>
+    <article><span>PROFIT_VALID</span><strong id="kProfit">—</strong></article>
+    <article><span>FALSE_SIGNAL</span><strong id="kFalse">—</strong></article>
+    <article><span>TRACKING</span><strong id="kTracking">—</strong></article>
+    <article><span>EXPIRED_FLAT</span><strong id="kExpired">—</strong></article>
+    <article><span>Update Sumber</span><strong id="kUpdated">—</strong></article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>10 Koin Tetap yang Dipantau</h2>
+        <p class="muted">Daftar simbol tetap dari <code>config.json</code>, ditambah simbol lain yang masih <code>TRACKING</code> agar evaluasi outcome tidak terputus.</p>
+      </div>
+    </div>
+    <div id="snrSymbols" class="snr-symbols"><span class="snr-empty">Memuat daftar koin…</span></div>
+    <p id="snrExtra" class="snr-extra muted" hidden></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Statistik Akurasi per Timeframe &amp; Arah</h2>
+        <p class="muted">
+          Aturan: <strong>PROFIT_VALID</strong> jika searah ≥ +3.0% sebelum berlawanan -2.0%;
+          <strong>FALSE_SIGNAL</strong> jika berlawanan ≤ -2.0% lebih dulu;
+          <strong>EXPIRED_FLAT</strong> jika 24 bar selesai tanpa menyentuh keduanya.
+        </p>
+      </div>
+    </div>
+    <div id="snrCards" class="snr-cards"><div class="snr-empty">Memuat kartu statistik…</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Riwayat Notifikasi</h2>
+        <p class="muted">Seluruh sinyal yang tercatat di <code>alerts_ledger.json</code> dan dipublikasikan lewat <code>summary.json</code>.</p>
+      </div>
+    </div>
+    <div class="snr-filters">
+      <label>Timeframe
+        <select id="fTimeframe">
+          <option value="">Semua</option>
+          <option value="15m">15m</option>
+          <option value="1h">1h</option>
+          <option value="4h">4h</option>
+          <option value="1d">1d</option>
+        </select>
+      </label>
+      <label>Arah Panah
+        <select id="fDirection">
+          <option value="">Semua</option>
+          <option value="UP">▲ UP (Breakout)</option>
+          <option value="DOWN">▼ DOWN (Breakdown)</option>
+        </select>
+      </label>
+      <label>Status
+        <select id="fStatus">
+          <option value="">Semua</option>
+          <option value="PROFIT_VALID">PROFIT_VALID</option>
+          <option value="FALSE_SIGNAL">FALSE_SIGNAL</option>
+          <option value="TRACKING">TRACKING</option>
+          <option value="EXPIRED_FLAT">EXPIRED_FLAT</option>
+        </select>
+      </label>
+      <button class="btn secondary" id="fReset" type="button">Reset Filter</button>
+      <span id="fCount" class="muted snr-count"></span>
+    </div>
+    <div class="snr-table-wrap">
+      <table class="snr-table" id="snrTable">
+        <thead>
+          <tr>
+            <th>Bar Close (UTC)</th>
+            <th>Symbol</th>
+            <th>TF</th>
+            <th>Arah</th>
+            <th class="num">Close Entry</th>
+            <th class="num">Upper TL</th>
+            <th class="num">Lower TL</th>
+            <th>Status</th>
+            <th class="num">MFE %</th>
+            <th class="num">MAE %</th>
+            <th class="num">Bar</th>
+            <th>Telegram</th>
+          </tr>
+        </thead>
+        <tbody id="snrBody"><tr><td colspan="12" class="snr-empty">Memuat riwayat notifikasi…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script src="/static/snr-alerts.js?v=1" defer></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+.ms-shell{max-width:1540px}
+.ms-note{margin:10px 0;padding:10px 13px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--muted);font-size:10.5px;line-height:1.5}
+.ms-note code,.ms-rule code{color:var(--accent)}
+.ms-warn{margin:8px 0;padding:9px 12px;border:1px solid rgba(244,211,94,.35);border-radius:10px;background:rgba(244,211,94,.08);color:var(--warn);font-size:10.5px}
+.ms-kpis{grid-template-columns:repeat(6,minmax(120px,1fr))}
+.ms-table-wrap{overflow-x:auto}
+.ms-table{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
+.ms-table th{position:sticky;top:0;background:var(--panel2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);font-size:8.5px;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.ms-table td{padding:7px 10px;border-bottom:1px solid rgba(37,49,64,.6);vertical-align:middle}
+.ms-table tbody tr:hover{background:rgba(255,255,255,.025)}
+.ms-table .num{text-align:right;white-space:nowrap}
+.ms-empty{padding:16px 12px!important;text-align:center;color:var(--muted);font-size:11px}
+.ms-pos{color:var(--good)}
+.ms-neg{color:var(--bad)}
+.ms-flat{color:var(--muted)}
+.ms-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap;letter-spacing:.03em}
+.ms-badge.green{background:rgba(110,231,168,.14);color:var(--good)}
+.ms-badge.yellow{background:rgba(244,211,94,.14);color:var(--warn)}
+.ms-badge.red{background:rgba(255,155,138,.15);color:var(--bad)}
+.ms-badge.gray{background:rgba(142,160,181,.14);color:var(--muted)}
+.ms-symbol{font-weight:700;letter-spacing:.02em}
+.ms-strategy{font-size:9.5px;color:var(--muted);letter-spacing:.02em}
+.ms-curves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+.ms-curve-card{border:1px solid var(--border);border-radius:10px;background:rgba(21,30,41,.65);padding:10px 12px 8px}
+.ms-curve-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.ms-curve-head strong{font-size:12px}
+.ms-curve-head span{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ms-curve-svg{display:block;width:100%;height:auto;min-height:150px}
+.ms-curve-meta{display:flex;justify-content:space-between;gap:10px;margin-top:4px;font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ms-curve-empty{padding:28px 10px;text-align:center;color:var(--muted);font-size:10.5px;border:1px dashed var(--border);border-radius:9px}
+.ms-rule{margin:0;padding:9px 12px;border-top:1px solid var(--border);color:var(--muted);font-size:9.5px;line-height:1.55}
+@media(max-width:980px){.ms-kpis{grid-template-columns:repeat(3,minmax(110px,1fr))}}
+@media(max-width:620px){.ms-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ms-curves{grid-template-columns:1fr;padding:10px}}
