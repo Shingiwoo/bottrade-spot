@@ -1,0 +1,5 @@
+{
+  "policy_version": "1.0.0",
+  "default_exit_policy_id": "STANDARD_60_20_20_REFERENCE_V1",
+  "full_tp1_strategy_ids": []
+}
