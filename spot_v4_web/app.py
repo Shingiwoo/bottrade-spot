@@ -377,10 +377,14 @@ def quick_radar_v2_shadow(symbols: str = ""):
     """Read-only P8 dual radar. Not a READY, PAPER or execution producer."""
     model = "SPOT_V4_WEB_QUICK_RADAR_V2_SHADOW"
     try:
+        # Use the same canonical research root as the live snapshot; in
+        # S8 read-only mode the legacy RESEARCH root is stale (Oct 2026).
+        research_root, _paper_root, _discovery = _canonical_snapshot_paths(
+            RESEARCH, DISCOVERY)
         return build_dual_radar(
             symbols, SPOT_KLINE_CACHE,
             eth_btc_fetcher=fetch_eth_btc_klines,
-            market_context_path=RESEARCH / "spot_v4_unified_market_context_v1/latest.json")
+            market_context_path=research_root / "spot_v4_unified_market_context_v1/latest.json")
     except QuickRadarUnavailable as exc:
         return JSONResponse(status_code=400, content={
             "model": model, "ui": {"status": "INVALID_INPUT",
