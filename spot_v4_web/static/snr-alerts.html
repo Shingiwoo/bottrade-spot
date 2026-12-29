@@ -36,6 +36,7 @@
     Panel ini hanya membaca <code>summary.json</code> dari <code>/mnt/spot/research/snr_mtf_notifier/</code>.
     Notifikasi panah Smarter SnR dipantau pada 4 timeframe (15m, 1h, 4h, 1d) dan dievaluasi forward 24 bar.
     Tidak memberi sinyal BUY/SELL/READY dan tidak mengubah order atau state produksi.
+    Semua waktu ditampilkan dalam WIB (UTC+7).
   </p>
   <p class="snr-note">
     <strong>Catatan riset (29 Des 2026):</strong> kondisi trend masih turun dan daftar tetap 10 koin besar belum mewakili koin aktif hari ini.
@@ -47,11 +48,13 @@
 
   <section class="metrics snr-kpis">
     <article><span>Total Sinyal</span><strong id="kTotal">—</strong></article>
-    <article><span>PROFIT_VALID</span><strong id="kProfit">—</strong></article>
-    <article><span>FALSE_SIGNAL</span><strong id="kFalse">—</strong></article>
+    <article><span>PROFIT_VALID (semua sinyal)</span><strong id="kProfit">—</strong></article>
+    <article><span>PROFIT_VALID (dari yg selesai)</span><strong id="kProfitDecided">—</strong></article>
+    <article><span>FALSE_SIGNAL (semua sinyal)</span><strong id="kFalse">—</strong></article>
     <article><span>TRACKING</span><strong id="kTracking">—</strong></article>
     <article><span>EXPIRED_FLAT</span><strong id="kExpired">—</strong></article>
-    <article><span>Update Sumber</span><strong id="kUpdated">—</strong></article>
+    <article><span>Siklus Runner</span><strong id="kUpdated">—</strong></article>
+    <article><span>Data Terakhir Berubah</span><strong id="kDataChanged">—</strong></article>
   </section>
 
   <section class="panel">
@@ -73,6 +76,8 @@
           Aturan: <strong>PROFIT_VALID</strong> jika searah ≥ +3.0% sebelum berlawanan -2.0%;
           <strong>FALSE_SIGNAL</strong> jika berlawanan ≤ -2.0% lebih dulu;
           <strong>EXPIRED_FLAT</strong> jika 24 bar selesai tanpa menyentuh keduanya.
+          <strong>% dari semua sinyal</strong> membagi dengan total sinyal (EXPIRED_FLAT dan TRACKING ikut dihitung).
+          <strong>% dari yg selesai</strong> hanya membagi dengan PROFIT_VALID + FALSE_SIGNAL. EXPIRED_FLAT bukan sinyal salah, hanya belum ada kesimpulan.
         </p>
       </div>
     </div>
@@ -119,7 +124,7 @@
       <table class="snr-table" id="snrTable">
         <thead>
           <tr>
-            <th>Bar Close (UTC)</th>
+            <th>Bar Close (WIB)</th>
             <th>Symbol</th>
             <th>TF</th>
             <th>Arah</th>
@@ -138,6 +143,6 @@
     </div>
   </section>
 </div>
-<script src="/static/snr-alerts.js?v=1" defer></script>
+<script src="/static/snr-alerts.js?v=3" defer></script>
 </body>
 </html>
