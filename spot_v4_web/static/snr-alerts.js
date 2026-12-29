@@ -29,8 +29,10 @@
     const text = String(value);
     const d = new Date(text);
     if (!Number.isNaN(d.getTime())) {
-      const iso = d.toISOString();
-      return iso.slice(0, 16).replace("T", " ") + " UTC";
+      // Panel shows WIB (UTC+7) for all times.
+      const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+      const iso = wib.toISOString();
+      return iso.slice(0, 16).replace("T", " ") + " WIB";
     }
     return text.replace("T", " ").replace("Z", " UTC");
   };

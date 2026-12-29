@@ -36,6 +36,7 @@
     Panel ini hanya membaca <code>summary.json</code> dari <code>/mnt/spot/research/snr_mtf_notifier/</code>.
     Notifikasi panah Smarter SnR dipantau pada 4 timeframe (15m, 1h, 4h, 1d) dan dievaluasi forward 24 bar.
     Tidak memberi sinyal BUY/SELL/READY dan tidak mengubah order atau state produksi.
+    Semua waktu ditampilkan dalam WIB (UTC+7).
   </p>
 
   <section id="snrWarnings" class="snr-warn" role="status" hidden></section>
@@ -118,7 +119,7 @@
       <table class="snr-table" id="snrTable">
         <thead>
           <tr>
-            <th>Bar Close (UTC)</th>
+            <th>Bar Close (WIB)</th>
             <th>Symbol</th>
             <th>TF</th>
             <th>Arah</th>
@@ -137,6 +138,6 @@
     </div>
   </section>
 </div>
-<script src="/static/snr-alerts.js?v=2" defer></script>
+<script src="/static/snr-alerts.js?v=3" defer></script>
 </body>
 </html>

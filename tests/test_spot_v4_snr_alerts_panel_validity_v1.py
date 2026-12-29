@@ -95,6 +95,16 @@ class SnrAlertsPanelValidityTest(unittest.TestCase):
         payload = build_snr_alerts_panel(Path(tempfile.mkdtemp()))
         self.assertIsNone(payload["data_changed_at"])
 
+    def test_ui_times_use_wib(self):
+        static = Path(__file__).resolve().parents[1] / "spot_v4_web" / "static"
+        html = (static / "snr-alerts.html").read_text(encoding="utf-8")
+        js = (static / "snr-alerts.js").read_text(encoding="utf-8")
+        self.assertIn("Bar Close (WIB)", html)
+        self.assertNotIn("Bar Close (UTC)", html)
+        self.assertIn('+ " WIB"', js)
+        self.assertNotIn('+ " UTC"', js)
+        self.assertIn("7 * 3600 * 1000", js)
+
 
 if __name__ == "__main__":
     unittest.main()
