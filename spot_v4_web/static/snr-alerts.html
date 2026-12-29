@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>SnR Alerts · Bottrade</title>
   <link rel="stylesheet" href="/static/app.css?v=10a40">
-  <link rel="stylesheet" href="/static/snr-alerts.css?v=2">
+  <link rel="stylesheet" href="/static/snr-alerts.css?v=watchlist-20261229">
 </head>
 <body>
 <div class="shell snr-shell">
@@ -33,13 +33,14 @@
   </header>
 
   <p class="snr-note">
-    Panel ini hanya membaca <code>summary.json</code> dari <code>/mnt/spot/research/snr_mtf_notifier/</code>.
+    Panel ini membaca <code>summary.json</code> dan <code>config.json</code> dari <code>/mnt/spot/research/snr_mtf_notifier/</code>.
     Notifikasi panah Smarter SnR dipantau pada 4 timeframe (15m, 1h, 4h, 1d) dan dievaluasi forward 24 bar.
+    Daftar koin dapat ditambah atau dikurangi (maksimal 20 koin); perubahan hanya mengubah daftar pantau riset untuk siklus notifier berikutnya.
     Tidak memberi sinyal BUY/SELL/READY dan tidak mengubah order atau state produksi.
     Semua waktu ditampilkan dalam WIB (UTC+7).
   </p>
   <p class="snr-note">
-    <strong>Catatan riset (29 Des 2026):</strong> kondisi trend masih turun dan daftar tetap 10 koin besar belum mewakili koin aktif hari ini.
+    <strong>Catatan riset (29 Des 2026):</strong> kondisi trend masih turun dan daftar awal 10 koin besar (bisa diubah, maks 20) belum mewakili koin aktif hari ini.
     Bukti terbaik sementara ada di 1h/4h DOWN dengan sampel kecil (15 dan 5 kasus); 15m UP belum layak (0/11 valid).
     Alert ini bahan riset untuk informasi breakout/breakdown dan belum dipakai sebagai strategy sampai bukti minimal 21 hari per kelompok cukup.
   </p>
@@ -60,10 +61,16 @@
   <section class="panel">
     <div class="panel-head">
       <div>
-        <h2>10 Koin Tetap yang Dipantau</h2>
-        <p class="muted">Daftar simbol tetap dari <code>config.json</code>, ditambah simbol lain yang masih <code>TRACKING</code> agar evaluasi outcome tidak terputus.</p>
+        <h2>Koin yang Dipantau <span id="snrWatchCount" class="muted">—</span></h2>
+        <p class="muted">Daftar simbol dari <code>config.json</code> (maksimal 20 koin). Tombol × menghapus koin; isi kolom di bawah untuk menambah. Simbol lain yang masih <code>TRACKING</code> tetap ditampilkan agar evaluasi outcome tidak terputus.</p>
       </div>
     </div>
+    <form id="snrWatchForm" class="snr-watch-form">
+      <label for="snrWatchInput">Tambah koin</label>
+      <input id="snrWatchInput" type="text" maxlength="24" placeholder="mis. ADAUSDT" autocomplete="off" spellcheck="false">
+      <button class="btn secondary" id="snrWatchAdd" type="submit">+ Tambah</button>
+      <span id="snrWatchMsg" class="snr-watch-msg" role="status"></span>
+    </form>
     <div id="snrSymbols" class="snr-symbols"><span class="snr-empty">Memuat daftar koin…</span></div>
     <p id="snrExtra" class="snr-extra muted" hidden></p>
   </section>
@@ -143,6 +150,6 @@
     </div>
   </section>
 </div>
-<script src="/static/snr-alerts.js?v=3" defer></script>
+<script src="/static/snr-alerts.js?v=watchlist-20261229" defer></script>
 </body>
 </html>

@@ -45,16 +45,29 @@
   };
 
   let current = null;
+  let watchBusy = false;
 
   function renderSymbols(data) {
     const box = $("snrSymbols");
-    const fixed = Array.isArray(data.fixed_symbols) ? data.fixed_symbols : [];
-    const extra = Array.isArray(data.extra_tracking_symbols) ? data.extra_tracking_symbols : [];
+    const fixed = Array.isArray(data.config_symbols) && data.config_symbols.length
+      ? data.config_symbols
+      : (Array.isArray(data.fixed_symbols) ? data.fixed_symbols : []);
+    const extra = (Array.isArray(data.extra_tracking_symbols) ? data.extra_tracking_symbols : [])
+      .filter((s) => fixed.indexOf(s) < 0);
+    const max = Number(data.watchlist_max_symbols) || 20;
+    const countEl = $("snrWatchCount");
+    if (countEl) countEl.textContent = fixed.length + "/" + max + " koin";
     if (!fixed.length && !extra.length) {
       box.innerHTML = '<span class="snr-empty">Daftar koin belum tersedia.</span>';
       return;
     }
-    box.innerHTML = fixed.map((s) => '<span class="snr-chip fixed">' + esc(s) + "</span>").join("") +
+    const canRemove = fixed.length > (Number(data.watchlist_min_symbols) || 1);
+    box.innerHTML = fixed.map((s) =>
+      '<span class="snr-chip fixed">' + esc(s) +
+      '<button type="button" class="snr-chip-remove" data-symbol="' + esc(s) + '"' +
+      ' aria-label="Hapus ' + esc(s) + '" title="Hapus ' + esc(s) + '"' +
+      (canRemove && !watchBusy ? "" : " disabled") + ">×</button></span>"
+    ).join("") +
       extra.map((s) => '<span class="snr-chip extra" title="Simbol tambahan masih TRACKING">' + esc(s) + " +</span>").join("");
     const extraEl = $("snrExtra");
     if (extra.length) {
@@ -203,8 +216,69 @@
     }
   }
 
+  function setWatchMsg(text, isError) {
+    const el = $("snrWatchMsg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.classList.toggle("snr-watch-error", Boolean(isError));
+  }
+
+  async function changeWatchlist(action, symbol) {
+    if (watchBusy) return;
+    watchBusy = true;
+    const addBtn = $("snrWatchAdd");
+    if (addBtn) addBtn.disabled = true;
+    setWatchMsg(action === "add" ? "Menambah koin…" : "Menghapus koin…", false);
+    try {
+      const res = await fetch("/api/snr-alerts/watchlist", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, symbol }),
+      });
+      let data = {};
+      try { data = await res.json(); } catch (_e) { data = {}; }
+      if (!res.ok) throw new Error(data.message || data.detail || ("HTTP " + res.status));
+      setWatchMsg(
+        action === "add" ? "Koin " + symbol + " ditambahkan." : "Koin " + symbol + " dihapus.",
+        false
+      );
+      if (action === "add" && $("snrWatchInput")) $("snrWatchInput").value = "";
+      watchBusy = false;
+      await load();
+    } catch (err) {
+      setWatchMsg(err && err.message ? err.message : "Gagal mengubah daftar koin.", true);
+    } finally {
+      watchBusy = false;
+      if (addBtn) addBtn.disabled = false;
+      if (current) renderSymbols(current);
+    }
+  }
+
   function bind() {
     $("snrRefresh").addEventListener("click", load);
+    const watchForm = $("snrWatchForm");
+    if (watchForm) {
+      watchForm.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const input = $("snrWatchInput");
+        const symbol = String((input && input.value) || "").trim().toUpperCase();
+        if (!symbol) {
+          setWatchMsg("Isi simbol dulu, mis. ADAUSDT.", true);
+          return;
+        }
+        changeWatchlist("add", symbol);
+      });
+    }
+    const symbolsBox = $("snrSymbols");
+    if (symbolsBox) {
+      symbolsBox.addEventListener("click", (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest(".snr-chip-remove") : null;
+        if (!btn || btn.disabled) return;
+        const symbol = btn.getAttribute("data-symbol") || "";
+        if (symbol) changeWatchlist("remove", symbol);
+      });
+    }
     ["fTimeframe", "fDirection", "fStatus"].forEach((id) => $(id).addEventListener("change", renderTable));
     $("fReset").addEventListener("click", () => {
       $("fTimeframe").value = "";

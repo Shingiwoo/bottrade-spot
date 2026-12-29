@@ -36,6 +36,11 @@ from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
 from .multi_strategy_panel import MODEL as MULTI_STRATEGY_PANEL_MODEL, build_multi_strategy_panel
 from .snr_alerts_panel import MODEL as SNR_ALERTS_PANEL_MODEL, build_snr_alerts_panel
+from .snr_watchlist import (
+    WatchlistError as SnrWatchlistError,
+    read_watchlist as read_snr_watchlist,
+    update_watchlist as update_snr_watchlist,
+)
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 from .market_stream import MARKET_MOVER_STREAM
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
@@ -362,6 +367,9 @@ def snr_alerts_summary():
             "decision_authority": "NONE",
             "warnings": [f"Gagal membaca sumber SnR alerts: {type(exc).__name__}"],
             "fixed_symbols": [],
+            "config_symbols": [],
+            "watchlist_max_symbols": 20,
+            "watchlist_min_symbols": 1,
             "extra_tracking_symbols": [],
             "symbols": [],
             "timeframes": ["15m", "1h", "4h", "1d"],
@@ -369,6 +377,46 @@ def snr_alerts_summary():
             "stats": {"overall": {}, "by_direction": {}, "by_timeframe": {}},
             "alerts": [],
             "last_cycle": {},
+        })
+
+
+@app.get("/api/snr-alerts/watchlist")
+def snr_alerts_watchlist():
+    """Read the SnR research notifier symbol watchlist."""
+    return read_snr_watchlist()
+
+
+@app.post("/api/snr-alerts/watchlist")
+async def snr_alerts_watchlist_update(request: Request, body: dict[str, object] = Body(...)):
+    """Add or remove one coin from the SnR research watchlist (max 20)."""
+    if not _same_origin_manual_action(request):
+        return JSONResponse(status_code=403, content={
+            "status": "REJECTED",
+            "detail": "SAME_ORIGIN_REQUIRED",
+            "code": "SAME_ORIGIN_REQUIRED",
+            "message": "Permintaan harus dari halaman yang sama.",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        })
+    try:
+        return update_snr_watchlist(body.get("action"), body.get("symbol"))
+    except SnrWatchlistError as exc:
+        return JSONResponse(status_code=exc.status_code, content={
+            "status": "REJECTED",
+            "code": exc.code,
+            "message": exc.message,
+            "detail": exc.message,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        })
+    except OSError as exc:
+        return JSONResponse(status_code=503, content={
+            "status": "REJECTED",
+            "code": "WRITE_FAILED",
+            "message": "Daftar koin gagal disimpan.",
+            "detail": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
         })
 
 

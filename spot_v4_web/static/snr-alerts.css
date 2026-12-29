@@ -4,6 +4,14 @@
 .snr-warn{margin:8px 0;padding:9px 12px;border:1px solid rgba(244,211,94,.35);border-radius:10px;background:rgba(244,211,94,.08);color:var(--warn);font-size:10.5px}
 .snr-kpis{grid-template-columns:repeat(6,minmax(120px,1fr))}
 .snr-symbols{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.snr-watch-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 12px 0}
+.snr-watch-form label{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.snr-watch-form input{padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:inherit;font-size:11px;width:150px;text-transform:uppercase}
+.snr-watch-msg{font-size:10.5px;color:var(--muted)}
+.snr-watch-msg.snr-watch-error{color:var(--bad)}
+.snr-chip-remove{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:2px;padding:0;border:0;border-radius:50%;background:rgba(255,155,138,.16);color:var(--bad);font-size:13px;line-height:1;cursor:pointer}
+.snr-chip-remove:hover{background:rgba(255,155,138,.3)}
+.snr-chip-remove:disabled{opacity:.35;cursor:not-allowed}
 .snr-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--panel2);font-size:11px;font-weight:700;letter-spacing:.03em}
 .snr-chip.fixed{border-color:rgba(96,165,250,.45);color:#bfdbfe}
 .snr-chip.extra{border-color:rgba(244,211,94,.45);color:var(--warn)}

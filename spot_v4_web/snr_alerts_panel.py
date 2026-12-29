@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 from typing import Any, Mapping
 
+from .snr_watchlist import MAX_SYMBOLS as WATCHLIST_MAX_SYMBOLS, MIN_SYMBOLS as WATCHLIST_MIN_SYMBOLS, read_watchlist
+
 MODEL = "SPOT_V4_SNR_ALERTS_PANEL_V1"
 SCHEMA_VERSION = "1.0.0"
 DEFAULT_ROOT = "/mnt/spot/research/snr_mtf_notifier"
@@ -174,7 +176,14 @@ def _data_changed_at(alerts: list[Mapping[str, Any]]) -> str | None:
     return latest.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
-def _empty_payload(root: Path, warnings: list[str], *, fixed_symbols: list[str], timeframes: list[str]) -> dict[str, Any]:
+def _empty_payload(
+    root: Path,
+    warnings: list[str],
+    *,
+    fixed_symbols: list[str],
+    timeframes: list[str],
+    config_symbols: list[str],
+) -> dict[str, Any]:
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -188,6 +197,9 @@ def _empty_payload(root: Path, warnings: list[str], *, fixed_symbols: list[str],
         "status": "EMPTY" if warnings else "OK",
         "warnings": warnings,
         "fixed_symbols": fixed_symbols,
+        "config_symbols": config_symbols,
+        "watchlist_max_symbols": WATCHLIST_MAX_SYMBOLS,
+        "watchlist_min_symbols": WATCHLIST_MIN_SYMBOLS,
         "extra_tracking_symbols": [],
         "symbols": fixed_symbols,
         "timeframes": timeframes,
@@ -218,6 +230,8 @@ def build_snr_alerts_panel(root: Path | None = None) -> dict[str, Any]:
                 timeframes = parsed_tfs
     elif config_err == "INVALID_JSON":
         warnings.append("config.json tidak dapat dibaca (JSON tidak valid).")
+    watchlist = read_watchlist(base)
+    config_symbols = [str(s) for s in (watchlist.get("symbols") or [])]
 
     summary, summary_err = _read_json(base / "summary.json")
     if summary is None:
@@ -225,7 +239,13 @@ def build_snr_alerts_panel(root: Path | None = None) -> dict[str, Any]:
             warnings.append("summary.json belum tersedia; menunggu siklus notifier pertama.")
         else:
             warnings.append("summary.json tidak dapat dibaca (JSON tidak valid).")
-        payload = _empty_payload(base, warnings, fixed_symbols=fixed_symbols, timeframes=timeframes)
+        payload = _empty_payload(
+            base,
+            warnings,
+            fixed_symbols=fixed_symbols,
+            timeframes=timeframes,
+            config_symbols=config_symbols,
+        )
         payload["data_quality"] = {
             "summary_exists": False,
             "summary_error": summary_err,
@@ -245,8 +265,9 @@ def build_snr_alerts_panel(root: Path | None = None) -> dict[str, Any]:
             timeframes = parsed_tfs
     raw_extra = summary.get("extra_tracking_symbols")
     extra_symbols = []
+    known_symbols = set(fixed_symbols) | set(config_symbols)
     if isinstance(raw_extra, list):
-        extra_symbols = [str(s).strip().upper() for s in raw_extra if str(s).strip() and str(s).strip().upper() not in fixed_symbols]
+        extra_symbols = [str(s).strip().upper() for s in raw_extra if str(s).strip() and str(s).strip().upper() not in known_symbols]
 
     thresholds = dict(DEFAULT_THRESHOLDS)
     if isinstance(summary.get("thresholds"), Mapping):
@@ -290,8 +311,11 @@ def build_snr_alerts_panel(root: Path | None = None) -> dict[str, Any]:
         "status": status,
         "warnings": warnings,
         "fixed_symbols": fixed_symbols,
+        "config_symbols": config_symbols,
+        "watchlist_max_symbols": WATCHLIST_MAX_SYMBOLS,
+        "watchlist_min_symbols": WATCHLIST_MIN_SYMBOLS,
         "extra_tracking_symbols": extra_symbols,
-        "symbols": fixed_symbols + extra_symbols,
+        "symbols": config_symbols + [s for s in extra_symbols if s not in config_symbols],
         "timeframes": timeframes,
         "thresholds": thresholds,
         "stats": stats,
