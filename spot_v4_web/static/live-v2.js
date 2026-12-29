@@ -25,6 +25,19 @@ function ageLabel(value) {
   if (sec < 60) return sec + "s"; if (sec < 3600) return Math.floor(sec / 60) + "m";
   if (sec < 86400) return Math.floor(sec / 3600) + "h"; return Math.floor(sec / 86400) + "d";
 }
+function ageSeconds(value) {
+  if (!value) return null; const t = Date.parse(value); if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.floor((Date.now() - t) / 1000));
+}
+function ageSecondsLabel(value) {
+  const sec = ageSeconds(value); return sec === null ? "—" : sec + " dtk";
+}
+function fetchDelayLabel(row) {
+  const observed = Date.parse(row?.observed_at || ""), fetched = Date.parse(row?.fetched_at || "");
+  if (!Number.isFinite(observed) || !Number.isFinite(fetched)) return "";
+  const sec = Math.max(0, Math.round((fetched - observed) / 1000));
+  return "jeda " + sec + " dtk";
+}
 function timeLabel(value) {
   if (!value) return "—"; const d = new Date(value); if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
@@ -96,7 +109,7 @@ function renderRadar(source) {
       '</span><span class="v2-radar-event ' + cls + '">' + esc(eventLabel(row.latest_event_type)) + '</span></div>' +
       '<div class="v2-radar-line"><span>15M <strong>' + esc(row.events_15m ?? 0) + '</strong></span>' +
       '<span>Source <strong>' + esc(row.source_count_15m ?? 0) + '</strong></span>' +
-      '<span>Age <strong>' + esc(ageLabel(row.latest_observed_at)) + '</strong></span></div>' +
+      '<span>Umur <strong>' + esc(ageSecondsLabel(row.latest_observed_at)) + '</strong></span></div>' +
       '<div class="v2-radar-line"><span>Internal</span><strong>' + (row.internal_match ? "MATCH" : "—") +
       '</strong><span>' + leadLabel(row.external_lead_seconds_latest) + '</span></div>' +
       (function(){
@@ -132,7 +145,7 @@ function renderEvents(source) {
   let rows = (source.events || []).filter(relevant);
   if (state.type !== "ALL") rows = rows.filter(function(row){ return row.event_type === state.type; });
   rows = rows.slice(0,80);
-  if (!rows.length) { body.innerHTML = '<tr><td colspan="10" class="loading">Tidak ada event untuk filter ini.</td></tr>'; return; }
+  if (!rows.length) { body.innerHTML = '<tr><td colspan="11" class="loading">Tidak ada event untuk filter ini.</td></tr>'; return; }
   body.innerHTML = rows.map(function(row){
     const cls = directionClass(row.direction);
     const internal = row.internal_match ? esc(row.internal_family || "MATCH") + (row.internal_state ? " · " + esc(row.internal_state) : "") : "—";
@@ -141,8 +154,10 @@ function renderEvents(source) {
     if (Number.isFinite(Number(row.alerts_this_hour))) flowBits.push("alert " + row.alerts_this_hour + "/h");
     const flowMeta = flowBits.length ? '<br><span class="muted">' + esc(flowBits.join(" · ")) + '</span>' : '';
     const flowNotional = row.notional_usdt ?? row.micro_volume_usdt;
-    return '<tr><td title="' + esc(row.observed_at) + '">' + esc(timeLabel(row.observed_at)) +
-      '<br><span class="muted">' + esc(ageLabel(row.observed_at)) + '</span></td>' +
+    const delay = fetchDelayLabel(row);
+    return '<tr><td title="' + esc(row.observed_at) + '">' + esc(timeLabel(row.observed_at)) + '</td>' +
+      '<td><strong>' + esc(ageSecondsLabel(row.observed_at)) + '</strong>' +
+      (delay ? '<br><span class="muted">' + esc(delay) + '</span>' : '') + '</td>' +
       '<td><strong>' + esc(String(row.symbol || "").replace(/USDT$/, "")) + '</strong></td>' +
       '<td class="' + cls + '">' + esc(eventLabel(row.event_type)) + '</td>' +
       '<td>' + esc(row.source_name) + '<br><span class="muted">' + esc(row.exchange || row.market_type || "—") + '</span>' + flowMeta + '</td>' +
@@ -209,7 +224,7 @@ function render(payload) {
   renderKpis(source); renderRadar(source); renderSources(source); renderEvents(source);
   renderBreaks(source);
   document.getElementById("servedAt").textContent = (payload.ui?.status || "—") + " · age " + Math.round(payload.ui?.source_age_seconds || 0) + "s";
-  document.getElementById("refreshStatus").textContent = "Auto 60s · " + (payload.ui?.status || "UNKNOWN") + " · shadow only";
+  document.getElementById("refreshStatus").textContent = "Auto 30s · " + (payload.ui?.status || "UNKNOWN") + " · konteks & konfirmasi, bukan pemicu";
 }
 async function refresh() {
   try {
@@ -232,4 +247,4 @@ document.getElementById("typeFilter").addEventListener("change", function(event)
   state.type = event.target.value; if (state.payload) renderEvents(state.payload.source || {});
 });
 document.getElementById("refreshBtn").addEventListener("click", refresh);
-refresh(); setInterval(refresh, 60000);
+refresh(); setInterval(refresh, 30000);

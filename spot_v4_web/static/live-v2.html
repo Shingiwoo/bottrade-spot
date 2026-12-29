@@ -25,7 +25,7 @@
           <a class="btn secondary" href="/research">Research</a>
         </nav>
         <div class="refresh-status">
-          <span class="live-dot"></span><span id="refreshStatus">Auto 60s · shadow only</span>
+          <span class="live-dot"></span><span id="refreshStatus">Auto 30s · konteks &amp; konfirmasi, bukan pemicu</span>
         </div>
       </div>
     </header>
@@ -42,7 +42,7 @@
       <div class="panel-head">
         <div>
           <h2>External Radar</h2>
-          <p class="muted">Coin yang baru terdeteksi oleh sumber eksternal. Ini bukan BUY/SHORT signal.</p>
+          <p class="muted">Coin yang baru terdeteksi oleh sumber eksternal. Ini bukan BUY/SHORT signal. Gunakan sebagai konteks &amp; konfirmasi, bukan pemicu entry.</p>
         </div>
         <div class="v2-filter-row" role="group" aria-label="Radar relevance">
           <button class="btn mini active" data-scope="ALL">ALL</button>
@@ -107,7 +107,7 @@
       <div class="panel-head">
         <div>
           <h2>Recent External Events</h2>
-          <p class="muted">Event terbaru lintas micro acceleration, whale flow, mover, derivatives, liquidation, dan smart-money. Kolom Mover diambil dari Market Movers (Top Gainer / Top Loser) — informasi saja.</p>
+          <p class="muted">Event terbaru lintas micro acceleration, whale flow, mover, derivatives, liquidation, dan smart-money. Kolom Mover diambil dari Market Movers (Top Gainer / Top Loser) — informasi saja. Umur event dan jeda sumber ditampilkan dalam detik; perannya konteks &amp; konfirmasi, bukan pemicu entry.</p>
         </div>
         <div class="v2-filter-row">
           <select id="typeFilter" class="v2-select" aria-label="Event type">
@@ -128,11 +128,11 @@
         <table class="v2-table">
           <thead>
             <tr>
-              <th>Time</th><th>Coin</th><th>Event</th><th>Source / Exchange</th>
+              <th>Time</th><th>Umur (detik)</th><th>Coin</th><th>Event</th><th>Source / Exchange</th>
               <th>Move</th><th>OI</th><th>Flow / Notional</th><th>Internal</th><th>Mover</th><th>Lead/Lag</th>
             </tr>
           </thead>
-          <tbody id="eventRows"><tr><td colspan="10" class="loading">Memuat event…</td></tr></tbody>
+          <tbody id="eventRows"><tr><td colspan="11" class="loading">Memuat event…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -143,6 +143,6 @@
     </footer>
   </div>
 
-  <script src="/static/live-v2.js?v=2"></script>
+  <script src="/static/live-v2.js?v=r6-age-seconds-20261229"></script>
 </body>
 </html>
