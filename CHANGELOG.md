@@ -1,3 +1,11 @@
+## 29 DEC 2026 — Web SnR Alerts: persentase dari yang selesai + waktu data terakhir berubah
+
+- Panel read-only `/snr-alerts`: `stats` kini memuat `decided` (PROFIT_VALID + FALSE_SIGNAL), `profit_valid_decided_pct`, dan `false_signal_decided_pct`. Persentase lama (`profit_valid_pct`, `false_signal_pct`) tetap ada tetapi diberi label "semua sinyal"; UI menampilkan juga "dari yg selesai". EXPIRED_FLAT dan TRACKING tidak lagi tersirat sebagai sinyal salah.
+- Payload panel memuat `data_changed_at` (waktu terakhir alert dibuat/diselesaikan). UI memisahkan KPI "Siklus Runner" (`source_generated_at`) dan "Data Terakhir Berubah" (`data_changed_at`). Statistik tetap per timeframe dan per arah (UP/DOWN).
+- Tidak ada perubahan trading logic, READY, PAPER, Telegram, BE, atau LIVE; `decision_authority=NONE`. Uji: `tests/test_spot_v4_snr_alerts_panel_validity_v1.py`.
+
+---
+
 ## 28 DEC 2026 — Web: panel multi-strategy dan SnR alerts + toast mover-break
 
 - Tambah halaman read-only `/multi-strategy` dan `/snr-alerts` (panel, summary API, static HTML/CSS/JS). Tabel posisi terbuka menampilkan Entry, Stop Awal, Stop Trail, Highest, dan Risk Awal % agar trailing stop di atas entry tidak membingungkan. Kedua halaman hanya presentasi, tanpa aksi trading.

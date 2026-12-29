@@ -75,15 +75,24 @@ def _normalize_stats(raw: Any) -> dict[str, Any]:
     def count(key: str) -> int:
         return _int(src.get(key)) or 0
 
+    profit_valid = count("profit_valid")
+    false_signal = count("false_signal")
+    # Decided = outcomes that reached PROFIT_VALID or FALSE_SIGNAL. EXPIRED_FLAT
+    # and TRACKING are not conclusions, so percentages over all signals understate
+    # the hit rate (e.g. 15m signals rarely reach the +3% target).
+    decided = profit_valid + false_signal
     return {
         "total_signals": count("total_signals"),
-        "profit_valid": count("profit_valid"),
+        "profit_valid": profit_valid,
         "profit_valid_pct": round(_float(src.get("profit_valid_pct")) or 0.0, 2),
-        "false_signal": count("false_signal"),
+        "false_signal": false_signal,
         "false_signal_pct": round(_float(src.get("false_signal_pct")) or 0.0, 2),
         "expired_flat": count("expired_flat"),
         "tracking": count("tracking"),
         "resolved": count("resolved"),
+        "decided": decided,
+        "profit_valid_decided_pct": round(profit_valid / decided * 100.0, 2) if decided else 0.0,
+        "false_signal_decided_pct": round(false_signal / decided * 100.0, 2) if decided else 0.0,
         "avg_mfe_pct": num("avg_mfe_pct"),
         "avg_mae_pct": num("avg_mae_pct"),
     }
@@ -144,6 +153,27 @@ def _normalize_alert(raw: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _data_changed_at(alerts: list[Mapping[str, Any]]) -> str | None:
+    """Latest time any alert record was created or resolved (data change time)."""
+    latest: datetime | None = None
+    for alert in alerts:
+        for key in ("created_at", "resolved_at"):
+            value = alert.get(key)
+            if not isinstance(value, str) or not value:
+                continue
+            try:
+                stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=UTC)
+            if latest is None or stamp > latest:
+                latest = stamp
+    if latest is None:
+        return None
+    return latest.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
 def _empty_payload(root: Path, warnings: list[str], *, fixed_symbols: list[str], timeframes: list[str]) -> dict[str, Any]:
     return {
         "model": MODEL,
@@ -151,6 +181,7 @@ def _empty_payload(root: Path, warnings: list[str], *, fixed_symbols: list[str],
         "generated_at": _utc_now(),
         "source_root": str(root),
         "source_generated_at": None,
+        "data_changed_at": None,
         "read_only": True,
         "execution_effect": "NONE",
         "decision_authority": "NONE",
@@ -252,6 +283,7 @@ def build_snr_alerts_panel(root: Path | None = None) -> dict[str, Any]:
         "generated_at": _utc_now(),
         "source_root": str(base),
         "source_generated_at": summary.get("generated_at"),
+        "data_changed_at": _data_changed_at(alerts),
         "read_only": True,
         "execution_effect": "NONE",
         "decision_authority": "NONE",

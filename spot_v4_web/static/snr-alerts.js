@@ -69,17 +69,20 @@
     const up = direction === "UP";
     const arrow = up ? "▲" : "▼";
     const name = up ? "UP · Breakout" : "DOWN · Breakdown";
+    const decided = Number(s.decided) || 0;
+    const decidedPct = decided ? (Number(s.profit_valid_decided_pct) || 0).toFixed(2) + "%" : "—";
     return '<div class="snr-dir-card ' + (up ? "up" : "down") + '">' +
       "<h4>" + arrow + " " + name + "</h4>" +
       '<div class="snr-metrics">' +
       '<div class="snr-metric"><span>Total Sinyal</span><strong>' + num(s.total_signals) + "</strong></div>" +
-      '<div class="snr-metric"><span>PROFIT_VALID</span><strong class="snr-pos">' + num(s.profit_valid) + " (" + pct(s.profit_valid_pct) + ")</strong></div>" +
-      '<div class="snr-metric"><span>FALSE_SIGNAL</span><strong class="snr-neg">' + num(s.false_signal) + " (" + pct(s.false_signal_pct) + ")</strong></div>" +
+      '<div class="snr-metric"><span>PROFIT_VALID (semua sinyal)</span><strong class="snr-pos">' + num(s.profit_valid) + " (" + pct(s.profit_valid_pct) + ")</strong></div>" +
+      '<div class="snr-metric"><span>PROFIT_VALID (dari yg selesai)</span><strong class="snr-pos">' + num(s.profit_valid) + " (" + decidedPct + ")" + "</strong></div>" +
+      '<div class="snr-metric"><span>FALSE_SIGNAL (semua sinyal)</span><strong class="snr-neg">' + num(s.false_signal) + " (" + pct(s.false_signal_pct) + ")</strong></div>" +
       '<div class="snr-metric"><span>Rata-rata MFE %</span><strong>' + (isNum(Number(s.avg_mfe_pct)) ? Number(s.avg_mfe_pct).toFixed(2) + "%" : "—") + "</strong></div>" +
       '<div class="snr-metric"><span>Rata-rata MAE %</span><strong>' + (isNum(Number(s.avg_mae_pct)) ? Number(s.avg_mae_pct).toFixed(2) + "%" : "—") + "</strong></div>" +
       '<div class="snr-metric"><span>Selesai / TRACKING</span><strong>' + num(s.resolved) + " / " + num(s.tracking) + "</strong></div>" +
       "</div>" +
-      '<div class="snr-dir-foot">EXPIRED_FLAT: ' + num(s.expired_flat) + " · Total grup: " + num(s.total_signals) + "</div>" +
+      '<div class="snr-dir-foot">EXPIRED_FLAT: ' + num(s.expired_flat) + " · Diputuskan (PROFIT+FALSE): " + num(s.decided) + " · Total grup: " + num(s.total_signals) + "</div>" +
       "</div>";
   }
 
@@ -98,8 +101,9 @@
       const down = block.DOWN || {};
       return '<div class="snr-tf-block">' +
         '<div class="snr-tf-head"><h3>' + esc(tf) + "</h3><span>Total " + num(all.total_signals) +
-        " · Profit " + num(all.profit_valid) + " (" + pct(all.profit_valid_pct) + ")" +
-        " · False " + num(all.false_signal) + " (" + pct(all.false_signal_pct) + ")</span></div>" +
+        " · Profit " + num(all.profit_valid) + " (" + pct(all.profit_valid_pct) + " dari semua, " +
+        (Number(all.decided) ? (Number(all.profit_valid_decided_pct) || 0).toFixed(2) + "% dari yg selesai" : "—") + ")" +
+        " · False " + num(all.false_signal) + " (" + pct(all.false_signal_pct) + " dari semua)" + "</span></div>" +
         '<div class="snr-dir-cards">' + dirCard("UP", up) + dirCard("DOWN", down) + "</div>" +
         "</div>";
     }).join("");
@@ -160,10 +164,14 @@
     const overall = (data.stats && data.stats.overall) || {};
     $("kTotal").textContent = num(overall.total_signals);
     $("kProfit").textContent = num(overall.profit_valid) + " (" + pct(overall.profit_valid_pct) + ")";
+    $("kProfitDecided").textContent = num(overall.decided)
+      ? num(overall.profit_valid) + " (" + pct(overall.profit_valid_decided_pct) + ")"
+      : "—";
     $("kFalse").textContent = num(overall.false_signal) + " (" + pct(overall.false_signal_pct) + ")";
     $("kTracking").textContent = num(overall.tracking);
     $("kExpired").textContent = num(overall.expired_flat);
     $("kUpdated").textContent = data.source_generated_at ? fmtTime(data.source_generated_at) : "—";
+    $("kDataChanged").textContent = data.data_changed_at ? fmtTime(data.data_changed_at) : "—";
     const warnings = Array.isArray(data.warnings) ? data.warnings : [];
     const warnEl = $("snrWarnings");
     if (warnings.length) {
