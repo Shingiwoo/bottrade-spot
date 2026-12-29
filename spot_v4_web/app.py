@@ -1394,6 +1394,75 @@ def _compact_current_macro_context(value):
     return row
 
 
+def _with_ready_plan_projections(reconciliation, plans):
+    """Attach exact canonical READY plan projections to the live root read-model.
+
+    Presentation only: selection, disposition, authority and PAPER state are
+    not changed. Rows/slots are matched by symbol AND opportunity id.
+    """
+    if not isinstance(reconciliation, dict) or not plans:
+        return reconciliation
+    by_key = {
+        (str(plan.get("symbol") or "").upper(), str(plan.get("opportunity_id") or "")): plan
+        for plan in plans
+        if isinstance(plan, dict)
+    }
+    result = deepcopy(reconciliation)
+    for row in result.get("rows") or []:
+        if not isinstance(row, dict):
+            continue
+        key = (str(row.get("symbol") or "").upper(), str(row.get("opportunity_id") or ""))
+        plan = by_key.get(key)
+        if not plan:
+            continue
+        row["ready_plan"] = plan
+        paper_state = str(((plan.get("paper_position") or {}).get("position_state")) or "").upper()
+        if row.get("signal_id") is None:
+            row["canonical_ready_identity"] = {
+                "signal_id": plan.get("signal_id"),
+                "plan_hash": plan.get("plan_hash"),
+                "source": "CANONICAL_READY_FEED_EXACT_IDENTITY",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            }
+        explanation = row.get("operational_explanation")
+        blocker = (explanation or {}).get("blocker") if isinstance(explanation, dict) else None
+        if isinstance(blocker, dict) and blocker.get("code") == "CURRENT_READY_IDENTITY_UNVERIFIED":
+            if paper_state in {"READY", "OPEN", ""}:
+                blocker.update({
+                    "code": None,
+                    "normalized_code": "NO_CANONICAL_ENTRY_BLOCKER",
+                    "text": "Plan READY canonical terverifikasi dari ready feed (identitas exact).",
+                    "specific": True,
+                })
+                explanation["next"] = {
+                    "condition": "FOLLOW_CURRENT_READY_PLAN",
+                    "text": "Gunakan plan READY canonical; kewenangan eksekusi tetap di luar read-model ini.",
+                }
+            else:
+                blocker.update({
+                    "code": None,
+                    "normalized_code": "PAPER_POSITION_NOT_ACTIVE",
+                    "text": (
+                        "Plan READY canonical terverifikasi dari ready feed. "
+                        f"Posisi PAPER berstatus {paper_state} (bukan posisi aktif)."
+                    ),
+                    "specific": True,
+                })
+                explanation["next"] = {
+                    "condition": "PAPER_POSITION_ALREADY_CLOSED",
+                    "text": "Plan ini sudah ditutup di PAPER; tunggu plan READY berikutnya.",
+                }
+    for slot in ((result.get("selection") or {}).get("slots") or []):
+        if not isinstance(slot, dict):
+            continue
+        key = (str(slot.get("symbol") or "").upper(), str(slot.get("opportunity_id") or ""))
+        plan = by_key.get(key)
+        if plan:
+            slot["ready_plan"] = plan
+    return result
+
+
 def _live_root_payload(snapshot):
     if not isinstance(snapshot, dict):
         raise ValueError("ROOT_SOURCE_SCHEMA_INVALID")
@@ -1407,7 +1476,7 @@ def _live_root_payload(snapshot):
         "presentation_only": True,
     })
 
-    return {
+    payload = {
         "metadata": snapshot.get("metadata") or {},
         "ui": ui,
         "market_reference": snapshot.get("market_reference") or {},
@@ -1418,12 +1487,18 @@ def _live_root_payload(snapshot):
         "candidate_reconciliation": snapshot.get("candidate_reconciliation") or {},
         "unified_counts": snapshot.get("unified_counts") or {},
         "canonical_ready_count": snapshot.get("canonical_ready_count") or 0,
+        "canonical_ready_plans": list(snapshot.get("canonical_ready_plans") or []),
         "rotation_candidates": list(snapshot.get("rotation_candidates") or [])[:10],
         "early_evidence_candidates": list(snapshot.get("early_evidence_candidates") or [])[:20],
         "ready_pending_positions": list(snapshot.get("ready_pending_positions") or []),
         "open_positions": list(snapshot.get("open_positions") or []),
         "market_movers": _compact_market_movers(snapshot.get("market_movers") or {}),
     }
+    payload["candidate_reconciliation"] = _with_ready_plan_projections(
+        payload["candidate_reconciliation"],
+        snapshot.get("canonical_ready_plans") or [],
+    )
+    return payload
 
 
 def _ensure_market_mover_stream_started(payload) -> None:
@@ -2749,21 +2824,7 @@ def _candidate_deep_detail_payload(symbol: str):
         None,
     )
     plan = open_plan or ready_plan
-    plan_state = str((plan or {}).get("position_state") or "").upper()
-    plan_has_identity = bool(
-        (plan or {}).get("signal_id")
-        or (plan or {}).get("plan_hash")
-        or (plan or {}).get("generation_id")
-        or (plan or {}).get("opportunity_id")
-    )
-    entry_reference = (plan or {}).get("entry_reference")
-    invalid_below = (plan or {}).get("invalid_below")
-    try:
-        entry_valid = float(entry_reference) > 0
-        invalid_valid = float(invalid_below) > 0
-    except (TypeError, ValueError):
-        entry_valid = False
-        invalid_valid = False
+    current_plan_state = str((plan or {}).get("position_state") or "").upper()
 
     sonar_source = _sonar_latest_only_cached()
     sonar_row = next(
@@ -2797,26 +2858,6 @@ def _candidate_deep_detail_payload(symbol: str):
     ][:12]
 
     mover = ((payload.get("market_movers") or {}).get("rank_index") or {}).get(wanted) or {}
-    raw_targets = list((plan or {}).get("targets") or [])
-    valid_targets = [
-        target for target in raw_targets
-        if isinstance(target, dict)
-        and isinstance(target.get("price"), (int, float))
-        and float(target.get("price")) > 0
-    ]
-    plan_is_current = plan_state in {"READY", "OPEN"} and plan_has_identity
-    plan_has_geometry = plan_is_current and entry_valid and invalid_valid and bool(valid_targets)
-    targets = valid_targets if plan_has_geometry else []
-    extended_targets = [
-        {
-            "label": target.get("label"),
-            "level": target.get("level"),
-            "price": target.get("price"),
-            "return_pct": target.get("return_pct"),
-        }
-        for target in targets[:10]
-    ]
-
     source_evaluated_at = (payload.get("ui") or {}).get("source_evaluated_at")
     opportunity_id = (
         (candidate or {}).get("opportunity_id")
@@ -2834,6 +2875,76 @@ def _candidate_deep_detail_payload(symbol: str):
         generation_id = consumer_state.get("generation_id")
     if opportunity_id is None:
         opportunity_id = consumer_state.get("opportunity_id")
+
+    # P3 presentation extension: use a canonical READY plan only when its
+    # exact identity (symbol + opportunity + generation + signal + plan hash)
+    # matches this detail. Never join by symbol alone.
+    canonical_ready_plan = None
+    for candidate_plan in payload.get("canonical_ready_plans") or []:
+        if not isinstance(candidate_plan, dict):
+            continue
+        if str(candidate_plan.get("symbol") or "").upper() != wanted:
+            continue
+        if (
+            str(candidate_plan.get("opportunity_id") or "") == str(opportunity_id or "")
+            and str(candidate_plan.get("generation_id") or "") == str(generation_id or "")
+            and str(candidate_plan.get("signal_id") or "") == str(signal_id or "")
+            and str(candidate_plan.get("plan_hash") or "") == str(plan_hash or "")
+            and candidate_plan.get("entry_reference")
+            and candidate_plan.get("invalid_below")
+            and candidate_plan.get("targets")
+        ):
+            canonical_ready_plan = candidate_plan
+            break
+
+    if plan:
+        geometry_plan = plan
+        plan_state = current_plan_state
+        geometry_source = "PAPER_POSITION_RECORD"
+    elif canonical_ready_plan is not None:
+        geometry_plan = canonical_ready_plan
+        plan_state = "READY"
+        geometry_source = "CANONICAL_READY_FEED_EXACT_IDENTITY"
+    else:
+        geometry_plan = None
+        plan_state = ""
+        geometry_source = None
+
+    plan_has_identity = bool(
+        (geometry_plan or {}).get("signal_id")
+        or (geometry_plan or {}).get("plan_hash")
+        or (geometry_plan or {}).get("generation_id")
+        or (geometry_plan or {}).get("opportunity_id")
+    )
+    entry_reference = (geometry_plan or {}).get("entry_reference")
+    invalid_below = (geometry_plan or {}).get("invalid_below")
+    try:
+        entry_valid = float(entry_reference) > 0
+        invalid_valid = float(invalid_below) > 0
+    except (TypeError, ValueError):
+        entry_valid = False
+        invalid_valid = False
+    raw_targets = list((geometry_plan or {}).get("targets") or [])
+    valid_targets = [
+        target for target in raw_targets
+        if isinstance(target, dict)
+        and isinstance(target.get("price"), (int, float))
+        and float(target.get("price")) > 0
+    ]
+    plan_is_current = plan_state in {"READY", "OPEN"} and plan_has_identity
+    plan_has_geometry = plan_is_current and entry_valid and invalid_valid and bool(valid_targets)
+    targets = valid_targets if plan_has_geometry else []
+    extended_targets = [
+        {
+            "label": target.get("label"),
+            "level": target.get("level"),
+            "price": target.get("price"),
+            "return_pct": target.get("return_pct"),
+            "net_return_pct": target.get("net_return_pct"),
+            "rr": target.get("rr"),
+        }
+        for target in targets[:10]
+    ]
     early_episode_id = (early_row or {}).get("episode_id")
     cache_identity = "|".join(
         [
@@ -3008,20 +3119,23 @@ def _candidate_deep_detail_payload(symbol: str):
             # preferentially follow a Rotation candidate of another generation.
             # Consumers must not join target geometry to that mixed identity.
             "plan_identity": {
-                "opportunity_id": (plan or {}).get("opportunity_id"),
-                "generation_id": (plan or {}).get("generation_id"),
-                "signal_id": (plan or {}).get("signal_id"),
-                "plan_hash": (plan or {}).get("plan_hash"),
+                "opportunity_id": (geometry_plan or {}).get("opportunity_id"),
+                "generation_id": (geometry_plan or {}).get("generation_id"),
+                "signal_id": (geometry_plan or {}).get("signal_id"),
+                "plan_hash": (geometry_plan or {}).get("plan_hash"),
             } if plan_has_geometry else None,
+            "geometry_source": geometry_source if plan_has_geometry else None,
             "reason": None if plan_has_geometry and extended_targets else "NO_CURRENT_PLAN_GEOMETRY",
             "plan_state": plan_state if plan_is_current else None,
             "entry_reference": entry_reference if plan_has_geometry else None,
             "invalid_below": invalid_below if plan_has_geometry else None,
-            "highest_tp_hit": (plan or {}).get("highest_tp_hit") if plan_has_geometry else None,
-            "target_count": (plan or {}).get("target_count") if plan_has_geometry else None,
+            "risk_pct": (geometry_plan or {}).get("risk_pct") if plan_has_geometry else None,
+            "highest_tp_hit": (geometry_plan or {}).get("highest_tp_hit") if plan_has_geometry else None,
+            "target_count": (geometry_plan or {}).get("target_count") if plan_has_geometry else None,
             "targets": extended_targets,
             "truncated": len(targets) > len(extended_targets),
         },
+        "canonical_ready_plan": canonical_ready_plan,
         "ui": {
             "decision_authority": "NONE",
             "execution_effect": "NONE",

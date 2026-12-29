@@ -637,6 +637,116 @@ def _canonical_geometry_available(context):
     return bool(_positive_number(entry) and _positive_number(invalidation) and valid_targets)
 
 
+def _canonical_ready_plan_projections(canonical_contexts, ready_by_id, paper_by_id):
+    """Read-only exact plan projection for current CANONICAL_READY contexts.
+
+    Identity must match on symbol, opportunity, generation, signal id and
+    plan hash between the canonical BS context and the M21 ready feed.
+    Anything less is omitted (fail closed). This adds no authority.
+    """
+    rows = []
+    for context in canonical_contexts or []:
+        if not isinstance(context, dict):
+            continue
+        if str(context.get("plan_status") or "").upper() != "CANONICAL_READY":
+            continue
+        if context.get("canonical_ready") is not True:
+            continue
+        symbol = str(context.get("symbol") or "").upper()
+        opportunity_id = str(context.get("opportunity_id") or "")
+        generation_id = str(context.get("generation_id") or "")
+        signal_id = str(context.get("signal_id") or "")
+        plan_hash = str(context.get("plan_hash") or "")
+        if not (symbol and opportunity_id and generation_id and signal_id and plan_hash):
+            continue
+        ready = (ready_by_id or {}).get(signal_id)
+        if not isinstance(ready, dict):
+            continue
+        if not (
+            str(ready.get("symbol") or "").upper() == symbol
+            and str(ready.get("opportunity_id") or "") == opportunity_id
+            and str(ready.get("generation_id") or "") == generation_id
+            and str(ready.get("signal_id") or "") == signal_id
+            and str(ready.get("plan_hash") or "") == plan_hash
+        ):
+            continue
+        plan = ready.get("plan") if isinstance(ready.get("plan"), dict) else {}
+        entry_plan = plan.get("entry_plan") if isinstance(plan.get("entry_plan"), dict) else {}
+        invalidation = plan.get("invalidation") if isinstance(plan.get("invalidation"), dict) else {}
+        selected = invalidation.get("selected") if isinstance(invalidation.get("selected"), dict) else {}
+        anchor = selected.get("anchor") if isinstance(selected.get("anchor"), dict) else {}
+        entry = entry_plan.get("entry_reference")
+        invalid_below = anchor.get("price")
+        if invalid_below is None:
+            invalid_below = invalidation.get("structural_price")
+        try:
+            entry = float(entry)
+            invalid_below = float(invalid_below)
+        except (TypeError, ValueError):
+            continue
+        if entry <= 0 or invalid_below <= 0:
+            continue
+        targets = []
+        for target in plan.get("targets") or []:
+            if not isinstance(target, dict):
+                continue
+            try:
+                price = float(target.get("price"))
+            except (TypeError, ValueError):
+                continue
+            if price <= 0:
+                continue
+            targets.append({
+                "label": target.get("label") or f"TP{target.get('level')}",
+                "level": target.get("level"),
+                "price": price,
+                "return_pct": target.get("return_pct"),
+                "net_return_pct": target.get("net_return_pct"),
+                "rr": target.get("rr"),
+                "kind": target.get("kind"),
+                "timeframe": target.get("timeframe"),
+            })
+        if not targets:
+            continue
+        risk_pct = invalidation.get("structural_risk_pct")
+        if risk_pct is None:
+            risk_pct = entry_plan.get("generation_risk_pct")
+        paper = (paper_by_id or {}).get(signal_id)
+        paper_position = None
+        if isinstance(paper, dict):
+            paper_position = {
+                "position_state": paper.get("position_state"),
+                "observation_state": paper.get("observation_state"),
+                "position_closed_at": paper.get("position_closed_at"),
+                "fill_at": paper.get("fill_at"),
+                "fill_price": paper.get("fill_price"),
+                "highest_tp_hit": paper.get("highest_tp_hit"),
+                "pre_tp1_failure_exit_reason": paper.get("pre_tp1_failure_exit_reason"),
+            }
+        rows.append({
+            "symbol": symbol,
+            "opportunity_id": opportunity_id,
+            "generation_id": generation_id,
+            "signal_id": signal_id,
+            "plan_hash": plan_hash,
+            "side": ready.get("side") or plan.get("side"),
+            "lane": plan.get("lane") or context.get("lane"),
+            "decision_at": ready.get("decision_at") or context.get("decision_at"),
+            "ready_at": ready.get("ready_at") or context.get("ready_at"),
+            "entry_reference": entry,
+            "invalid_below": invalid_below,
+            "risk_pct": risk_pct,
+            "exit_profile": plan.get("exit_profile"),
+            "targets": targets,
+            "paper_position": paper_position,
+            "source": "SPOT_V4_CANONICAL_BS_PLAN_READY_V1_READY_FEED_EXACT_IDENTITY",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "presentation_only": True,
+        })
+    return rows
+
+
 def _exact_consumer_identity(row, *, signal_id, symbol, opportunity_id, generation_id):
     if not isinstance(row, dict):
         return False
@@ -1414,6 +1524,9 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         for row in signals
         if isinstance(row, dict) and row.get("signal_id")
     }
+    canonical_ready_plans = _canonical_ready_plan_projections(
+        canonical.get("contexts") or [], ready_by_id, signals_by_id
+    )
     for row in early_evidence_candidates:
         row["consumer_state"] = _consumer_state_explanation(
             row,
@@ -1655,6 +1768,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         "observation_active_signals": active,
         "open_positions": open_positions,
         "ready_pending_positions": ready_pending_positions,
+        "canonical_ready_plans": canonical_ready_plans,
         "observation_monitoring": observation_monitoring,
         "signal_history": signals,
         "performance_integrity": performance_integrity,

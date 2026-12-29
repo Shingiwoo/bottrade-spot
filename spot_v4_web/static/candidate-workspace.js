@@ -633,9 +633,28 @@ function renderCandidateDetail(payload) {
   $("candidateDetailSummary").textContent = "Candidate Detail / BS Context — " + (payload?.symbol || "—");
 
   const verifiedPlan = workspacePlanGeometryVerified(payload);
+  const planSource = targets.geometry_source || (verifiedPlan ? "PAPER_POSITION_RECORD" : null);
+  const canonicalPlan = payload?.candidate_detail?.canonical_ready_plan || {};
+  const paperPosition = canonicalPlan.paper_position || {};
+  const paperState = paperPosition.position_state || null;
+  const planMeta = verifiedPlan
+    ? detailRows([
+        ["Sumber plan", planSource === "CANONICAL_READY_FEED_EXACT_IDENTITY"
+          ? "READY feed canonical · identitas exact" : "Posisi PAPER"],
+        ["Entry reference", targets.entry_reference == null ? "—" : fmtPrice(targets.entry_reference)],
+        ["Invalidasi", targets.invalid_below == null ? "—" : fmtPrice(targets.invalid_below)],
+        ["Risiko", targets.risk_pct == null ? "—" : fmtPct(targets.risk_pct)],
+        ["Status PAPER", paperState
+          ? paperState + (paperPosition.position_closed_at
+            ? " · ditutup " + historyTimeWib(paperPosition.position_closed_at) : "")
+          : "TIDAK ADA DATA PAPER"],
+        ["Exit profile", canonicalPlan.exit_profile || "—"],
+      ])
+    : "";
   const planHtml = verifiedPlan
-    ? '<p class="muted">PAPER plan geometry · observational only. BS/BE ENTRY authorization NOT verified.</p><ul>' + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
-        "</strong> · " + escapeHtml(fmtPrice(t.price)) + " · " + escapeHtml(fmtPct(t.return_pct)) + "</li>").join("") + "</ul>"
+    ? '<p class="muted">PAPER plan geometry · observational only. BS/BE ENTRY authorization NOT verified.</p><dl>' + planMeta + '</dl><ul>' + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
+        "</strong> · " + escapeHtml(fmtPrice(t.price)) + " · " + escapeHtml(fmtPct(t.return_pct))
+        + (t.net_return_pct != null ? " · net " + escapeHtml(fmtPct(t.net_return_pct)) : "") + "</li>").join("") + "</ul>"
     : '<div class="detail-empty">CURRENT PLAN GEOMETRY = NOT VERIFIED · plan identity or freshness missing/mismatched. No Entry / SL / TP from this observation.</div>';
 
   $("workspaceDetail").innerHTML = `

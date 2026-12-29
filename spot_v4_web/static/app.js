@@ -1502,6 +1502,23 @@ function primaryMtfFacts(row) {
   return returns + exactStructure + exactQualification;
 }
 
+function readyPlanFacts(row) {
+  const plan = row?.ready_plan;
+  if (!plan) return "";
+  const targets = Array.isArray(plan.targets) ? plan.targets.slice(0, 3) : [];
+  const tpText = targets.map(t => {
+    const label = t.label || ("TP" + (t.level ?? ""));
+    const net = t.net_return_pct != null ? " (net " + fmtPct(t.net_return_pct) + ")" : "";
+    return label + " " + fmtPrice(t.price) + " " + fmtPct(t.return_pct) + net;
+  }).join(" · ");
+  const paper = plan.paper_position || {};
+  const paperState = paper.position_state || "TIDAK ADA DATA PAPER";
+  return `<div><dt>ENTRY · READY PLAN</dt><dd>${safeText(fmtPrice(plan.entry_reference))}</dd></div>`
+    + `<div><dt>INVALIDASI</dt><dd>${safeText(fmtPrice(plan.invalid_below))}${plan.risk_pct != null ? " · risiko " + safeText(fmtPct(plan.risk_pct, 2)) : ""}</dd></div>`
+    + `<div><dt>TARGET TP1–TP3</dt><dd>${safeText(tpText || "—")}</dd></div>`
+    + `<div><dt>STATUS PAPER</dt><dd>${safeText(paperState)}</dd></div>`;
+}
+
 function renderPrimary4(payload) {
   const target = $("primary4Grid");
   if (!target) return;
@@ -1537,6 +1554,7 @@ function renderPrimary4(payload) {
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
       <dl class="primary-facts operational-facts">
         ${lifecycleRadarFacts(row)}
+        ${readyPlanFacts(row)}
         ${primaryMtfFacts(row)}
         <div><dt>TAHAP PERGERAKAN</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
         ${Array.isArray(row.movement_stage_history) && row.movement_stage_history.length ? `<div><dt>RIWAYAT TAHAP · PANTAU</dt><dd>${safeText(row.movement_stage_history.map(e => e.stage).join(" → "))} · historical, not current</dd></div>` : ""}
