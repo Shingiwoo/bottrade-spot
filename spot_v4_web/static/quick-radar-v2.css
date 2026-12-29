@@ -66,3 +66,14 @@
 @media(min-width:851px){.quick-radar-v2-list:has(.quick-radar-v2-basic-card){grid-template-columns:1fr}}
 @media(max-width:540px){.quick-radar-v2-mode{display:grid;grid-template-columns:1fr 1fr}
  .quick-radar-v2-mode .btn{white-space:normal;text-align:center;font-size:11px}}
+
+/* R4: auto-analisa Top-10 rotasi + riwayat hasil tersimpan */
+.quick-radar-v2-history{border-top:1px solid var(--border,#384050);padding-top:10px;display:grid;gap:6px}
+.quick-radar-v2-history h3{margin:0;font-size:13px}
+.quick-radar-v2-history p{margin:0;font-size:11px}
+.quick-radar-v2-history-rows{display:grid;gap:6px}
+.quick-radar-v2-history-row{border:1px solid var(--border,#384050);border-radius:7px;padding:7px 9px;
+ display:grid;gap:3px;font-size:11px}
+.quick-radar-v2-history-row div{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.quick-radar-v2-history-row span,.quick-radar-v2-history-row small{color:var(--muted,#9da8b6);font-size:10px;overflow-wrap:anywhere}
+.quick-radar-v2-history-diff{color:var(--text,#e7eef5)!important}

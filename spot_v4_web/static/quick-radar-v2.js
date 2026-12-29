@@ -10,7 +10,63 @@
   const stamp = ms => Number.isFinite(ms) && ms>0 ?
     new Date(ms).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"2-digit",month:"short",
       hour:"2-digit",minute:"2-digit"}) + " WIB" : "—";
-  const state = {busy:false,request:0,mode:"basic",packet:null};
+  const state = {busy:false,request:0,mode:"basic",packet:null,lastSaved:null};
+  const HISTORY_KEY = "spot_v4_quick_radar_history_v1";
+  const HISTORY_MAX = 30;
+  const dateWib = ms => Number.isFinite(ms) && ms>0 ?
+    new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",
+      month:"2-digit",day:"2-digit"}).format(new Date(ms)) : "";
+  function loadHistory(){
+    try{
+      const raw=localStorage.getItem(HISTORY_KEY);
+      const arr=raw?JSON.parse(raw):[];
+      return Array.isArray(arr)?arr.filter(x=>x&&Array.isArray(x.symbols)):[];
+    }catch(_){return [];}
+  }
+  function historyEntry(data, symbols){
+    const rows=Array.isArray(data?.candidates)?data.candidates:[];
+    if(!rows.length||!symbols.length)return null;
+    return {at_ms:data.as_of_ms||Date.now(),date:dateWib(data.as_of_ms||Date.now()),
+      symbols:symbols.slice(0,8),market_state:data?.market_regime?.state||"—",
+      rows:rows.map(r=>({symbol:String(r.symbol||""),status:String(r.status||""),
+        stage:String(r.stage||""),decision:String(r?.basic?.decision||"BELUM_ENTRY")}))};
+  }
+  function recordHistory(entry){
+    if(!entry)return;
+    try{
+      const same=x=>x.date===entry.date&&x.symbols.join(",")===entry.symbols.join(",");
+      const list=loadHistory().filter(x=>!same(x));
+      list.unshift(entry);
+      localStorage.setItem(HISTORY_KEY,JSON.stringify(list.slice(0,HISTORY_MAX)));
+    }catch(_){}
+    state.lastSaved=entry;
+    renderHistory();
+  }
+  function renderHistory(){
+    const box=byId("quickRadarHistory");
+    if(!box)return;
+    const list=loadHistory();
+    if(!list.length){box.textContent="Belum ada riwayat.";return;}
+    box.innerHTML=list.slice(0,12).map((entry,idx)=>{
+      const rows=Array.isArray(entry.rows)?entry.rows:[];
+      const counts={};
+      rows.forEach(r=>{counts[r.status]=(counts[r.status]||0)+1;});
+      const summary=Object.entries(counts).map(([k,v])=>k+" "+v).join(" · ");
+      const prev=list.find((x,i)=>i>idx&&x.symbols.join(",")===entry.symbols.join(","));
+      let diff="";
+      if(prev){
+        const before={};(prev.rows||[]).forEach(r=>{before[r.symbol]=r.status;});
+        const changes=rows.filter(r=>before[r.symbol]&&before[r.symbol]!==r.status)
+          .map(r=>r.symbol+" "+before[r.symbol]+" → "+r.status);
+        diff=changes.length?"Perubahan vs sebelumnya: "+changes.join(", "):"Sama dengan analisa sebelumnya";
+      }
+      const detail=rows.map(r=>r.symbol.replace(/USDT$/,"")+" "+r.status).join(" · ");
+      return '<article class="quick-radar-v2-history-row"><div><strong>'+esc(stamp(entry.at_ms))+
+        '</strong><span>'+esc(entry.symbols.length+" koin · "+(summary||"—"))+
+        '</span></div><small>'+esc(detail)+'</small>'+
+        (diff?'<small class="quick-radar-v2-history-diff">'+esc(diff)+'</small>':'')+'</article>';
+    }).join("");
+  }
 
   function metric(label,main,delta,source,asof,detail) {
     return '<article class="quick-radar-v2-metric"><small>'+esc(label)+'</small>'+
@@ -126,7 +182,7 @@
       byId("quickRadarModeAdvanced").setAttribute("aria-pressed",String(!b));
     }
   }
-  async function refresh() {
+  async function refresh(save=false) {
     const dialog=byId("quickRadarDialog");
     if (!dialog?.open||state.busy)return;
     state.busy=true;
@@ -140,6 +196,11 @@
       const packet=await resp.json();
       if(serial!==state.request||!dialog.open)return;
       render(packet);
+      if(save){
+        const list=symbols.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean)
+          .map(x=>x.replace("/","")).map(x=>x.endsWith("USDT")?x:x+"USDT");
+        recordHistory(historyEntry(packet,list));
+      }
     } catch(e) {
       if(serial===state.request&&dialog.open) {
         state.packet=null;
@@ -155,17 +216,44 @@
       btn.disabled=false;
     }
   }
+  async function analyzeTop10() {
+    const dialog=byId("quickRadarDialog");
+    if(!dialog?.open||state.busy)return;
+    const btn=byId("quickRadarTop10");
+    if(btn)btn.disabled=true;
+    try{
+      const resp=await fetch("/api/v3/live-root",{cache:"no-store",credentials:"same-origin"});
+      if(!resp.ok)throw new Error("HTTP "+resp.status);
+      const root=await resp.json();
+      const rows=Array.isArray(root?.rotation_candidates)?root.rotation_candidates.slice():[];
+      rows.sort((a,b)=>(Number(a?.rotation_rank)||999)-(Number(b?.rotation_rank)||999));
+      const symbols=rows.map(r=>String(r?.symbol||"").toUpperCase())
+        .filter(s=>/^[A-Z0-9]+USDT$/.test(s)&&s!=="BTCUSDT")
+        .filter((s,i,a)=>a.indexOf(s)===i).slice(0,8);
+      if(!symbols.length)throw new Error("daftar rotasi belum tersedia");
+      const input=byId("quickRadarSymbols");
+      if(input)input.value=symbols.join(",");
+      await refresh(true);
+    }catch(e){
+      const stampEl=byId("quickRadarStamp");
+      if(stampEl)stampEl.textContent="Top-10 rotasi belum tersedia: "+String(e?.message||e);
+    }finally{
+      if(btn)btn.disabled=false;
+    }
+  }
   document.addEventListener("DOMContentLoaded",()=>{
     const dialog=byId("quickRadarDialog");
     if(!dialog)return;
+    renderHistory();
     byId("quickRadarOpen")?.addEventListener("click",()=>{dialog.showModal();void refresh();});
     byId("quickRadarClose")?.addEventListener("click",()=>dialog.close());
     dialog.addEventListener("close",()=>{state.request++;});
     byId("quickRadarModeBasic")?.addEventListener("click",()=>setMode("basic"));
     byId("quickRadarModeAdvanced")?.addEventListener("click",()=>setMode("advanced"));
-    byId("quickRadarRefresh")?.addEventListener("click",()=>void refresh());
+    byId("quickRadarRefresh")?.addEventListener("click",()=>void refresh(true));
+    byId("quickRadarTop10")?.addEventListener("click",()=>void analyzeTop10());
     byId("quickRadarSymbols")?.addEventListener("keydown",e=>{
-      if(e.key==="Enter"){e.preventDefault();void refresh();}
+      if(e.key==="Enter"){e.preventDefault();void refresh(true);}
     });
     setInterval(()=>{
       if(dialog.open&&document.visibilityState==="visible")void refresh();

@@ -273,10 +273,11 @@
         <div class="quick-radar-v2-metrics" id="quickRadarMarketMetrics" aria-label="BTC, ETH/BTC dan USDT.D">Data market sedang dimuat…</div>
         <div class="quick-radar-v2-toolbar">
           <div class="quick-radar-v2-symbols">
-            <label for="quickRadarSymbols">Coin yang ingin dianalisis (maksimal 8, pisahkan koma)</label>
+                          <label for="quickRadarSymbols">Coin yang ingin dianalisis (maksimal 8, pisahkan koma) atau klik Analisa Top-10 Rotasi</label>
             <input id="quickRadarSymbols" value="" placeholder="Contoh: ALT,OSMO,SENT" maxlength="135" autocomplete="off" aria-label="Coin untuk Quick Analysis; default kosong">
           </div>
           <button id="quickRadarRefresh" class="btn primary" type="button">Analisis / Recheck</button>
+          <button id="quickRadarTop10" class="btn secondary" type="button">Analisa Top-10 Rotasi (8 koin)</button>
           <small id="quickRadarStamp" class="muted">Belum diperiksa</small>
         </div>
         <div class="quick-radar-v2-grid">
@@ -284,6 +285,11 @@
           <div><h3>Radar B · Active / Second Leg</h3><div id="quickRadarActive" class="quick-radar-v2-list">Masukkan coin untuk menganalisis.</div></div>
         </div>
         <p id="quickRadarBasicRiskNote" class="quick-radar-v2-risk-note">Entry, SL dan TP hanya muncul setelah risiko terverifikasi. Ini bukan sinyal BUY.</p>
+        <section class="quick-radar-v2-history" aria-label="Riwayat analisa Quick Radar">
+          <h3>Riwayat analisa tersimpan</h3>
+          <p class="muted">Hasil analisa manual dan Top-10 rotasi disimpan di browser ini agar bisa dibandingkan antar hari.</p>
+          <div id="quickRadarHistory" class="quick-radar-v2-history-rows">Belum ada riwayat.</div>
+        </section>
         <p class="muted quick-radar-v2-footnote">Buyer = taker-buy quote tertimbang. RS = return coin − BTC pada candle tersinkron. USDT.D dari CoinGecko adalah proxy pangsa kapitalisasi pasar, bukan indeks TradingView. Kondisi tidak valid diberi status unavailable. Semua hasil advisory, tanpa BUY/READY.</p>
       </div>
     </dialog>
@@ -852,8 +858,8 @@
 
 
   <div id="toast" class="toast" role="status"></div>
-  <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r3-basic">
-  <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r3-basic"></script>
+  <link rel="stylesheet" href="/static/quick-radar-v2.css?v=top10-history-20261229">
+  <script defer src="/static/quick-radar-v2.js?v=top10-history-20261229"></script>
   <script src="/static/private-action-auth.js?v=20261027-v1"></script>
   <script src="/static/app.js?v=primary-card-compact-20261229"></script>
   <script defer src="/static/macro-summary-modal.js?v=sha256-1f54444eed96b62a"></script>
