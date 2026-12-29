@@ -107,6 +107,10 @@ class SnrWatchlistTest(unittest.TestCase):
         self.assertEqual(panel["watchlist_max_symbols"], 20)
         self.assertIn("ADAUSDT", panel["symbols"])
 
+    def test_public_post_allowed_in_middleware(self):
+        app_src = (ROOT / "spot_v4_web/app.py").read_text(encoding="utf-8")
+        self.assertIn("path == \"/api/snr-alerts/watchlist\" and request.method == \"POST\"", app_src)
+
     def test_static_controls_present(self):
         html = (STATIC / "snr-alerts.html").read_text(encoding="utf-8")
         js = (STATIC / "snr-alerts.js").read_text(encoding="utf-8")
