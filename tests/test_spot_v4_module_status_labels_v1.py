@@ -39,8 +39,9 @@ class ModuleStatusLabelsTest(unittest.TestCase):
 
     def test_r5_sonar_additional_feature_note(self):
         html = (STATIC / "sonar.html").read_text(encoding="utf-8")
-        self.assertIn("Sonar sebagai data tambahan signal", html)
-        self.assertIn("minimal 21 hari sebelum diaktifkan", html)
+        self.assertIn("Cek data yang ada", html)
+        self.assertIn("139.474 pulse resolved 180m", html)
+        self.assertIn("Sonar tetap konteks tambahan, bukan sinyal entry", html)
 
 
 if __name__ == "__main__":
