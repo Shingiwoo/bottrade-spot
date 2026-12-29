@@ -582,7 +582,15 @@ function render(data) {
       || data.ready_effect !== "NONE" || data.presentation_only !== true) {
     throw new Error("MACRO_READ_MODEL_INVALID");
   }
-  fill("macroStatus", data.status);
+  const macroInactive = data.status === "STALE" || data.status === "OUTSIDE_BASELINE_WEEK";
+  fill("macroStatus", macroInactive ? "NONAKTIF · " + data.status : data.status);
+  const inactiveBanner = $("macroInactiveBanner");
+  if (inactiveBanner) {
+    inactiveBanner.hidden = !macroInactive;
+    inactiveBanner.textContent = macroInactive
+      ? "MACRO NONAKTIF — baseline " + (data.week_id || "—") + " di luar minggu berjalan. Konteks macro tidak dipakai untuk keputusan harian sampai unit macro dijadwalkan ulang."
+      : "";
+  }
   const base = data.baseline;
   if (!base) {
     fill("macroMessage", "Macro belum tersedia: " + (data.reason || "Tidak ada baseline untuk minggu ini."));
