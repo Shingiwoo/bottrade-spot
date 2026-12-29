@@ -1314,8 +1314,10 @@ function openPrimarySonarSummary(row){
  if(!dialog)return;
  const seq=++primarySonarDialogSeq;
  primarySonarSelection={symbol,row,source:"PRIMARY4",seq};
- $("primarySonarDialogTitle").textContent=symbol.replace(/USDT$/," / USDT")+" · Riwayat Sonar";
- $("primarySonarStatus").textContent="Membaca bukti historis yang tersedia…";
+   $("primarySonarDialogTitle").textContent=symbol.replace(/USDT$/," / USDT")+" · Detail Kandidat & Riwayat Sonar";
+  const detailFacts=$("primarySonarDetailFacts");
+  if(detailFacts)detailFacts.innerHTML=primaryDetailFactsHtml(row);
+  $("primarySonarStatus").textContent="Membaca bukti historis yang tersedia…";
  $("primarySonarMilestones").textContent="Memuat ringkasan…";
  $("primarySonarConclusion").textContent="Kelayakan entry saat ini belum diverifikasi.";
  $("primarySonarCurrentStatus").textContent="CURRENT BS · RECHECK_REQUIRED · memuat snapshot terbaru…";
@@ -1435,18 +1437,20 @@ function lifecycleHistoryText(row) {
     return when + " · " + (event.label || event.kind || "HISTORY") + (event.same_current_opportunity === false ? " · OLD OPPORTUNITY" : "");
   }).join(" | ");
 }
-function lifecycleRadarFacts(row) {
+function lifecycleRadarBriefFacts(row) {
   const sources = Array.isArray(row?.source_membership) && row.source_membership.length ? row.source_membership.join(" · ") : "UNAVAILABLE";
   const sourceFirst = row?.source_first_seen || {};
   const firstBySource = Object.entries(sourceFirst).map(([source, at]) => source + " " + localTime(at)).join(" · ") || "UNAVAILABLE";
   const first = row?.first_seen_at ? localTime(row.first_seen_at) + " · " + (row.first_seen_scope || "scope unavailable") : "UNAVAILABLE";
-  const stage = row?.movement_stage_current || ("UNAVAILABLE · " + (row?.movement_stage_reason || "source not published"));
-  const ready = row?.canonical_ready === true ? "YES · CANONICAL" : "NO";
   return '<div><dt>FIRST SEEN (BS)</dt><dd>' + safeText(first) + '</dd></div>'
     + '<div><dt>SOURCE FIRST SEEN</dt><dd>' + safeText(firstBySource) + '</dd></div>'
     + '<div><dt>SOURCE MEMBERSHIP</dt><dd>' + safeText(sources) + '</dd></div>'
-    + '<div><dt>OPPORTUNITY / EPISODE</dt><dd>' + safeText((row?.opportunity_id || "UNAVAILABLE") + " / " + (row?.episode_index ?? "—")) + '</dd></div>'
-    + '<div><dt>SWING · 1W / 1D / 4H</dt><dd>' + safeText(lifecycleLaneText(row, "SWING")) + '</dd></div>'
+    + '<div><dt>OPPORTUNITY / EPISODE</dt><dd>' + safeText((row?.opportunity_id || "UNAVAILABLE") + " / " + (row?.episode_index ?? "—")) + '</dd></div>';
+}
+function lifecycleRadarExtraFacts(row) {
+  const stage = row?.movement_stage_current || ("UNAVAILABLE · " + (row?.movement_stage_reason || "source not published"));
+  const ready = row?.canonical_ready === true ? "YES · CANONICAL" : "NO";
+  return '<div><dt>SWING · 1W / 1D / 4H</dt><dd>' + safeText(lifecycleLaneText(row, "SWING")) + '</dd></div>'
     + '<div><dt>INTRADAY · 4H / 1H / 15M</dt><dd>' + safeText(lifecycleLaneText(row, "INTRADAY")) + '</dd></div>'
     + '<div><dt>FAST · 15M / 5M / 1M</dt><dd>' + safeText(lifecycleLaneText(row, "FAST")) + '</dd></div>'
     + '<div><dt>S/R · BREAKOUT / RETEST</dt><dd>' + safeText(lifecycleSrText(row)) + '</dd></div>'
@@ -1459,11 +1463,13 @@ function lifecycleRadarFacts(row) {
     + '<div><dt>FRESHNESS / AS-OF</dt><dd>' + safeText(lifecycleFreshnessText(row)) + '</dd></div>'
     + '<div class="lifecycle-history"><dt>HISTORY TIMELINE</dt><dd>' + safeText(lifecycleHistoryText(row)) + ' · historical only, not current confirmation</dd></div>';
 }
+function lifecycleRadarFacts(row) {
+  return lifecycleRadarBriefFacts(row) + lifecycleRadarExtraFacts(row);
+}
 
-function primaryMtfFacts(row) {
+function primaryMtfBriefFacts(row) {
   const m = row?.mtf_presentation || {};
   const s = row?.current_structure || {};
-  const q = row?.current_qualification || {};
   const change = (tf) => {
     const n = Number(m.returns_pct?.[tf]);
     return Number.isFinite(n) ? (n > 0 ? "+" : "") + n.toFixed(2) + "%" : "—";
@@ -1493,13 +1499,58 @@ function primaryMtfFacts(row) {
       + '<div><dt>HTF M10 · 1H</dt><dd>' + safeText(tf("1h")) + '</dd></div>'
       + '<div><dt>LTF M10 · 15M</dt><dd>' + safeText(tf("15m")) + '</dd></div>'
       + '<div><dt>LTF M10 · 5M</dt><dd>' + safeText(tf("5m")) + '</dd></div>'
-      + '<div><dt>' + safeText(["1w","1m"].some(k => s?.timeframes?.[k]?.status === "EXACT_CURRENT_OBSERVATIONAL") ? "LANE OBS · 1W / 1M" : "LANE GAP · 1W / 1M") + '</dt><dd>' + safeText(tf("1w") + " · " + tf("1m")) + '</dd></div>'
     : '<div><dt>STRUCTURE M10</dt><dd>UNAVAILABLE · exact-current identity not verified</dd></div>';
+  return returns + exactStructure;
+}
+function primaryMtfExtraFacts(row) {
+  const s = row?.current_structure || {};
+  const q = row?.current_qualification || {};
+  const tf = (name) => {
+    const x = s?.timeframes?.[name] || {};
+    const bits = [
+      x.latest_high_label,
+      x.latest_low_label,
+      x.last_event_kind,
+      x.last_event_direction,
+    ].filter(Boolean);
+    if (x.status === "EXACT_CURRENT_OBSERVATIONAL" && x.observation_only === true && x.decision_authority === "NONE") return (bits.join(" / ") || "closed candle verified") + " · OBS ONLY";
+    if (x.status === "EXACT_CURRENT" && bits.length) return bits.join(" / ");
+    if (x.availability === "STALE") return "STALE · " + (x.reason || "M10 timeframe stale");
+    return "UNAVAILABLE · " + (x.reason || "M10 timeframe not published");
+  };
+  const laneGap = s.status === "EXACT_CURRENT_M10_STRUCTURE"
+    ? '<div><dt>' + safeText(["1w","1m"].some(k => s?.timeframes?.[k]?.status === "EXACT_CURRENT_OBSERVATIONAL") ? "LANE OBS · 1W / 1M" : "LANE GAP · 1W / 1M") + '</dt><dd>' + safeText(tf("1w") + " · " + tf("1m")) + '</dd></div>'
+    : '';
   const exactQualification = q.status === "EXACT_CURRENT_M19_QUALIFICATION"
     ? '<div><dt>QUALIFICATION M19</dt><dd>'
       + safeText((q.qualification_status || "UNAVAILABLE") + " · execution " + (q.entry_execution_readiness?.state || "UNAVAILABLE")) + '</dd></div>'
     : '<div><dt>QUALIFICATION M19</dt><dd>UNAVAILABLE · exact M14/M19 generation not verified</dd></div>';
-  return returns + exactStructure + exactQualification;
+  return laneGap + exactQualification;
+}
+function primaryMtfFacts(row) {
+  return primaryMtfBriefFacts(row) + primaryMtfExtraFacts(row);
+}
+function primaryDetailFactsHtml(row) {
+  const op = operationalExplanation(row);
+  const smc = row?.patterns_status === "AVAILABLE" && Array.isArray(row?.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published";
+  const lane = row.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION" && row.canonical_lane ? row.canonical_lane : "UNCLASSIFIED";
+  const native = row.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY" && row.native_pattern_lane_watch
+    ? '<div><dt>POLA NATIVE · PANTAU</dt><dd>' + safeText((row.native_pattern_lane_watch.pattern_evidence || []).filter(p => p?.status === "CONFIRMED").map(p => p.label + " · " + p.timeframe).join(" · ") || "—") + '</dd></div>'
+    : '';
+  const history = Array.isArray(row.movement_stage_history) && row.movement_stage_history.length
+    ? '<div><dt>RIWAYAT TAHAP · PANTAU</dt><dd>' + safeText(row.movement_stage_history.map(e => e.stage).join(" → ")) + ' · historical, not current</dd></div>'
+    : '';
+  return lifecycleRadarExtraFacts(row)
+    + primaryMtfExtraFacts(row)
+    + '<div><dt>TAHAP PERGERAKAN</dt><dd>' + safeText(row.movement_stage_current || "UNAVAILABLE · source not published") + '</dd></div>'
+    + history
+    + '<div><dt>POLA SMC</dt><dd>' + safeText(smc) + '</dd></div>'
+    + native
+    + '<div><dt>GAYA</dt><dd>' + safeText(lane) + '</dd></div>'
+    + '<div><dt>ALASAN</dt><dd>' + safeText(op.why) + '</dd></div>'
+    + '<div><dt>HAMBATAN</dt><dd>' + safeText(op.blocker) + '</dd></div>'
+    + '<div><dt>PEMICU</dt><dd>' + safeText(op.next) + '</dd></div>'
+    + '<div><dt>KODE</dt><dd>' + safeText(op.blockerCode + " · " + op.nextCondition) + '</dd></div>';
 }
 
 function readyPlanFacts(row) {
@@ -1553,21 +1604,11 @@ function renderPrimary4(payload) {
       <div class="primary-symbol">${safeText(row.symbol)}</div>
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
       <dl class="primary-facts operational-facts">
-        ${lifecycleRadarFacts(row)}
+        ${lifecycleRadarBriefFacts(row)}
         ${readyPlanFacts(row)}
-        ${primaryMtfFacts(row)}
-        <div><dt>TAHAP PERGERAKAN</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
-        ${Array.isArray(row.movement_stage_history) && row.movement_stage_history.length ? `<div><dt>RIWAYAT TAHAP · PANTAU</dt><dd>${safeText(row.movement_stage_history.map(e => e.stage).join(" → "))} · historical, not current</dd></div>` : ""}
-        <div><dt>POLA SMC</dt><dd>${safeText(row.patterns_status === "AVAILABLE" && Array.isArray(row.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published")}</dd></div>
-        ${row.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY" && row.native_pattern_lane_watch ? `<div><dt>POLA NATIVE · PANTAU</dt><dd>${safeText((row.native_pattern_lane_watch.pattern_evidence || []).filter(p => p?.status === "CONFIRMED").map(p => p.label + " · " + p.timeframe).join(" · ") || "—")}</dd></div>` : ""}
-        <div><dt>GAYA</dt><dd>${safeText(row.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION" && row.canonical_lane ? row.canonical_lane : "UNCLASSIFIED")}</dd></div>
-        <div><dt>ALASAN</dt><dd>${safeText(op.why)}</dd></div>
-        <div><dt>HAMBATAN</dt><dd>${safeText(op.blocker)}</dd></div>
-        <div><dt>PEMICU</dt><dd>${safeText(op.next)}</dd></div>
+        ${primaryMtfBriefFacts(row)}
       </dl>
-      <div class="operational-codes">${safeText(op.blockerCode)} · ${safeText(op.nextCondition)}</div>
       <div class="primary-card-footer">
-        <span class="muted">${safeText(presentation.verified ? (row.plan_status || "Prioritas tampilan") : "Kandidat terdekat · belum ada izin entry")} · kewenangan BS tidak berubah</span>
         <div class="primary-card-actions">
           <button class="btn mini primary-arm-alert" type="button">${blockerAlertSpec(row) ? "PASANG ALARM" : "ALARM TIDAK TERSEDIA"}</button>
           <button class="btn mini primary-open-candidate" type="button">LIHAT DETAIL</button>

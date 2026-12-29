@@ -132,6 +132,27 @@ class ReadyPlanProjectionTest(unittest.TestCase):
         self.assertIn("canonical_ready_plan", workspace_js)
         self.assertIn("ENTRY · READY PLAN", app_js)
 
+    def test_primary_card_is_compact_and_moves_detail_to_modal(self):
+        app_js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
+        index_html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+        css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+        self.assertIn("function lifecycleRadarBriefFacts(row)", app_js)
+        self.assertIn("function lifecycleRadarExtraFacts(row)", app_js)
+        self.assertIn("function primaryMtfBriefFacts(row)", app_js)
+        self.assertIn("function primaryMtfExtraFacts(row)", app_js)
+        self.assertIn("function primaryDetailFactsHtml(row)", app_js)
+        self.assertIn('id="primarySonarDetailFacts"', index_html)
+        self.assertIn("primaryDetailFactsHtml(row)", app_js)
+        # Card keeps brief facts + READY plan + M10 structure; detail moves to modal.
+        card = app_js[app_js.index("function renderPrimary4"):app_js.index("function reconciliationGroup")]
+        self.assertIn("${lifecycleRadarBriefFacts(row)}", card)
+        self.assertIn("${readyPlanFacts(row)}", card)
+        self.assertIn("${primaryMtfBriefFacts(row)}", card)
+        self.assertNotIn("${lifecycleRadarFacts(row)}", card)
+        self.assertNotIn("${primaryMtfFacts(row)}", card)
+        # Modal is wider for readable detail.
+        self.assertIn("width:min(940px,calc(100vw - 24px))", css)
+
 
 if __name__ == "__main__":
     unittest.main()
