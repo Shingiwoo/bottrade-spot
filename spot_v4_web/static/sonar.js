@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 let payload = null;
+let notificationFilter = null;
 let evidencePayload = null;
 let evidenceUnavailableReason = "";
 let currentPage = 1;
@@ -309,6 +310,55 @@ async function selectSymbol(symbol, tr) {
   }
 }
 
+function renderNotificationFilter() {
+  const tbody = $("nfRows");
+  const badge = $("nfWindowBadge");
+  const summary = $("nfSummary");
+  if (!tbody) return;
+  if (!notificationFilter) {
+    tbody.innerHTML = '<tr><td colspan="10" class="loading">Filter notifikasi tidak tersedia.</td></tr>';
+    summary.textContent = "Sumber filter Sonar belum tersedia.";
+    badge.textContent = "—";
+    badge.className = "pill low";
+    return;
+  }
+  const f = notificationFilter;
+  const counts = f.counts || {};
+  badge.textContent = f.in_preferred_window === true
+    ? "JAM WIB " + esc(f.evaluated_hour_wib) + " · PREFERENSI"
+    : "JAM WIB " + esc(f.evaluated_hour_wib) + " · DI LUAR 08–19";
+  badge.className = "pill " + (f.in_preferred_window === true ? "early" : "discovery");
+  summary.textContent = "Dipindai " + (counts.scanned ?? "—") + " coin · lolos " +
+    (counts.eligible ?? "—") + " · ditampilkan " + (counts.returned ?? "—") +
+    " (maks 3/hari WIB) · authority NONE";
+  const rows = f.candidates || [];
+  tbody.innerHTML = rows.map(row =>
+    "<tr>" +
+      "<td>" + esc(row.rank ?? "—") + "</td>" +
+      '<td class="coin">' + esc(row.symbol || "—") + "</td>" +
+      '<td class="score">' + esc(row.attention_score ?? "—") + "</td>" +
+      '<td><span class="' + stateClass(row.sonar_state) + '">' + esc(row.sonar_state || "—") + "</span></td>" +
+      "<td>" + esc(row.tier || "—") + "</td>" +
+      "<td>" + chips(row.confirmation_flags || []) + "</td>" +
+      "<td>" + chips(row.penalty_flags || []) + "</td>" +
+      '<td class="' + (Number(row.change_1h_pct || 0) >= 0 ? "pos" : "neg") + '">' + pct(row.change_1h_pct) + "</td>" +
+      '<td class="' + (Number(row.change_24h_pct || 0) >= 0 ? "pos" : "neg") + '">' + pct(row.change_24h_pct) + "</td>" +
+      "<td>" + localTime(row.last_seen_at) + "</td>" +
+    "</tr>"
+  ).join("") || '<tr><td colspan="10" class="loading">Belum ada kandidat yang lolos filter.</td></tr>';
+}
+
+async function loadNotificationFilter() {
+  try {
+    const res = await fetch("/api/v2/sonar/notification-filter", {cache:"no-store"});
+    if (!res.ok) throw new Error("filter unavailable");
+    notificationFilter = await res.json();
+  } catch (_) {
+    notificationFilter = null;
+  }
+  renderNotificationFilter();
+}
+
 async function load() {
   if (refreshInFlight || document.hidden) return;
   refreshInFlight = true;
@@ -329,6 +379,7 @@ async function load() {
         ? "FAST evidence " + (evidencePayload.counts?.ready_for_review ?? "—") + " review-ready"
         : evidenceUnavailableReason) + " · authority NONE";
     renderRows();
+    await loadNotificationFilter();
   } catch (_) {
     if (payload) {
       $("sonarStatus").textContent = "SONAR API GAGAL · snapshot terakhir " +
@@ -338,6 +389,7 @@ async function load() {
       $("sonarStatus").textContent = "Sonar API tidak tersedia (data historis tidak dihapus).";
     }
     renderRows();
+    renderNotificationFilter();
   } finally {
     refreshInFlight = false;
     scheduleRefresh();

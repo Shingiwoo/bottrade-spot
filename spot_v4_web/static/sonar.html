@@ -88,6 +88,25 @@
     </div>
   </section>
 
+  <section class="panel sonar-filter-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Kandidat Notifikasi (filter usulan 8.10.7)</h2>
+        <p class="muted">Filter read-only dari data Sonar: pulse pertama, IGNITION atau skor &ge;45, konfirmasi SOURCE_OVERLAP/WINDOW_ALIGNED_UP, maks 3 coin per hari WIB (prioritas tanpa VOLUME_ACCELERATION/TAKER_BUY_DOMINANT). Uji data 28 Sep&ndash;29 Des 2026: sentuh +3% dalam 180 menit naik dari 18,9% (semua pulse pertama) ke 29&ndash;34%. Sonar tetap konteks tambahan, bukan sinyal entry; tidak memberi BUY/SELL/READY (authority NONE).</p>
+      </div>
+      <span id="nfWindowBadge" class="pill low">—</span>
+    </div>
+    <p class="muted" id="nfSummary">Memuat kandidat notifikasi…</p>
+    <div class="table-wrap">
+      <table class="performance-table sonar-filter-table">
+        <thead>
+          <tr><th>#</th><th>Coin</th><th>Skor</th><th>State</th><th>Tier</th><th>Konfirmasi</th><th>Penalti</th><th>1H</th><th>24H</th><th>Last Seen</th></tr>
+        </thead>
+        <tbody id="nfRows"><tr><td colspan="10" class="loading">Memuat kandidat notifikasi…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="panel performance-controls sonar-controls">
     <label>State
       <select id="stateFilter">
@@ -164,6 +183,6 @@
     <span id="watermark">—</span>
   </footer>
 </div>
-<script src="/static/sonar.js?v=sonar-backend-fast-20261023"></script>
+<script src="/static/sonar.js?v=sonar-notification-filter-20261230"></script>
 </body>
 </html>

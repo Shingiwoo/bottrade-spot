@@ -41,6 +41,10 @@ from .snr_watchlist import (
     read_watchlist as read_snr_watchlist,
     update_watchlist as update_snr_watchlist,
 )
+from .sonar_notification_filter import (
+    FILTER_MODEL as SONAR_NOTIFICATION_FILTER_MODEL,
+    build_notification_filter as build_sonar_notification_filter,
+)
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 from .market_stream import MARKET_MOVER_STREAM
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
@@ -2768,6 +2772,21 @@ def sonar_recent_strong(
         return _v2_unavailable_response(
             f"SONAR_RECENT_SOURCE_UNAVAILABLE:{type(exc).__name__}",
             model,
+        )
+
+
+@app.get("/api/v2/sonar/notification-filter")
+def sonar_notification_filter():
+    """Read-only Sonar notification candidate filter (no authority)."""
+    try:
+        source = _sonar_latest_only_cached()
+        payload = build_sonar_notification_filter(source)
+        payload["source_schema_version"] = source.get("schema_version")
+        return payload
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return _v2_unavailable_response(
+            f"SONAR_NOTIFICATION_FILTER_SOURCE_UNAVAILABLE:{type(exc).__name__}",
+            SONAR_NOTIFICATION_FILTER_MODEL,
         )
 
 
