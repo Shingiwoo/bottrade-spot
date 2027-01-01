@@ -281,3 +281,35 @@ def test_plugin_blocks_low_score_and_closed_regime():
     down["next_bar_index"] = 122
     assert p2.evaluate_entry("TESTUSDT", down, state2) is None
     assert state2["TESTUSDT"]["pending_entry"] is None
+
+
+def test_variant_plugins_are_registered_with_tf_scaled_defaults():
+    for sid, tf, hold in (
+        ("MTF_3DRIVE_V3_15M", "15m", 384),
+        ("MTF_3DRIVE_V3_1H", "1h", 96),
+    ):
+        assert sid in PLUGINS
+        p = PLUGINS[sid](sid, {"strategy_id": sid, "timeframe": tf})
+        assert p.timeframe == tf
+        assert p.params["regime_timeframe"] == "1h"
+        assert p.params["tp_fib"] == pytest.approx(0.618)
+        assert p.params["min_sl_pct"] == pytest.approx(0.8)
+        assert p.params["max_hold_bars"] == hold
+
+
+def test_plugin_tp_fib_controls_take_profit_distance():
+    bars = bull_bars()
+    frames = make_frames(bars)
+    results = []
+    for tp_fib in (0.382, 0.618):
+        p = plugin({"min_score": 0, "tp_fib": tp_fib})
+        bundle = p.prepare_symbol("TESTUSDT", frames, None)
+        state: dict = {}
+        bundle["next_bar_index"] = 122
+        p.evaluate_entry("TESTUSDT", bundle, state)
+        pe = state["TESTUSDT"]["pending_entry"]
+        results.append(pe["tp1"])
+        assert pe["tp1"] > pe["extreme"]
+    assert results[1] > results[0]
+    # 0.618 target is farther than 0.382 target by the same leg length.
+    assert results[1] - results[0] > 0
