@@ -1,3 +1,11 @@
+## 1 JAN 2027 — Plugin paper MTF_3DRIVE_V3 (port sinyal Tradoor) + filter per strategi di web
+
+- Tambah plugin paper `MTF_3DRIVE_V3` (spot long-only, 4h): port sinyal three-drives Tradoor (`plugins/tradoor_drives.py`), gerbang rezim BTC 1h EMA50/EMA200, SL 1.5xATR(14), TP1 0.382x leg, batas 24 bar. Runner mendapat frame rezim bersama dan limit kline 4h=500. Belum diaktifkan di registry.
+- Web `/multi-strategy`: filter pilihan per strategi dan klik baris tabel komparasi; tabel posisi, transaksi, evaluasi bulanan, dan kurva mengikuti filter. Ringkasan API menambah `params`, `forward_started_at`, `last_cycle`, dan `recent_trades` per strategi (read-only, tanpa efek trading).
+- Uji: `tests/test_spot_v4_mtf_3drive_v3_plugin_v1.py` (9 lulus).
+
+---
+
 ## 28 DEC 2026 — Web: panel multi-strategy dan SnR alerts + toast mover-break
 
 - Tambah halaman read-only `/multi-strategy` dan `/snr-alerts` (panel, summary API, static HTML/CSS/JS). Tabel posisi terbuka menampilkan Entry, Stop Awal, Stop Trail, Highest, dan Risk Awal % agar trailing stop di atas entry tidak membingungkan. Kedua halaman hanya presentasi, tanpa aksi trading.

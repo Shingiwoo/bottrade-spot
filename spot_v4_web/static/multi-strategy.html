@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Multi-Strategy Paper · Bottrade</title>
   <link rel="stylesheet" href="/static/app.css?v=10a40">
-  <link rel="stylesheet" href="/static/multi-strategy.css?v=2">
+  <link rel="stylesheet" href="/static/multi-strategy.css?v=3">
 </head>
 <body>
 <div class="shell ms-shell">
@@ -37,6 +37,23 @@
   </p>
 
   <section id="msWarnings" class="ms-warn" role="status" hidden></section>
+
+  <section class="panel ms-filter-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Filter per Strategi</h2>
+        <p class="muted">Pilih satu strategi untuk melihat kurva, evaluasi bulanan, posisi terbuka, dan transaksi tertutup milik strategi itu saja. Pilihan "Semua Strategi" menampilkan gabungan.</p>
+      </div>
+    </div>
+    <div class="ms-filter-bar">
+      <label for="msStrategyFilter">Strategi</label>
+      <select id="msStrategyFilter" aria-label="Filter strategi">
+        <option value="">Semua Strategi</option>
+      </select>
+      <span id="msFilterCount" class="ms-filter-count"></span>
+    </div>
+    <div id="msStrategyInfo" class="ms-strategy-info" hidden></div>
+  </section>
 
   <section class="metrics ms-kpis">
     <article><span>Total Equity</span><strong id="kEquity">—</strong></article>
@@ -171,6 +188,6 @@
     </div>
   </section>
 </div>
-<script src="/static/multi-strategy.js?v=2" defer></script>
+<script src="/static/multi-strategy.js?v=3" defer></script>
 </body>
 </html>
