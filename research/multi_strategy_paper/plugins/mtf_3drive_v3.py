@@ -50,6 +50,7 @@ class MTF3DriveV3(BaseStrategy):
     DEFAULT_PARAMS: dict[str, Any] = {
         "min_score": 70,
         "max_hold_bars": td.OUTCOME_BARS,
+        "tp_fib": 0.382,
         "min_sl_pct": 0.5,
         "max_sl_pct": 10.0,
         "regime_timeframe": "1h",
@@ -190,7 +191,8 @@ class MTF3DriveV3(BaseStrategy):
         entry_ref = float(ex["close"][i])
         lv = td.levels("bull", entry_ref, found.extreme, found.pullback, found.atr)
         stop = float(lv.sl)
-        tp1 = float(lv.tp[0])
+        leg = abs(float(found.extreme) - float(found.pullback))
+        tp1 = float(found.extreme) + float(p.get("tp_fib", 0.382)) * leg
         if not (stop > 0.0 and stop < entry_ref and tp1 > entry_ref):
             return None
         dist = (entry_ref - stop) / entry_ref * 100.0
@@ -257,3 +259,33 @@ class MTF3DriveV3(BaseStrategy):
         sym.setdefault("pending_entry", None)
         sym.setdefault("acted_third_at", [])
         return sym
+
+
+class MTF3DriveV3_15M(MTF3DriveV3):
+    """15m variant: same pattern rules, TF-scaled time, cost and target."""
+
+    STRATEGY_ID = "MTF_3DRIVE_V3_15M"
+    KLINE_LIMIT = {"15m": 500}
+    REGIME_KLINE_LIMIT = {"1h": 400}
+    DEFAULT_PARAMS = {
+        **MTF3DriveV3.DEFAULT_PARAMS,
+        "tp_fib": 0.618,
+        "max_hold_bars": 384,  # 4 days at 15m
+        "min_sl_pct": 0.8,  # 2x round-trip cost (0.4%)
+        "regime_timeframe": "1h",
+    }
+
+
+class MTF3DriveV3_1H(MTF3DriveV3):
+    """1h variant: same pattern rules, TF-scaled time, cost and target."""
+
+    STRATEGY_ID = "MTF_3DRIVE_V3_1H"
+    KLINE_LIMIT = {"1h": 500}
+    REGIME_KLINE_LIMIT = {"1h": 400}
+    DEFAULT_PARAMS = {
+        **MTF3DriveV3.DEFAULT_PARAMS,
+        "tp_fib": 0.618,
+        "max_hold_bars": 96,  # 4 days at 1h
+        "min_sl_pct": 0.8,  # 2x round-trip cost (0.4%)
+        "regime_timeframe": "1h",
+    }
