@@ -38,7 +38,7 @@ if str(ROOT) not in sys.path:
 
 MODEL = "SPOT_V4_MULTI_STRATEGY_PAPER_V1"
 SCHEMA_VERSION = "1.0.0"
-KLINE_LIMIT = {"1h": 200, "15m": 200, "1m": 200, "30m": 200, "45m": 200, "4h": 500}
+KLINE_LIMIT = {"1h": 200, "15m": 200, "1m": 200, "30m": 200, "45m": 200, "4h": 200}
 DEFAULT_SETTINGS = {
     "ready_feed": "/var/lib/bottrade-spot-s8/paper/ready_feed.json",
     "telegram_route": "/var/lib/bottrade-spot-s8/paper/telegram/route.json",
@@ -476,6 +476,7 @@ def run_cycle(
         plugin = plugin_cls(sid, cfg)
         timeframe = str(cfg["timeframe"])
         intervals = sorted({timeframe, *plugin.REQUIRED_TIMEFRAMES})
+        plugin_limits = dict(getattr(plugin, "KLINE_LIMIT", {}) or {})
         strategy_errors: list[str] = []
         events_this_cycle = 0
         latest_boundary_ms = 0
@@ -492,7 +493,8 @@ def run_cycle(
         for symbol in symbols:
             frames: dict[str, Any] = {}
             for interval in intervals:
-                frame = get_frame(symbol, interval)
+                interval_limit = plugin_limits.get(interval)
+                frame = get_frame(symbol, interval, int(interval_limit) if interval_limit else None)
                 if frame is None or getattr(frame, "empty", False):
                     continue
                 frames[interval] = frame

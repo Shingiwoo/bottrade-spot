@@ -44,6 +44,8 @@ class MTF3DriveV3(BaseStrategy):
     # BTC regime frame comes from the runner under frames["__regime__"].
     REGIME_SYMBOL = "BTCUSDT"
     REGIME_KLINE_LIMIT = {"1h": 400}
+    # 4h needs 500 bars (Tradoor BARS=500); other plugins keep the runner default.
+    KLINE_LIMIT = {"4h": 500}
 
     DEFAULT_PARAMS: dict[str, Any] = {
         "min_score": 70,
