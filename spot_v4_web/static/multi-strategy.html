@@ -107,7 +107,7 @@
     <div class="panel-head">
       <div>
         <h2>Evaluasi Performa Bulanan (YYYY-MM)</h2>
-        <p class="muted">Dihitung otomatis dari <code>trades.jsonl</code> per bulan dan per strategi, disertai badge status kesehatan.</p>
+        <p class="muted">Dihitung otomatis dari <code>trades.jsonl</code> per bulan (WIB) dan per strategi, disertai badge status kesehatan. Net PnL bulanan adalah realisasi transaksi tertutup; Net PnL di Ringkasan Komparasi memakai equity (realisasi + unrealized posisi terbuka).</p>
       </div>
     </div>
     <div class="ms-table-wrap">
@@ -116,7 +116,7 @@
           <tr>
             <th>Bulan</th>
             <th>Strategi</th>
-            <th class="num">Net PnL Bulanan</th>
+            <th class="num">Net PnL Bulanan (realisasi)</th>
             <th class="num">Win Rate %</th>
             <th class="num">Profit Factor</th>
             <th class="num">Total Trades</th>
@@ -126,6 +126,7 @@
         <tbody id="msMonthlyBody"><tr><td colspan="7" class="ms-empty">Memuat evaluasi bulanan…</td></tr></tbody>
       </table>
     </div>
+    <p id="msMonthlyNote" class="ms-rule"></p>
     <p class="ms-rule">
       Aturan badge: <strong>Sehat</strong> = Net PnL &gt; 0; <strong>Waspada</strong> = Net PnL &lt; 0 dengan Profit Factor ≥ 0.6 dan Win Rate cukup;
       <strong>Kritis</strong> = Net PnL &lt; 0 dengan Profit Factor &lt; 0.6 (min. 3 trade) atau Win Rate &lt; 30% (min. 5 trade); <strong>Netral</strong> = belum ada trade / impas.
@@ -188,6 +189,6 @@
     </div>
   </section>
 </div>
-<script src="/static/multi-strategy.js?v=3" defer></script>
+<script src="/static/multi-strategy.js?v=4" defer></script>
 </body>
 </html>

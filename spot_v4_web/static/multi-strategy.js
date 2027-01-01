@@ -215,8 +215,10 @@
   function renderMonthly(data) {
     const rows = data.monthly_evaluation || [];
     const body = $("msMonthlyBody");
+    const note = $("msMonthlyNote");
     if (!rows.length) {
       body.innerHTML = '<tr><td colspan="7" class="ms-empty">Belum ada transaksi tertutup. Evaluasi bulanan akan muncul otomatis setelah trade pertama selesai.</td></tr>';
+      if (note) note.textContent = "";
       return;
     }
     body.innerHTML = rows.map((m) => "<tr>" +
@@ -228,6 +230,21 @@
       '<td class="num">' + esc(m.total_trades == null ? "—" : m.total_trades) + "</td>" +
       "<td>" + badge(m.health) + "</td>" +
       "</tr>").join("");
+    if (note) {
+      const strategies = data.strategies || [];
+      const parts = strategies.map((s) => {
+        const monthlyTotal = rows
+          .filter((m) => m.strategy_id === s.strategy_id)
+          .reduce((acc, m) => acc + (isNum(m.net_pnl_usd) ? m.net_pnl_usd : 0), 0);
+        const unrealized = isNum(s.unrealized_pnl_usd) ? s.unrealized_pnl_usd : 0;
+        return s.strategy_id + ": total bulanan (realisasi) " + fmtUsd(monthlyTotal, true) +
+          " + unrealized " + fmtUsd(unrealized, true) +
+          " = Net PnL ringkasan " + fmtUsd(s.net_pnl_usd, true);
+      });
+      note.textContent = parts.length
+        ? "Rekonsiliasi: " + parts.join(" · ") + ". Selisih bulanan vs ringkasan berasal dari unrealized posisi terbuka."
+        : "";
+    }
   }
 
   function renderPositions(data) {
