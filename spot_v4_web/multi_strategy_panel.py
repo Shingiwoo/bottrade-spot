@@ -376,6 +376,9 @@ def build_multi_strategy_panel(root: Path | None = None) -> dict[str, Any]:
         for trade in st_trades:
             month_groups.setdefault(_month_key(trade.get("exit_at")), []).append(trade)
         strategy_monthly: list[dict[str, Any]] = []
+        if not month_groups:
+            # Keep active strategies visible in the monthly table even before a trade closes.
+            month_groups[datetime.now(WIB).strftime("%Y-%m")] = []
         for month in sorted(month_groups.keys(), reverse=True):
             rows = month_groups[month]
             m = _metrics_from_trades(rows)
