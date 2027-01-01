@@ -379,9 +379,13 @@ def build_multi_strategy_panel(root: Path | None = None) -> dict[str, Any]:
         if not month_groups:
             # Keep active strategies visible in the monthly table even before a trade closes.
             month_groups[datetime.now(WIB).strftime("%Y-%m")] = []
+        state_last_cycle = state.get("last_cycle") if isinstance(state.get("last_cycle"), Mapping) else {}
+        sum_last_cycle = sum_row.get("last_cycle") if isinstance(sum_row.get("last_cycle"), Mapping) else {}
+        state_last_update = state_last_cycle.get("at") or sum_last_cycle.get("at")
         for month in sorted(month_groups.keys(), reverse=True):
             rows = month_groups[month]
             m = _metrics_from_trades(rows)
+            last_update_at = max((str(t.get("exit_at") or "") for t in rows), default="") or state_last_update
             badge = _health_badge(
                 net_pnl=m["net_pnl_usd"],
                 trades=m["trades"],
@@ -397,6 +401,7 @@ def build_multi_strategy_panel(root: Path | None = None) -> dict[str, Any]:
                 "profit_factor": m["profit_factor"],
                 "profit_factor_infinite": m["profit_factor_infinite"],
                 "total_trades": m["trades"],
+                "last_update_at": last_update_at,
                 "health": badge,
             }
             strategy_monthly.append(entry_row)

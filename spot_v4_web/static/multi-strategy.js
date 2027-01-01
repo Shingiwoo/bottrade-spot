@@ -39,6 +39,17 @@
     if (!v) return "—";
     return String(v).replace("T", " ").slice(0, 16);
   }
+  function fmtTimeWib(v) {
+    if (!v) return "—";
+    const d = new Date(String(v));
+    if (isNaN(d.getTime())) return fmtTime(v);
+    try {
+      return new Intl.DateTimeFormat("id-ID", {
+        timeZone: "Asia/Jakarta", day: "2-digit", month: "short",
+        year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+      }).format(d) + " WIB";
+    } catch (e) { return fmtTime(v); }
+  }
   function fmtDay(v) {
     if (!v) return "";
     return String(v).slice(5, 10);
@@ -217,7 +228,7 @@
     const body = $("msMonthlyBody");
     const note = $("msMonthlyNote");
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="7" class="ms-empty">Belum ada transaksi tertutup. Evaluasi bulanan akan muncul otomatis setelah trade pertama selesai.</td></tr>';
+      body.innerHTML = '<tr><td colspan="8" class="ms-empty">Belum ada transaksi tertutup. Evaluasi bulanan akan muncul otomatis setelah trade pertama selesai.</td></tr>';
       if (note) note.textContent = "";
       return;
     }
@@ -228,6 +239,7 @@
       '<td class="num">' + (isNum(m.win_rate_pct) ? m.win_rate_pct.toFixed(2) + "%" : "—") + "</td>" +
       '<td class="num">' + fmtPf(m.profit_factor, m.profit_factor_infinite) + "</td>" +
       '<td class="num">' + esc(m.total_trades == null ? "—" : m.total_trades) + "</td>" +
+      "<td>" + esc(fmtTimeWib(m.last_update_at)) + "</td>" +
       "<td>" + badge(m.health) + "</td>" +
       "</tr>").join("");
     if (note) {
