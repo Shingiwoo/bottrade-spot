@@ -133,6 +133,22 @@ def _metrics_from_trades(trades: list[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _trade_row(trade: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "trade_id": trade.get("trade_id"),
+        "strategy_id": trade.get("strategy_id"),
+        "symbol": trade.get("symbol"),
+        "timeframe": trade.get("timeframe"),
+        "entry_at": trade.get("entry_at"),
+        "exit_at": trade.get("exit_at"),
+        "entry_price": _float(trade.get("entry_price")),
+        "exit_price": _float(trade.get("exit_price")),
+        "net_return_pct": _float(trade.get("net_return_pct")),
+        "pnl_usdt": _float(trade.get("pnl_usdt")),
+        "exit_reason": trade.get("exit_reason"),
+    }
+
+
 def _month_key(value: Any) -> str:
     text = str(value or "").strip()
     if len(text) >= 7 and text[4] == "-":
@@ -381,6 +397,16 @@ def build_multi_strategy_panel(root: Path | None = None) -> dict[str, Any]:
             profit_factor=pf,
             profit_factor_infinite=pf_infinite,
         )
+        forward_times = [
+            str(sym.get("initialized_at"))
+            for sym in (state.get("symbols") or {}).values()
+            if isinstance(sym, Mapping) and sym.get("initialized_at")
+        ]
+        forward_started_at = min(forward_times) if forward_times else None
+        reg_params = reg.get("params") if isinstance(reg.get("params"), Mapping) else {}
+        last_cycle = sum_row.get("last_cycle")
+        if not isinstance(last_cycle, Mapping):
+            last_cycle = state.get("last_cycle") if isinstance(state.get("last_cycle"), Mapping) else {}
         strategies.append({
             "strategy_id": sid,
             "timeframe": str(sum_row.get("timeframe") or reg.get("timeframe") or state.get("timeframe") or ""),
@@ -401,6 +427,15 @@ def build_multi_strategy_panel(root: Path | None = None) -> dict[str, Any]:
             "health": overall_badge,
             "monthly": strategy_monthly,
             "equity_curve": curve,
+            "params": dict(reg_params),
+            "forward_started_at": forward_started_at,
+            "last_cycle": {
+                "at": last_cycle.get("at"),
+                "candidate_symbols": _int(last_cycle.get("candidate_symbols")),
+                "events": _int(last_cycle.get("events")),
+                "errors": list(last_cycle.get("errors") or [])[:5] if isinstance(last_cycle.get("errors"), list) else [],
+            },
+            "recent_trades": [_trade_row(trade) for trade in reversed(st_trades[-RECENT_TRADES_LIMIT:])],
         })
         totals_initial += initial
         totals_equity += equity
@@ -409,21 +444,7 @@ def build_multi_strategy_panel(root: Path | None = None) -> dict[str, Any]:
 
     monthly_rows.sort(key=lambda row: (str(row["month"]), str(row["strategy_id"])), reverse=True)
 
-    recent = []
-    for trade in reversed(trades[-RECENT_TRADES_LIMIT:]):
-        recent.append({
-            "trade_id": trade.get("trade_id"),
-            "strategy_id": trade.get("strategy_id"),
-            "symbol": trade.get("symbol"),
-            "timeframe": trade.get("timeframe"),
-            "entry_at": trade.get("entry_at"),
-            "exit_at": trade.get("exit_at"),
-            "entry_price": _float(trade.get("entry_price")),
-            "exit_price": _float(trade.get("exit_price")),
-            "net_return_pct": _float(trade.get("net_return_pct")),
-            "pnl_usdt": _float(trade.get("pnl_usdt")),
-            "exit_reason": trade.get("exit_reason"),
-        })
+    recent = [_trade_row(trade) for trade in reversed(trades[-RECENT_TRADES_LIMIT:])]
 
     net_total = totals_equity - totals_initial
     return {

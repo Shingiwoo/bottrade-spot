@@ -5,6 +5,8 @@
   const $ = (id) => document.getElementById(id);
   let timer = null;
   let loadedOnce = false;
+  let currentData = null;
+  let selectedStrategy = "";
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -56,7 +58,61 @@
     if (s.indexOf("TREND") >= 0) return "#66d9ef";
     if (s.indexOf("CASCADE") >= 0) return "#f4a261";
     if (s.indexOf("BREAK") >= 0) return "#a78bfa";
+    if (s.indexOf("3DRIVE") >= 0) return "#f472b6";
     return "#6ee7a8";
+  }
+
+  function strategyIds(data) {
+    return (data.strategies || []).map((s) => String(s.strategy_id || "")).filter(Boolean);
+  }
+
+  function syncFilterOptions(data) {
+    const sel = $("msStrategyFilter");
+    if (!sel) return;
+    const ids = strategyIds(data);
+    const existing = Array.from(sel.options).slice(1).map((o) => o.value);
+    const changed = ids.length !== existing.length || ids.some((id, i) => id !== existing[i]);
+    if (changed) {
+      sel.innerHTML = '<option value="">Semua Strategi</option>' +
+        ids.map((id) => '<option value="' + esc(id) + '">' + esc(id) + "</option>").join("");
+    }
+    if (selectedStrategy && ids.indexOf(selectedStrategy) < 0) selectedStrategy = "";
+    sel.value = selectedStrategy;
+  }
+
+  function renderInfo(data) {
+    const box = $("msStrategyInfo");
+    if (!box) return;
+    if (!selectedStrategy) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    const s = (data.strategies || []).find((row) => row.strategy_id === selectedStrategy);
+    if (!s) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    const p = s.params || {};
+    const paramsText = Object.keys(p).length
+      ? Object.keys(p).sort().map((k) => k + "=" + p[k]).join(" · ")
+      : "—";
+    const lc = s.last_cycle || {};
+    const errs = Array.isArray(lc.errors) && lc.errors.length ? lc.errors.join("; ") : "tidak ada";
+    box.hidden = false;
+    box.innerHTML =
+      '<div class="ms-info-grid">' +
+      '<div><span>Strategi</span><strong>' + esc(s.strategy_id) + "</strong></div>" +
+      '<div><span>Timeframe</span><strong>' + esc(s.timeframe || "—") + "</strong></div>" +
+      '<div><span>Status</span><strong>' + (s.enabled === false ? "disabled" : "enabled") + "</strong></div>" +
+      '<div><span>Forward mulai</span><strong>' + esc(fmtTime(s.forward_started_at)) + "</strong></div>" +
+      '<div><span>Simbol dipantau</span><strong>' + esc(s.watched_symbols == null ? "—" : s.watched_symbols) + "</strong></div>" +
+      '<div><span>Siklus terakhir</span><strong>' + esc(fmtTime(lc.at)) + "</strong></div>" +
+      '<div><span>Event siklus</span><strong>' + esc(lc.events == null ? "—" : lc.events) + "</strong></div>" +
+      '<div><span>Error siklus</span><strong>' + esc(errs) + "</strong></div>" +
+      "</div>" +
+      '<div class="ms-info-params"><span>Parameter:</span> <code>' + esc(paramsText) + "</code></div>";
   }
 
   function renderKpis(data) {
@@ -79,7 +135,8 @@
     }
     body.innerHTML = rows.map((s) => {
       const net = s.net_pnl_usd;
-      return "<tr>" +
+      const selected = selectedStrategy && s.strategy_id === selectedStrategy;
+      return "<tr class=\"ms-row-select" + (selected ? " selected" : "") + "\" data-sid=\"" + esc(s.strategy_id) + "\">" +
         '<td><div class="ms-symbol">' + esc(s.strategy_id) + '</div><div class="ms-strategy">' + (s.enabled === false ? "disabled" : "enabled") + "</div></td>" +
         "<td>" + esc(s.timeframe || "—") + "</td>" +
         '<td class="num">' + fmtUsd(s.equity_usd, false) + "</td>" +
@@ -221,12 +278,33 @@
   }
 
   function render(data) {
+    currentData = data;
+    syncFilterOptions(data);
+    const strategies = data.strategies || [];
+    const active = selectedStrategy
+      ? strategies.filter((s) => s.strategy_id === selectedStrategy)
+      : strategies;
+    const filtered = selectedStrategy
+      ? Object.assign({}, data, {
+          strategies: active,
+          monthly_evaluation: (data.monthly_evaluation || []).filter((m) => m.strategy_id === selectedStrategy),
+          open_positions: (data.open_positions || []).filter((p) => p.strategy_id === selectedStrategy),
+          recent_trades: (active[0] && active[0].recent_trades) || [],
+        })
+      : data;
     renderKpis(data);
     renderCompare(data);
-    renderCurves(data);
-    renderMonthly(data);
-    renderPositions(data);
-    renderTrades(data);
+    renderCurves(filtered);
+    renderMonthly(filtered);
+    renderPositions(filtered);
+    renderTrades(filtered);
+    renderInfo(data);
+    const count = $("msFilterCount");
+    if (count) {
+      count.textContent = selectedStrategy
+        ? "Menampilkan " + selectedStrategy + " · " + (filtered.recent_trades || []).length + " trade terbaru · " + (filtered.open_positions || []).length + " posisi terbuka"
+        : "Menampilkan semua strategi · " + strategies.length + " strategi";
+    }
     const warnings = data.warnings || [];
     const warnBox = $("msWarnings");
     if (warnings.length) {
@@ -278,6 +356,21 @@
   document.addEventListener("DOMContentLoaded", () => {
     const btn = $("msRefresh");
     if (btn) btn.addEventListener("click", () => load(true));
+    const sel = $("msStrategyFilter");
+    if (sel) sel.addEventListener("change", () => {
+      selectedStrategy = sel.value || "";
+      if (currentData) render(currentData);
+    });
+    const compare = $("msCompareBody");
+    if (compare) compare.addEventListener("click", (ev) => {
+      const tr = ev.target && ev.target.closest ? ev.target.closest("tr[data-sid]") : null;
+      if (!tr) return;
+      const sid = tr.getAttribute("data-sid") || "";
+      selectedStrategy = selectedStrategy === sid ? "" : sid;
+      const sel2 = $("msStrategyFilter");
+      if (sel2) sel2.value = selectedStrategy;
+      if (currentData) render(currentData);
+    });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) load(false); });
     load(false);
     startTimer();

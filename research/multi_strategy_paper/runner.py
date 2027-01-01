@@ -38,7 +38,7 @@ if str(ROOT) not in sys.path:
 
 MODEL = "SPOT_V4_MULTI_STRATEGY_PAPER_V1"
 SCHEMA_VERSION = "1.0.0"
-KLINE_LIMIT = {"1h": 200, "15m": 200, "1m": 200, "30m": 200, "45m": 200}
+KLINE_LIMIT = {"1h": 200, "15m": 200, "1m": 200, "30m": 200, "45m": 200, "4h": 500}
 DEFAULT_SETTINGS = {
     "ready_feed": "/var/lib/bottrade-spot-s8/paper/ready_feed.json",
     "telegram_route": "/var/lib/bottrade-spot-s8/paper/telegram/route.json",
@@ -450,13 +450,13 @@ def run_cycle(
         dry_run=dry_run,
     )
     as_of = now
-    frame_cache: dict[tuple[str, str], Any] = {}
+    frame_cache: dict[tuple[str, str, int], Any] = {}
 
-    def get_frame(symbol: str, interval: str):
-        key = (symbol, interval)
+    def get_frame(symbol: str, interval: str, limit: int | None = None):
+        limit = int(limit or KLINE_LIMIT.get(interval, 200))
+        key = (symbol, interval, limit)
         if key in frame_cache:
             return frame_cache[key]
-        limit = int(KLINE_LIMIT.get(interval, 200))
         try:
             frame = client.get_klines(symbol, interval, limit, as_of=as_of)
         except Exception as exc:  # noqa: BLE001
@@ -479,6 +479,15 @@ def run_cycle(
         strategy_errors: list[str] = []
         events_this_cycle = 0
         latest_boundary_ms = 0
+        # Optional shared regime frames (e.g. BTCUSDT 1h for the BTC regime gate).
+        regime_symbol = str(getattr(plugin, "REGIME_SYMBOL", "") or "")
+        regime_limits = dict(getattr(plugin, "REGIME_KLINE_LIMIT", {}) or {})
+        regime_frames: dict[str, Any] = {}
+        if regime_symbol:
+            for interval, regime_limit in regime_limits.items():
+                frame = get_frame(regime_symbol, str(interval), int(regime_limit))
+                if frame is not None and not getattr(frame, "empty", False):
+                    regime_frames[str(interval)] = frame
 
         for symbol in symbols:
             frames: dict[str, Any] = {}
@@ -487,6 +496,8 @@ def run_cycle(
                 if frame is None or getattr(frame, "empty", False):
                     continue
                 frames[interval] = frame
+            if regime_symbol:
+                frames["__regime__"] = regime_frames
             if timeframe not in frames:
                 strategy_errors.append(f"NO_EXEC_FRAME:{symbol}")
                 continue
