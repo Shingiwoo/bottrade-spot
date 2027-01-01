@@ -12,7 +12,7 @@ malformed files degrade to empty sections so the page still renders cleanly.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -149,11 +149,20 @@ def _trade_row(trade: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+WIB = timezone(timedelta(hours=7))
+
+
 def _month_key(value: Any) -> str:
     text = str(value or "").strip()
-    if len(text) >= 7 and text[4] == "-":
-        return text[:7]
-    return "TANPA_TANGGAL"
+    if not text:
+        return "TANPA_TANGGAL"
+    try:
+        stamp = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return text[:7] if len(text) >= 7 and text[4] == "-" else "TANPA_TANGGAL"
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    return stamp.astimezone(WIB).strftime("%Y-%m")
 
 
 def _equity_curve(
